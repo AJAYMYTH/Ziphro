@@ -1,0 +1,234 @@
+---
+import Dashboard from '../../layouts/Dashboard.astro';
+---
+
+<Dashboard title="MCP" activeNav="mcp">
+  <div style="max-width: 720px;">
+
+    <div style="margin-bottom: var(--space-xl);">
+      <div class="badge badge-blue" style="margin-bottom: 10px;">
+        <span class="caption-mono" style="text-transform: uppercase; letter-spacing: 0.06em;">Beta</span>
+      </div>
+      <h1 class="display-md" style="margin-bottom: 6px;">AI Agent Integration</h1>
+      <p class="body-sm" style="color: var(--color-body);">Connect Claude, Cursor, or any MCP client to autonomously manage your tasks.</p>
+    </div>
+
+    <!-- Status card -->
+    <div style="
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      margin-bottom: var(--space-md);
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: var(--shadow-l2);
+    ">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 8px; height: 8px; border-radius: 50%; background: #0070f3;"></div>
+        <div>
+          <p class="body-sm-strong">MCP server online</p>
+          <p class="caption" style="color: var(--color-mute); margin-top: 2px;">SSE + stdio transports · 5 tools · v1.0</p>
+        </div>
+      </div>
+      <div class="badge" style="background: #dcfce7; color: #166534; border-color: rgba(22,163,74,0.2);">Operational</div>
+    </div>
+
+    <!-- Token generator -->
+    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
+      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
+        <h2 class="body-md-strong" style="margin-bottom: 2px;">Authentication Token</h2>
+        <p class="body-sm" style="color: var(--color-mute);">Generate a 30-day token to authenticate AI clients.</p>
+      </div>
+      <div style="padding: var(--space-lg);">
+        <div style="
+          background: var(--color-primary);
+          border-radius: var(--rounded-md);
+          padding: 12px 16px;
+          margin-bottom: 14px;
+          min-height: 44px; display: flex; align-items: center;
+        ">
+          <code id="token-display" class="code-text" style="color: rgba(255,255,255,0.4); font-size: 12px; word-break: break-all;">
+            Click "Generate token" to create your auth token
+          </code>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="gen-token-btn" class="btn-primary-sm">Generate token</button>
+          <button id="copy-token-btn" class="btn-secondary-sm" style="display: none;">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tools table -->
+    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
+      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
+        <h2 class="body-md-strong">Available Tools</h2>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tool</th>
+            <th>Description</th>
+            <th>Access</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            { name: 'list_tasks', desc: 'List tasks with optional status, priority, date filters', access: 'read' },
+            { name: 'add_task', desc: 'Create a new task with description, priority, tags', access: 'write' },
+            { name: 'complete_task', desc: 'Mark a task as completed with an optional note', access: 'write' },
+            { name: 'get_task_stats', desc: 'Get aggregated analytics for a time period', access: 'read' },
+            { name: 'suggest_priorities', desc: 'AI analysis of which tasks to work on next', access: 'ai' },
+          ].map(tool => (
+            <tr>
+              <td><code class="code-text" style="color: var(--color-link); font-size: 12px;">{tool.name}</code></td>
+              <td class="body-sm" style="color: var(--color-body); max-width: 280px;">{tool.desc}</td>
+              <td>
+                <span class={`status-dot ${tool.access === 'write' ? 'status-in-progress' : tool.access === 'ai' ? '' : 'status-completed'}`}
+                      style={tool.access === 'ai' ? 'background: var(--color-violet-soft, #d8ccf1); color: var(--color-violet); border-color: rgba(121,40,202,0.2)' : ''}>
+                  {tool.access}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Claude Desktop config -->
+    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
+      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline); display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <h2 class="body-md-strong" style="margin-bottom: 2px;">Claude Desktop</h2>
+          <p class="body-sm" style="color: var(--color-mute);">Add to <code class="code-text" style="background: var(--color-canvas-soft-2); padding: 1px 5px; border-radius: 4px; font-size: 12px;">claude_desktop_config.json</code></p>
+        </div>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('claude-config').textContent)" class="btn-secondary-sm">
+          Copy
+        </button>
+      </div>
+      <div class="code-mockup" style="border-radius: 0; padding: 20px;">
+        <pre id="claude-config" style="margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.8; color: rgba(255,255,255,0.75);">{"{"}
+  <span style="color: #00dfd8;">"mcpServers"</span>: {"{"}
+    <span style="color: #00dfd8;">"taskair"</span>: {"{"}
+      <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,
+      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],
+      <span style="color: #00dfd8;">"env"</span>: {"{"}
+        <span style="color: #00dfd8;">"TASKAIR_TOKEN"</span>: <span style="color: #ff4d4d;">"your-mcp-token"</span>,
+        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api.taskair.dev"</span>
+      {"}"}
+    {"}"}
+  {"}"}
+{"}"}</pre>
+      </div>
+    </div>
+
+    <!-- Activity log -->
+    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2);">
+      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
+        <h2 class="body-md-strong">Recent Activity</h2>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Agent</th>
+            <th>Tool</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            { t: '2 min ago', agent: 'Claude', tool: 'list_tasks', ok: true },
+            { t: '18 min ago', agent: 'Cursor', tool: 'add_task', ok: true },
+            { t: '1h ago', agent: 'Claude', tool: 'complete_task', ok: true },
+            { t: '3h ago', agent: 'Claude', tool: 'suggest_priorities', ok: true },
+          ].map(r => (
+            <tr>
+              <td class="caption-mono" style="color: var(--color-mute);">{r.t}</td>
+              <td class="body-sm-strong">{r.agent}</td>
+              <td><code class="code-text" style="color: var(--color-link); font-size: 12px;">{r.tool}</code></td>
+              <td><span class="status-dot status-completed">{r.ok ? 'success' : 'error'}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</Dashboard>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+
+  let mcpToken = '';
+
+  // Verify auth and setup dynamic Claude Desktop config template
+  async function init() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      window.location.href = '/login';
+      return;
+    }
+
+    // Dynamic config updating with window.location.origin
+    const claudeConfigEl = document.getElementById('claude-config');
+    if (claudeConfigEl) {
+      const origin = window.location.origin;
+      claudeConfigEl.innerHTML = `{\n  <span style="color: #00dfd8;">"mcpServers"</span>: {\n    <span style="color: #00dfd8;">"taskair"</span>: {\n      <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,\n      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],\n      <span style="color: #00dfd8;">"env"</span>: {\n        <span style="color: #00dfd8;">"TASKAIR_TOKEN"</span>: <span id="env-token-placeholder" style="color: #ff4d4d;">"your-mcp-token"</span>,\n        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"${origin}"</span>\n      }\n    }\n  }\n}`;
+    }
+  }
+
+  document.getElementById('gen-token-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('gen-token-btn') as HTMLButtonElement;
+    const display = document.getElementById('token-display');
+    const copyBtn = document.getElementById('copy-token-btn');
+    
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+
+    try {
+      const session = (await supabase.auth.getSession()).data.session;
+      if (!session) return;
+      
+      const res = await fetch('/auth/device', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ device_name: 'Claude Desktop', platform: 'mcp' })
+      });
+
+      const json = await res.json();
+      if (json.success) {
+        mcpToken = json.data.sync_token;
+        if (display) {
+          display.textContent = mcpToken;
+          (display as HTMLElement).style.color = '#00dfd8';
+        }
+        if (copyBtn) copyBtn.style.display = 'inline-flex';
+        
+        // Also update the token in the config display dynamically
+        const placeholder = document.getElementById('env-token-placeholder');
+        if (placeholder) {
+          placeholder.textContent = `"${mcpToken}"`;
+          placeholder.style.color = '#f9cb28';
+        }
+      } else {
+        alert(json.error?.message || 'Failed to generate token');
+      }
+    } catch (err) {
+      alert('An error occurred while generating token');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate token';
+    }
+  });
+
+  document.getElementById('copy-token-btn')?.addEventListener('click', () => {
+    navigator.clipboard.writeText(mcpToken);
+    const btn = document.getElementById('copy-token-btn');
+    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
+  });
+
+  init();
+</script>

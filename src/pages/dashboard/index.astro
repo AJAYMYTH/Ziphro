@@ -1,0 +1,258 @@
+---
+import Dashboard from '../../layouts/Dashboard.astro';
+import TaskBoard from '../../components/TaskBoard';
+import TaskModal from '../../components/TaskModal';
+---
+
+<Dashboard title="Dashboard" activeNav="dashboard">
+  <div id="board-container">
+    <TaskBoard client:load onOpenModal={(task) => {
+      // Modal is handled client-side via the DashboardController
+    }} />
+  </div>
+
+  <!-- TaskModal is rendered by DashboardController below -->
+  <div id="modal-root"></div>
+</Dashboard>
+
+<script>
+  import { createRoot } from 'react-dom/client';
+  import { createElement, useState, useEffect, useCallback } from 'react';
+  import TaskBoard from '../../components/TaskBoard.tsx';
+  import TaskModal from '../../components/TaskModal.tsx';
+  import { supabase } from '../../lib/supabase';
+  import { encrypt, decrypt, checksum } from '../../lib/crypto';
+  import type { Task, TaskBundle } from '../../lib/types';
+
+  function PasswordPrompt({ onSubmit, error, loading }: { onSubmit: (pwd: string) => void; error: string; loading: boolean }) {
+    const [pwd, setPwd] = useState('');
+
+    return createElement('div', {
+      style: {
+        position: 'fixed', inset: 0, zIndex: 200,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'rgba(11, 11, 21, 0.85)',
+        backdropFilter: 'blur(8px)',
+      }
+    },
+      createElement('div', {
+        style: {
+          background: 'var(--color-canvas)',
+          border: '1px solid var(--color-hairline)',
+          borderRadius: 'var(--rounded-lg)',
+          padding: '32px',
+          width: '100%',
+          maxWidth: '380px',
+          boxShadow: 'var(--shadow-l5)',
+          textAlign: 'center',
+        }
+      },
+        createElement('h2', { style: { fontSize: '20px', fontWeight: 600, marginBottom: '8px', color: 'var(--color-ink)' } }, 'Enter Master Password'),
+        createElement('p', { style: { fontSize: '13px', color: 'var(--color-mute)', marginBottom: '20px', lineHeight: '1.5' } }, 
+          'Enter your master password to decrypt your E2E encrypted tasks.'
+        ),
+        createElement('input', {
+          type: 'password',
+          className: 'form-input',
+          placeholder: '••••••••••••',
+          value: pwd,
+          onChange: (e: any) => setPwd(e.target.value),
+          onKeyDown: (e: any) => { if (e.key === 'Enter') onSubmit(pwd); },
+          style: { marginBottom: '16px', textAlign: 'center' }
+        }),
+        error && createElement('p', { style: { fontSize: '12px', color: 'var(--color-error)', marginBottom: '12px' } }, error),
+        createElement('button', {
+          className: 'btn-primary',
+          disabled: loading,
+          onClick: () => onSubmit(pwd),
+          style: { width: '100%', justifyContent: 'center', height: '40px' }
+        }, loading ? 'Decrypting…' : 'Unlock Board')
+      )
+    );
+  }
+
+  function DashboardApp() {
+    const [loading, setLoading] = useState(true);
+    const [tasks, setTasks] = useState<Task[]>([]);
+    const [modalOpen, setModalOpen] = useState(false);
+    const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+    
+    const [password, setPassword] = useState<string | null>(null);
+    const [needsPassword, setNeedsPassword] = useState(false);
+    const [passwordError, setPasswordError] = useState('');
+    const [passwordLoading, setPasswordLoading] = useState(false);
+
+    // Check auth and session password on mount
+    useEffect(() => {
+      async function checkAuth() {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          window.location.href = '/login';
+          return;
+        }
+
+        const storedPwd = sessionStorage.getItem('taskair_master_password');
+        if (storedPwd) {
+          setPassword(storedPwd);
+          await loadTasks(storedPwd);
+        } else {
+          setNeedsPassword(true);
+          setLoading(false);
+        }
+      }
+      checkAuth();
+    }, []);
+
+    const loadTasks = async (pwd: string) => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const { data, error } = await supabase
+          .from('sync_logs')
+          .select('encrypted_blob')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data && data.encrypted_blob) {
+          const decrypted = await decrypt(data.encrypted_blob as any, pwd);
+          const bundle = JSON.parse(decrypted) as TaskBundle;
+          setTasks(bundle.tasks || []);
+        } else {
+          // No sync log exists -> new user
+          setTasks([]);
+        }
+        setNeedsPassword(false);
+        setPassword(pwd);
+      } catch (err) {
+        console.error(err);
+        setPasswordError('Failed to decrypt. Incorrect master password?');
+        setNeedsPassword(true);
+        sessionStorage.removeItem('taskair_master_password');
+      } finally {
+        setLoading(false);
+        setPasswordLoading(false);
+      }
+    };
+
+    const handlePasswordSubmit = async (pwd: string) => {
+      if (!pwd) return;
+      setPasswordError('');
+      setPasswordLoading(true);
+      await loadTasks(pwd);
+    };
+
+    const saveTasks = async (nextTasks: Task[]) => {
+      if (!password) return;
+      setTasks(nextTasks);
+
+      try {
+        const bundle: TaskBundle = {
+          tasks: nextTasks,
+          schema_version: '1',
+          exported_at: new Date().toISOString(),
+        };
+
+        const plaintext = JSON.stringify(bundle);
+        const blobChecksum = await checksum(plaintext);
+        const blob = await encrypt(plaintext, password);
+
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const { error } = await supabase.from('sync_logs').upsert({
+          user_id: user.id,
+          device_id: 'web',
+          file_id: 'supabase',
+          checksum: blobChecksum,
+          encrypted_blob: blob,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+
+        if (error) throw error;
+      } catch (err) {
+        console.error('Failed to sync tasks to Supabase:', err);
+        alert('Failed to sync tasks to cloud. Will retry on next update.');
+      }
+    };
+
+    const handleTasksChange = (nextTasks: Task[]) => {
+      saveTasks(nextTasks);
+    };
+
+    const openModal = useCallback((task = null) => {
+      setSelectedTask(task);
+      setModalOpen(true);
+    }, []);
+
+    const closeModal = useCallback(() => {
+      setModalOpen(false);
+      setSelectedTask(null);
+    }, []);
+
+    const handleSaveTask = async (taskData: Partial<Task>) => {
+      let nextTasks: Task[];
+      if (selectedTask) {
+        // Edit mode
+        nextTasks = tasks.map(t => t.id === selectedTask.id ? {
+          ...t,
+          ...taskData,
+          updated_at: new Date().toISOString()
+        } as Task : t);
+      } else {
+        // Add mode
+        const newTask: Task = {
+          id: crypto.randomUUID(),
+          description: taskData.description || '',
+          priority: taskData.priority || 'medium',
+          status: taskData.status || 'pending',
+          tags: taskData.tags || [],
+          due_date: taskData.due_date,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          device_id: 'web',
+          vector_clock: { 'web': 1 }
+        };
+        nextTasks = [...tasks, newTask];
+      }
+      await saveTasks(nextTasks);
+      closeModal();
+    };
+
+    if (loading) {
+      return createElement('div', {
+        style: { display: 'flex', height: '200px', alignItems: 'center', justifyContent: 'center', color: 'var(--color-mute)' }
+      }, 'Initializing TaskAir connection…');
+    }
+
+    if (needsPassword) {
+      return createElement(PasswordPrompt, {
+        onSubmit: handlePasswordSubmit,
+        error: passwordError,
+        loading: passwordLoading
+      });
+    }
+
+    return createElement('div', null,
+      createElement(TaskBoard, { 
+        tasks, 
+        onTasksChange: handleTasksChange, 
+        onOpenModal: openModal 
+      }),
+      modalOpen && createElement(TaskModal, {
+        task: selectedTask,
+        onClose: closeModal,
+        onSave: handleSaveTask
+      })
+    );
+  }
+
+  // Replace the static board with the dynamic app
+  const container = document.getElementById('board-container');
+  if (container) {
+    const root = createRoot(container);
+    root.render(createElement(DashboardApp));
+  }
+</script>

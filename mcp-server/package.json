@@ -1,0 +1,30 @@
+{
+  "name": "taskair-mcp",
+  "version": "1.0.0",
+  "description": "TaskAir Model Context Protocol (MCP) server for space-themed, E2E encrypted task management",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "taskair-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --out-dir dist --shims",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsup": "^8.1.0",
+    "tsx": "^4.15.0",
+    "typescript": "^5.4.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

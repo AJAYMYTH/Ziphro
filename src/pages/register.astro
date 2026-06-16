@@ -1,0 +1,158 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Create Account">
+  <div style="min-height: 100vh; display: flex; flex-direction: column; background: var(--color-canvas-soft);">
+    <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
+      <a href="/" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
+        <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><polygon points="11,1 21,20 1,20" fill="#171717"/></svg>
+        <span style="font-size: 14px; font-weight: 600; color: var(--color-ink);">TaskAir</span>
+      </a>
+      <span class="body-sm" style="color: var(--color-mute);">
+        Already have an account?
+        <a href="/login" style="color: var(--color-ink); font-weight: 500; margin-left: 6px; text-decoration: none;">Sign In →</a>
+      </span>
+    </header>
+
+    <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-4xl) var(--space-lg);">
+      <div style="width: 100%; max-width: 380px;" class="anim-fade-up">
+
+        <div style="text-align: center; margin-bottom: var(--space-xl);">
+          <div style="width: 48px; height: 48px; border-radius: var(--rounded-lg); background: var(--color-primary); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><polygon points="11,1 21,20 1,20" fill="white"/></svg>
+          </div>
+          <h1 class="display-md" style="margin-bottom: 6px;">Create your account</h1>
+          <p class="body-sm" style="color: var(--color-body);">Start with the free plan. No credit card required.</p>
+        </div>
+
+        <!-- Password notice -->
+        <div style="
+          background: var(--color-warning-soft);
+          border: 1px solid rgba(245,166,35,0.25);
+          border-radius: var(--rounded-md);
+          padding: 12px 16px;
+          margin-bottom: 20px;
+          display: flex; gap: 10px;
+        ">
+          <svg width="16" height="16" fill="none" stroke="#ab570a" stroke-width="1.5" viewBox="0 0 16 16" style="flex-shrink: 0; margin-top: 1px;"><path d="M8 1l7 14H1L8 1z"/><path d="M8 6v4M8 11.5v.5"/></svg>
+          <div>
+            <p class="body-sm-strong" style="color: #ab570a; margin-bottom: 3px;">Remember your master password.</p>
+            <p class="caption" style="color: #ab570a; line-height: 1.5;">It derives your AES-256 encryption key and is never stored. Losing it means losing access to your tasks permanently.</p>
+          </div>
+        </div>
+
+        <!-- Card -->
+        <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-xl); box-shadow: var(--shadow-l3);">
+          <form id="reg-form" style="display: flex; flex-direction: column; gap: 16px;" novalidate>
+            <div>
+              <label class="caption-mono" for="email" style="display: block; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 6px;">Email address</label>
+              <input id="email" type="email" class="form-input" placeholder="name@company.com" required />
+            </div>
+
+            <div>
+              <label class="caption-mono" for="password" style="display: block; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 6px;">Master password</label>
+              <input id="password" type="password" class="form-input" placeholder="Min. 12 characters" minlength="12" required />
+              <!-- Strength bar -->
+              <div id="strength-wrap" style="margin-top: 8px; display: none;">
+                <div style="height: 3px; background: var(--color-hairline); border-radius: 999px; overflow: hidden;">
+                  <div id="strength-bar" style="height: 100%; width: 0; border-radius: 999px; transition: width 0.3s ease, background 0.3s ease;"></div>
+                </div>
+                <p id="strength-label" class="caption" style="margin-top: 4px; color: var(--color-mute);"></p>
+              </div>
+            </div>
+
+            <div>
+              <label class="caption-mono" for="confirm" style="display: block; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 6px;">Confirm password</label>
+              <input id="confirm" type="password" class="form-input" placeholder="Repeat master password" required />
+            </div>
+
+            <button id="reg-btn" type="submit" class="btn-primary" style="width: 100%; justify-content: center; height: 40px; margin-top: 4px;">
+              Create account
+            </button>
+          </form>
+
+          <p class="caption" style="color: var(--color-mute); text-align: center; margin-top: 16px; line-height: 1.6;">
+            By creating an account you agree to our
+            <a href="#" style="color: var(--color-link);">Terms of Service</a>
+            and <a href="#" style="color: var(--color-link);">Privacy Policy</a>.
+          </p>
+        </div>
+
+        <div style="display: flex; justify-content: center; margin-top: 20px;">
+          <div class="badge">
+            <svg width="10" height="10" fill="none" viewBox="0 0 10 10"><rect x="1" y="4.5" width="8" height="5" rx="1" fill="#888"/><path d="M2.5 4.5V3a2.5 2.5 0 015 0v1.5" stroke="#888" stroke-width="1.2" fill="none"/></svg>
+            PBKDF2 · 100k iterations · AES-256-GCM
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</Base>
+
+<script>
+  const pw = document.getElementById('password') as HTMLInputElement;
+  const bar = document.getElementById('strength-bar') as HTMLDivElement;
+  const label = document.getElementById('strength-label') as HTMLParagraphElement;
+  const wrap = document.getElementById('strength-wrap') as HTMLDivElement;
+
+  function score(p: string) {
+    let s = 0;
+    if (p.length >= 12) s++;
+    if (p.length >= 16) s++;
+    if (/[A-Z]/.test(p)) s++;
+    if (/[0-9]/.test(p)) s++;
+    if (/[^A-Za-z0-9]/.test(p)) s++;
+    return s;
+  }
+
+  pw?.addEventListener('input', () => {
+    const val = pw.value;
+    wrap.style.display = val ? 'block' : 'none';
+    const s = score(val);
+    const configs = [
+      { pct: '20%', color: '#ee0000', text: 'Very weak' },
+      { pct: '40%', color: '#f5a623', text: 'Weak' },
+      { pct: '60%', color: '#f5a623', text: 'Fair' },
+      { pct: '80%', color: '#0070f3', text: 'Strong' },
+      { pct: '100%', color: '#00dfd8', text: 'Excellent' },
+    ];
+    const c = configs[Math.max(0, s - 1)];
+    bar.style.width = c.pct;
+    bar.style.background = c.color;
+    label.textContent = c.text;
+    label.style.color = c.color;
+  });
+
+  import { supabase } from '../lib/supabase';
+
+  document.getElementById('reg-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = (document.getElementById('email') as HTMLInputElement).value;
+    const p = (document.getElementById('password') as HTMLInputElement).value;
+    const c = (document.getElementById('confirm') as HTMLInputElement).value;
+    if (p !== c) { alert('Passwords do not match'); return; }
+    
+    const btn = document.getElementById('reg-btn') as HTMLButtonElement;
+    btn.textContent = 'Creating account…';
+    btn.disabled = true;
+
+    try {
+      const { data, error } = await supabase.auth.signUp({ email, password: p });
+      if (error) {
+        alert(error.message);
+        btn.textContent = 'Create account';
+        btn.disabled = false;
+        return;
+      }
+      
+      // Store master password in sessionStorage for E2E decryption
+      sessionStorage.setItem('taskair_master_password', p);
+      window.location.href = '/dashboard';
+    } catch (err) {
+      alert('An error occurred during registration');
+      btn.textContent = 'Create account';
+      btn.disabled = false;
+    }
+  });
+</script>
