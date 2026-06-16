@@ -92,12 +92,12 @@ function Column({
 // ─── Main Board ─────────────────────────────────────────────────────────────────
 
 interface TaskBoardProps {
-  tasks: Task[];
-  onTasksChange: (tasks: Task[]) => void;
+  tasks?: Task[];
+  onTasksChange?: (tasks: Task[]) => void;
   onOpenModal?: (task?: Task | null) => void;
 }
 
-export default function TaskBoard({ tasks, onTasksChange, onOpenModal }: TaskBoardProps) {
+export default function TaskBoard({ tasks = [], onTasksChange = () => {}, onOpenModal }: TaskBoardProps) {
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
   const [filter, setFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all');
 

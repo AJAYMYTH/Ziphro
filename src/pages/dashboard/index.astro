@@ -6,9 +6,9 @@ import TaskModal from '../../components/TaskModal';
 
 <Dashboard title="Dashboard" activeNav="dashboard">
   <div id="board-container">
-    <TaskBoard client:load onOpenModal={(task) => {
-      // Modal is handled client-side via the DashboardController
-    }} />
+    <div style="display: flex; height: 200px; align-items: center; justify-content: center; color: var(--color-mute);">
+      Initializing TaskAir connection…
+    </div>
   </div>
 
   <!-- TaskModal is rendered by DashboardController below -->
