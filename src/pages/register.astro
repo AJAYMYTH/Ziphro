@@ -44,6 +44,18 @@ import Base from '../layouts/Base.astro';
 
         <!-- Card -->
         <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-xl); box-shadow: var(--shadow-l3);">
+          <!-- Error Banner Container -->
+          <div id="error-banner" style="
+            display: none;
+            background: var(--color-error-soft);
+            border: 1px solid rgba(238,0,0,0.2);
+            border-radius: var(--rounded-md);
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            color: var(--color-error);
+            font-size: 13px;
+            line-height: 1.5;
+          "></div>
           <form id="reg-form" style="display: flex; flex-direction: column; gap: 16px;" novalidate>
             <div>
               <label class="caption-mono" for="email" style="display: block; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 6px;">Email address</label>
@@ -193,4 +205,15 @@ import Base from '../layouts/Base.astro';
       alert('An error occurred during GitHub signup');
     }
   });
+
+  // Display OAuth error parameters if present in URL
+  const params = new URLSearchParams(window.location.search);
+  const errorMsg = params.get('error_description') || params.get('error');
+  if (errorMsg) {
+    const banner = document.getElementById('error-banner');
+    if (banner) {
+      banner.textContent = decodeURIComponent(errorMsg.replace(/\+/g, ' '));
+      banner.style.display = 'block';
+    }
+  }
 </script>

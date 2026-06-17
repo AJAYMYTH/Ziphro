@@ -46,6 +46,18 @@ import Base from '../layouts/Base.astro';
           padding: var(--space-xl);
           box-shadow: var(--shadow-l3);
         ">
+          <!-- Error Banner Container -->
+          <div id="error-banner" style="
+            display: none;
+            background: var(--color-error-soft);
+            border: 1px solid rgba(238,0,0,0.2);
+            border-radius: var(--rounded-md);
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            color: var(--color-error);
+            font-size: 13px;
+            line-height: 1.5;
+          "></div>
           <form id="login-form" style="display: flex; flex-direction: column; gap: 16px;" novalidate>
             <div>
               <label class="caption-mono" for="email" style="display: block; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 6px;">
@@ -169,5 +181,16 @@ import Base from '../layouts/Base.astro';
     });
   } else {
     console.error('[Auth] GitHub login button element not found in DOM.');
+  }
+
+  // Display OAuth error parameters if present in URL
+  const params = new URLSearchParams(window.location.search);
+  const errorMsg = params.get('error_description') || params.get('error');
+  if (errorMsg) {
+    const banner = document.getElementById('error-banner');
+    if (banner) {
+      banner.textContent = decodeURIComponent(errorMsg.replace(/\+/g, ' '));
+      banner.style.display = 'block';
+    }
   }
 </script>
