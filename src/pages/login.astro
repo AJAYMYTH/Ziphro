@@ -111,23 +111,26 @@ import Base from '../layouts/Base.astro';
   const btn = document.getElementById('login-btn') as HTMLButtonElement;
   const emailInput = document.getElementById('email') as HTMLInputElement;
   const passwordInput = document.getElementById('password') as HTMLInputElement;
-  const githubBtn = document.getElementById('github-login-btn');
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    btn.textContent = 'Signing in…';
-    btn.disabled = true;
+    if (btn) {
+      btn.textContent = 'Signing in…';
+      btn.disabled = true;
+    }
     
-    const email = emailInput.value;
-    const password = passwordInput.value;
+    const email = emailInput?.value;
+    const password = passwordInput?.value;
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       
       if (error) {
         alert(error.message);
-        btn.textContent = 'Continue';
-        btn.disabled = false;
+        if (btn) {
+          btn.textContent = 'Continue';
+          btn.disabled = false;
+        }
         return;
       }
       
@@ -136,24 +139,35 @@ import Base from '../layouts/Base.astro';
       window.location.href = '/dashboard';
     } catch (err) {
       alert('An error occurred during sign in');
-      btn.textContent = 'Continue';
-      btn.disabled = false;
+      if (btn) {
+        btn.textContent = 'Continue';
+        btn.disabled = false;
+      }
     }
   });
 
-  githubBtn?.addEventListener('click', async () => {
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'github',
-        options: {
-          redirectTo: `${window.location.origin}/dashboard`
+  // Direct and robust registration of the GitHub OAuth button
+  const githubLoginBtn = document.getElementById('github-login-btn');
+  if (githubLoginBtn) {
+    githubLoginBtn.addEventListener('click', async () => {
+      console.log('[Auth] GitHub login button clicked.');
+      try {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'github',
+          options: {
+            redirectTo: `${window.location.origin}/dashboard`
+          }
+        });
+        if (error) {
+          console.error('[Auth] GitHub OAuth redirect failed:', error);
+          alert(error.message);
         }
-      });
-      if (error) {
-        alert(error.message);
+      } catch (err) {
+        console.error('[Auth] Mismatch / Error during OAuth initiation:', err);
+        alert('An error occurred during GitHub login');
       }
-    } catch (err) {
-      alert('An error occurred during GitHub login');
-    }
-  });
+    });
+  } else {
+    console.error('[Auth] GitHub login button element not found in DOM.');
+  }
 </script>
