@@ -126,6 +126,7 @@ import TaskModal from '../../components/TaskModal';
         }
         setNeedsPassword(false);
         setPassword(pwd);
+        sessionStorage.setItem('taskair_master_password', pwd);
       } catch (err) {
         console.error(err);
         setPasswordError('Failed to decrypt. Incorrect master password?');

@@ -1,11 +1,37 @@
 {
   "name": "taskair-cli",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Space-themed, privacy-first task management CLI with E2E encryption",
   "type": "module",
   "bin": {
-    "taskair": "./dist/index.js"
+    "taskair": "dist/index.js"
   },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "taskair",
+    "cli",
+    "ink",
+    "e2e-encryption",
+    "space-themed",
+    "task-management",
+    "terminal-ui",
+    "privacy-first"
+  ],
+  "author": "AJAYMYTH",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AJAYMYTH/TaskAir.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AJAYMYTH/TaskAir/issues"
+  },
+  "homepage": "https://github.com/AJAYMYTH/TaskAir#readme",
   "scripts": {
     "dev": "node --import tsx/esm src/index.ts",
     "build": "tsup src/index.ts --format esm --dts --out-dir dist --shims",

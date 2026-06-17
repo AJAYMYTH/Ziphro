@@ -67,13 +67,19 @@ const navItems = [
           <!-- Divider -->
           <div style="width: 1px; height: 20px; background: var(--color-hairline);"></div>
           <!-- Avatar -->
-          <div style="
-            width: 28px; height: 28px; border-radius: 50%;
-            background: linear-gradient(135deg, #007cf0, #7928ca);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 11px; font-weight: 600; color: white; cursor: pointer;
-            flex-shrink: 0;
-          ">U</div>
+          <div
+            id="user-avatar"
+            title="Click to Sign Out"
+            style="
+              width: 28px; height: 28px; border-radius: 50%;
+              background: linear-gradient(135deg, #007cf0, #7928ca);
+              display: flex; align-items: center; justify-content: center;
+              font-size: 11px; font-weight: 600; color: white; cursor: pointer;
+              flex-shrink: 0;
+            "
+          >
+            U
+          </div>
         </div>
       </div>
     </header>
@@ -85,3 +91,36 @@ const navItems = [
 
   </div>
 </Base>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  const avatar = document.getElementById('user-avatar');
+  avatar?.addEventListener('click', async () => {
+    if (confirm('Are you sure you want to sign out?')) {
+      try {
+        await supabase.auth.signOut();
+        sessionStorage.clear();
+        // Remove Supabase local storage key
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+            localStorage.removeItem(key);
+          }
+        }
+        window.location.replace('/login');
+      } catch (err) {
+        console.error('Logout failed:', err);
+      }
+    }
+  });
+
+  async function loadUserInitial() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session && session.user && session.user.email && avatar) {
+      avatar.textContent = session.user.email.charAt(0).toUpperCase();
+      avatar.title = `Logged in as ${session.user.email} · Click to Sign Out`;
+    }
+  }
+  loadUserInitial();
+</script>

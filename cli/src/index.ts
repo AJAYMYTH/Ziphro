@@ -20,7 +20,7 @@ program
   .description(
     '✦ Space-themed task management with E2E encryption · AI-native · Privacy-first',
   )
-  .version('1.0.0', '-v, --version', 'Output the current version')
+  .version('1.0.2', '-v, --version', 'Output the current version')
   .helpOption('-h, --help', 'Display help information');
 
 // ─── Register All Commands ────────────────────────────────────────────────────
@@ -57,7 +57,20 @@ program.addHelpText(
 
 // ─── Parse ────────────────────────────────────────────────────────────────────
 
-program.parseAsync(process.argv).catch((err) => {
+const args = [...process.argv];
+const aliasMap: Record<string, string> = {
+  '-a': 'add',
+  '-l': 'list',
+  '-d': 'done',
+  '-r': 'remove',
+  '-e': 'edit',
+};
+
+if (args[2] && aliasMap[args[2]]) {
+  args[2] = aliasMap[args[2]];
+}
+
+program.parseAsync(args).catch((err) => {
   console.error(`\n✗ ${err.message}`);
   process.exit(1);
 });
