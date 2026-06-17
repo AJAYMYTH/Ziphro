@@ -1,6 +1,6 @@
 {
   "name": "taskair-cli",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Space-themed, privacy-first task management CLI with E2E encryption",
   "type": "module",
   "bin": {

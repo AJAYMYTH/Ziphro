@@ -17,7 +17,7 @@ interface SyncUIProps {
 
 function SyncUI({ dryRun, password }: SyncUIProps): React.ReactElement {
   const { exit } = useApp();
-  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'dry-run'>('loading');
+  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'dry-run' | 'offline'>('loading');
   const [message, setMessage] = useState('');
   const [details, setDetails] = useState<string[]>([]);
 
@@ -76,6 +76,15 @@ function SyncUI({ dryRun, password }: SyncUIProps): React.ReactElement {
           ]);
           setStatus('success');
           setTimeout(() => exit(), 1500);
+        } else if (res.error?.code === 'NETWORK_ERROR') {
+          setMessage('System is offline. Sync is queued!');
+          setDetails([
+            'Tasks stored locally in cache (tasks.json) at zero cost',
+            `Sync queue contains ${tasks.length} pending task(s)`,
+            'Will upload to cloud & Google Drive once internet is restored.'
+          ]);
+          setStatus('offline');
+          setTimeout(() => exit(), 3000);
         } else {
           setMessage(res.error?.message ?? 'Sync failed');
           setStatus('error');
@@ -110,6 +119,17 @@ function SyncUI({ dryRun, password }: SyncUIProps): React.ReactElement {
           </>
         )}
         {status === 'error' && <StatusBadge type="error" message={message} />}
+        {status === 'offline' && (
+          <Box flexDirection="column">
+            <StatusBadge type="warn" message={message} />
+            {details.map((d) => (
+              <Box key={d}>
+                <Text color="gray">  · </Text>
+                <Text color="yellow" dimColor>{d}</Text>
+              </Box>
+            ))}
+          </Box>
+        )}
         {status === 'dry-run' && (
           <Box flexDirection="column">
             <StatusBadge type="info" message="Dry run — sync preview:" />

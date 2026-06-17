@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getServiceRoleClient } from '../../lib/supabase';
 import { authenticateRequest } from '../../lib/auth';
+import { DriveService } from '../../lib/drive';
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -16,13 +17,18 @@ export const POST: APIRoute = async ({ request }) => {
     }
     
     const { encrypted_blob, checksum, device_id } = await request.json();
+    
+    // Trigger backup to Google Drive
+    const driveService = new DriveService();
+    const gdriveFileId = await driveService.uploadTaskBundle(userId, encrypted_blob, checksum);
+    
     const serviceClient = getServiceRoleClient();
     
     // Upsert the sync log for the user using service role client (bypasses direct client RLS restriction)
     const { data, error } = await serviceClient.from('sync_logs').upsert({
       user_id: userId,
       device_id: device_id || 'web',
-      file_id: 'supabase',
+      file_id: gdriveFileId,
       checksum,
       encrypted_blob,
       updated_at: new Date().toISOString()
