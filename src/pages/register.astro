@@ -216,4 +216,12 @@ import Base from '../layouts/Base.astro';
       banner.style.display = 'block';
     }
   }
+
+  // Redirect to dashboard as soon as Supabase registers a valid session (critical for OAuth redirects)
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (session) {
+      console.log('[Auth] Valid session detected, redirecting to dashboard...');
+      window.location.replace('/dashboard');
+    }
+  });
 </script>
