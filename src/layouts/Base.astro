@@ -49,9 +49,9 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
         const isAuth = authPaths.some(p => path === p || path.startsWith(p + '/'));
 
         if (isProtected && !isLoggedIn) {
-          window.location.replace('/login');
+          window.location.replace('/login' + window.location.search + window.location.hash);
         } else if (isAuth && isLoggedIn) {
-          window.location.replace('/dashboard');
+          window.location.replace('/dashboard' + window.location.search + window.location.hash);
         }
       })();
     </script>
