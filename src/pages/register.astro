@@ -161,9 +161,15 @@ import Base from '../layouts/Base.astro';
         return;
       }
       
-      // Store master password in sessionStorage for E2E decryption
-      sessionStorage.setItem('taskair_master_password', p);
-      window.location.href = '/dashboard';
+      if (data && data.session) {
+        // Auto-login (email confirmation disabled in Supabase dashboard)
+        sessionStorage.setItem('taskair_master_password', p);
+        window.location.href = '/dashboard';
+      } else {
+        // Email confirmation enabled (default in Supabase)
+        alert('Account created successfully! Please check your email inbox for the confirmation link to activate your account.');
+        window.location.href = '/login';
+      }
     } catch (err) {
       alert('An error occurred during registration');
       btn.textContent = 'Create account';
