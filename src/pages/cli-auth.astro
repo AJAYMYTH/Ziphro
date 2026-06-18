@@ -1,0 +1,205 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Authorize CLI">
+  <div style="
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-canvas-soft);
+  ">
+    <!-- Minimal nav -->
+    <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
+      <a href="/" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
+        <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><polygon points="11,1 21,20 1,20" fill="#171717"/></svg>
+        <span style="font-size: 14px; font-weight: 600; color: var(--color-ink);">TaskAir</span>
+      </a>
+      <span class="body-sm" style="color: var(--color-mute);">
+        Logged in as <span id="user-email-display" style="font-weight: 500; color: var(--color-ink);">...</span>
+      </span>
+    </header>
+
+    <!-- Main Content -->
+    <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-4xl) var(--space-lg);">
+      <div style="width: 100%; max-width: 420px;" class="anim-fade-up">
+        
+        <!-- Header -->
+        <div style="text-align: center; margin-bottom: var(--space-xl);">
+          <div style="
+            width: 48px; height: 48px; border-radius: var(--rounded-lg);
+            background: #7B61FF;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 16px;
+          ">
+            <!-- Space rocket or key icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+            </svg>
+          </div>
+          <h1 class="display-md" style="margin-bottom: 6px;">Authorize TaskAir CLI</h1>
+          <p class="body-sm" style="color: var(--color-body);">Connect your CLI terminal to your TaskAir account.</p>
+        </div>
+
+        <!-- Card for loading / prompt -->
+        <div id="auth-card" style="
+          background: var(--color-canvas);
+          border: 1px solid var(--color-hairline);
+          border-radius: var(--rounded-lg);
+          padding: var(--space-xl);
+          box-shadow: var(--shadow-l3);
+          text-align: center;
+        ">
+          <!-- Loading State -->
+          <div id="state-loading">
+            <p class="body-md-strong" style="margin-bottom: 12px; color: var(--color-ink);">Authenticating with local CLI server...</p>
+            <div style="
+              width: 28px; height: 28px;
+              border: 3px solid var(--color-hairline);
+              border-top: 3px solid #7B61FF;
+              border-radius: 50%;
+              animation: spin 1s linear infinite;
+              margin: 16px auto;
+            "></div>
+            <p class="caption" style="color: var(--color-mute);">Please keep this browser window open.</p>
+          </div>
+
+          <!-- Password Prompt State (hidden by default) -->
+          <div id="state-prompt" style="display: none; text-align: left;">
+            <p class="body-sm" style="color: var(--color-body); margin-bottom: 20px; line-height: 1.5;">
+              To enable end-to-end encryption, the CLI needs your <strong>Master Password</strong> to encrypt/decrypt tasks locally on your device.
+            </p>
+            <form id="password-form" style="display: flex; flex-direction: column; gap: 16px;">
+              <div>
+                <label class="caption-mono" for="password" style="display: block; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 6px;">
+                  Master password
+                </label>
+                <input id="password" type="password" class="form-input" placeholder="••••••••••••" required />
+                <p class="caption" style="color: var(--color-mute); margin-top: 6px; line-height: 1.5;">
+                  Your master password is used solely for client-side encryption and is never sent to our servers.
+                </p>
+              </div>
+
+              <button id="auth-btn" type="submit" class="btn-primary" style="width: 100%; justify-content: center; height: 40px; background: #7B61FF; border-color: #7B61FF;">
+                Authorize CLI
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- E2E badge -->
+        <div style="display: flex; justify-content: center; margin-top: 20px;">
+          <div class="badge">
+            <svg width="10" height="10" fill="none" viewBox="0 0 10 10">
+              <rect x="1" y="4.5" width="8" height="5" rx="1" fill="#888"/>
+              <path d="M2.5 4.5V3a2.5 2.5 0 015 0v1.5" stroke="#888" stroke-width="1.2" fill="none"/>
+            </svg>
+            <span>End-to-end encrypted (AES-256-GCM)</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</Base>
+
+<style>
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  const stateLoading = document.getElementById('state-loading');
+  const statePrompt = document.getElementById('state-prompt');
+  const emailDisplay = document.getElementById('user-email-display');
+  const passwordForm = document.getElementById('password-form') as HTMLFormElement;
+  const passwordInput = document.getElementById('password') as HTMLInputElement;
+  const authBtn = document.getElementById('auth-btn') as HTMLButtonElement;
+
+  async function checkAuthAndRedirect() {
+    // 1. Get current session
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      // Not logged in: redirect to login page with redirect param to this page
+      const currentUrl = new URL(window.location.href);
+      const loginUrl = new URL('/login', window.location.origin);
+      loginUrl.searchParams.set('redirect', currentUrl.pathname + currentUrl.search);
+      window.location.replace(loginUrl.toString());
+      return;
+    }
+
+    // Display email in header
+    if (emailDisplay) {
+      emailDisplay.textContent = session.user.email || 'unknown';
+    }
+
+    // 2. Read query params (callback url)
+    const params = new URLSearchParams(window.location.search);
+    const callbackUrl = params.get('callback');
+    if (!callbackUrl) {
+      alert('Error: Missing callback URL in query parameters.');
+      if (stateLoading) stateLoading.innerHTML = `<p class="body-md" style="color: var(--color-error);">Missing callback parameter</p>`;
+      return;
+    }
+
+    // 3. Check for Master Password in sessionStorage
+    const masterPassword = sessionStorage.getItem('taskair_master_password');
+
+    if (masterPassword) {
+      // We have both session and password, perform redirection
+      redirectToCLI(session, masterPassword, callbackUrl);
+    } else {
+      // Need user to enter password
+      if (stateLoading) stateLoading.style.display = 'none';
+      if (statePrompt) statePrompt.style.display = 'block';
+    }
+  }
+
+  function redirectToCLI(session: any, masterPassword: string, callbackUrl: string) {
+    try {
+      const redirectTarget = new URL(callbackUrl);
+      redirectTarget.searchParams.set('access_token', session.access_token);
+      redirectTarget.searchParams.set('refresh_token', session.refresh_token);
+      redirectTarget.searchParams.set('expires_at', (session.expires_at || Math.floor(Date.now() / 1000 + 3600)).toString());
+      redirectTarget.searchParams.set('email', session.user.email);
+      redirectTarget.searchParams.set('password', masterPassword);
+
+      window.location.replace(redirectTarget.toString());
+    } catch (e) {
+      alert('Error: Invalid callback URL format.');
+    }
+  }
+
+  // Handle password submission
+  passwordForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const password = passwordInput?.value;
+    if (!password) return;
+
+    if (authBtn) {
+      authBtn.disabled = true;
+      authBtn.textContent = 'Authorizing...';
+    }
+
+    const { data: { session } } = await supabase.auth.getSession();
+    const params = new URLSearchParams(window.location.search);
+    const callbackUrl = params.get('callback');
+
+    if (session && callbackUrl) {
+      // Cache it for subsequent logins during this browser session
+      sessionStorage.setItem('taskair_master_password', password);
+      redirectToCLI(session, password, callbackUrl);
+    } else {
+      alert('Authentication session lost. Please reload the page.');
+      window.location.reload();
+    }
+  });
+
+  // Start check
+  checkAuthAndRedirect();
+</script>

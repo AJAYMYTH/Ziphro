@@ -18,30 +18,22 @@ npm install -g taskair-cli
 
 ## 🪐 Setup & Configuration
 
-Before managing your tasks, you need to point the CLI to your TaskAir Web server and set up your encryption master password.
+Before managing your tasks, you need to configure the CLI to point to your TaskAir Web server and authenticate.
 
-### 1. Configure the CLI
+### 1. Configure & Authenticate
 
-Run the configuration command and follow the prompts:
+Run the configuration command and follow the prompt to open the browser for authentication:
 
 ```bash
-taskair configure
+taskair config
 ```
 
 You will be prompted to enter:
-*   **API URL**: The URL of your running TaskAir server (e.g., `http://localhost:4321` or your production domain).
-*   **Email**: Your TaskAir account email address.
-*   **Master Password**: Your local master password. This password is used client-side to derive the encryption keys for E2E encryption. *It is never sent to the server.*
+*   **API URL**: The URL of your running TaskAir server (e.g., `http://localhost:3001` or your production domain).
 
-### 2. Log In
+After pressing Enter, a web browser window will open automatically. Complete your sign-in or enter your Master Password on the website to link your CLI terminal.
 
-Log in to establish a session with the remote backend:
-
-```bash
-taskair login
-```
-
-### 3. Verify Session
+### 2. Verify Session
 
 You can check your configuration and login status at any time:
 

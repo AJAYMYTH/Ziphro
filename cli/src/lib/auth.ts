@@ -1,6 +1,6 @@
 import { homedir } from 'os';
 import { join } from 'path';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, statSync } from 'fs';
 import type { Credentials, AuthInfo } from './types.js';
 
 const TASKAIR_DIR = join(homedir(), '.taskair');
@@ -9,8 +9,25 @@ const CREDENTIALS_FILE = join(TASKAIR_DIR, 'credentials');
 // ─── Directory Bootstrap ──────────────────────────────────────────────────────
 
 function ensureTaskairDir(): void {
-  if (!existsSync(TASKAIR_DIR)) {
+  if (existsSync(TASKAIR_DIR)) {
+    try {
+      const stat = statSync(TASKAIR_DIR);
+      if (!stat.isDirectory()) {
+        throw new Error(`Path ${TASKAIR_DIR} exists but is not a directory.`);
+      }
+    } catch (err) {
+      if ((err as any).code !== 'ENOENT') {
+        throw err;
+      }
+    }
+    return;
+  }
+  try {
     mkdirSync(TASKAIR_DIR, { recursive: true, mode: 0o700 });
+  } catch (err) {
+    if ((err as any).code !== 'EEXIST') {
+      throw err;
+    }
   }
 }
 
@@ -18,9 +35,9 @@ function ensureTaskairDir(): void {
 
 function parseIni(content: string): Record<string, string> {
   const result: Record<string, string> = {};
-  for (const line of content.split('\n')) {
+  for (const line of content.split(/\r?\n/)) {
     const trimmed = line.trim();
-    if (trimmed.startsWith('#') || trimmed.startsWith('[') || !trimmed) continue;
+    if (trimmed.startsWith('#') || trimmed.startsWith(';') || trimmed.startsWith('[') || !trimmed) continue;
     const eqIdx = trimmed.indexOf('=');
     if (eqIdx === -1) continue;
     const key = trimmed.slice(0, eqIdx).trim();
@@ -52,12 +69,13 @@ export function readCredentials(): Credentials | null {
   try {
     const content = readFileSync(CREDENTIALS_FILE, 'utf8');
     const raw = parseIni(content);
+    const rawExpires = raw.expires_at ? parseInt(raw.expires_at, 10) : undefined;
     return {
       api_url: raw.api_url || 'http://localhost:3001',
       email: raw.email || '',
       access_token: raw.access_token || undefined,
       refresh_token: raw.refresh_token || undefined,
-      expires_at: raw.expires_at ? parseInt(raw.expires_at) : undefined,
+      expires_at: rawExpires && !isNaN(rawExpires) ? rawExpires : undefined,
       device_id: raw.device_id || undefined,
       password: raw.password || undefined,
     };

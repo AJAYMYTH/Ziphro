@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { program } from 'commander';
-import { registerConfigure } from './commands/configure.js';
+import { registerConfig } from './commands/config.js';
 import { registerLogin } from './commands/login.js';
 import { registerLogout } from './commands/logout.js';
 import { registerWhoami } from './commands/whoami.js';
@@ -26,7 +26,7 @@ program
 // ─── Register All Commands ────────────────────────────────────────────────────
 
 // Auth & setup
-registerConfigure(program);
+registerConfig(program);
 registerLogin(program);
 registerLogout(program);
 registerWhoami(program);

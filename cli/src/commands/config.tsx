@@ -1,0 +1,307 @@
+import React, { useState, useEffect } from 'react';
+import { Box, Text, useInput, useApp } from 'ink';
+import type { Command } from 'commander';
+import { hostname } from 'os';
+import http from 'http';
+import { parse as parseUrl } from 'url';
+import { exec } from 'child_process';
+import { readCredentials, writeCredentials } from '../lib/auth.js';
+import { apiRegisterDevice } from '../lib/api.js';
+import { StatusBadge } from '../components/StarBurst.js';
+import { Spinner } from '../components/Spinner.js';
+import { AsciiHeader } from '../components/AsciiHeader.js';
+
+type Stage = 'input_api_url' | 'waiting_for_browser' | 'registering' | 'success' | 'error';
+
+function openBrowser(url: string): void {
+  const start =
+    process.platform === 'darwin'
+      ? 'open'
+      : process.platform === 'win32'
+      ? 'start'
+      : 'xdg-open';
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : `${start} "${url}"`;
+  exec(cmd);
+}
+
+function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElement {
+  const { exit } = useApp();
+  const [stage, setStage] = useState<Stage>('input_api_url');
+  const [apiUrl, setApiUrl] = useState(initialApiUrl);
+  const [currentInput, setCurrentInput] = useState(initialApiUrl);
+  const [port, setPort] = useState<number>(0);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [authDetails, setAuthDetails] = useState<any>(null);
+
+  useInput((input, key) => {
+    if (stage === 'input_api_url') {
+      if (key.return) {
+        if (!currentInput.trim()) {
+          setErrorMsg('API URL cannot be empty');
+          return;
+        }
+        setErrorMsg('');
+        setApiUrl(currentInput.trim());
+        setStage('waiting_for_browser');
+      } else if (key.backspace || key.delete) {
+        setCurrentInput((v) => v.slice(0, -1));
+      } else if (key.escape) {
+        exit();
+      } else {
+        setCurrentInput((v) => v + input);
+      }
+    } else {
+      if (key.escape) {
+        exit();
+      }
+    }
+  });
+
+  useEffect(() => {
+    if (stage !== 'waiting_for_browser') return;
+
+    let server: http.Server | null = null;
+    let isActive = true;
+
+    async function runServer() {
+      try {
+        const srv = http.createServer((req, res) => {
+          const parsed = parseUrl(req.url || '', true);
+          if (parsed.pathname === '/callback') {
+            const q = parsed.query;
+            const accessToken = q.access_token as string;
+            const refreshToken = q.refresh_token as string;
+            const expiresAt = q.expires_at as string;
+            const email = q.email as string;
+            const password = q.password as string;
+
+            if (!accessToken || !email) {
+              res.writeHead(400, { 'Content-Type': 'text/html' });
+              res.end('<h1>Authentication Failed</h1><p>Missing credentials.</p>');
+              if (isActive) {
+                setErrorMsg('Authentication failed: Missing credentials from redirect.');
+                setStage('error');
+                setTimeout(() => exit(new Error('Missing credentials')), 1500);
+              }
+              return;
+            }
+
+            res.writeHead(200, { 'Content-Type': 'text/html' });
+            res.end(`
+              <!DOCTYPE html>
+              <html>
+                <head>
+                  <title>TaskAir CLI Authenticated</title>
+                  <style>
+                    body {
+                      background: #0D0D11;
+                      color: #FFFFFF;
+                      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      min-height: 100vh;
+                      margin: 0;
+                    }
+                    .card {
+                      background: #13131A;
+                      border: 1px solid #23232F;
+                      border-radius: 12px;
+                      padding: 40px;
+                      text-align: center;
+                      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+                      max-width: 400px;
+                      width: 100%;
+                    }
+                    h1 {
+                      color: #7B61FF;
+                      margin-top: 0;
+                      font-size: 24px;
+                    }
+                    p {
+                      color: #A1A1B5;
+                      font-size: 14px;
+                    }
+                  </style>
+                </head>
+                <body>
+                  <div class="card">
+                    <h1>Authenticated Successfully</h1>
+                    <p>You can close this tab and return to your terminal.</p>
+                  </div>
+                </body>
+              </html>
+            `);
+
+            if (isActive) {
+              setAuthDetails({
+                accessToken,
+                refreshToken,
+                expiresAt: parseInt(expiresAt, 10),
+                email,
+                password: password || undefined,
+              });
+              setStage('registering');
+            }
+          } else {
+            res.writeHead(404);
+            res.end('Not Found');
+          }
+        });
+
+        server = srv;
+        srv.listen(0, '127.0.0.1', () => {
+          const addr = srv.address();
+          const p = typeof addr === 'string' ? 0 : addr?.port || 0;
+          setPort(p);
+
+          const authUrl = `${apiUrl.replace(/\/$/, '')}/cli-auth?callback=http://localhost:${p}/callback`;
+          openBrowser(authUrl);
+        });
+      } catch (err: any) {
+        if (isActive) {
+          setErrorMsg(err.message || 'Failed to start local server');
+          setStage('error');
+          setTimeout(() => exit(err), 1500);
+        }
+      }
+    }
+
+    runServer();
+
+    return () => {
+      isActive = false;
+      if (server) {
+        server.close();
+      }
+    };
+  }, [stage, apiUrl]);
+
+  useEffect(() => {
+    if (stage !== 'registering' || !authDetails) return;
+
+    async function registerAndSave() {
+      try {
+        const deviceName = `${hostname() || 'CLI'} - ${process.platform || 'Client'}`;
+        const devRes = await apiRegisterDevice(apiUrl, authDetails.accessToken, deviceName, 'cli');
+
+        if (devRes.success && devRes.data) {
+          const existing = readCredentials();
+          writeCredentials({
+            ...existing,
+            api_url: apiUrl,
+            email: authDetails.email,
+            access_token: authDetails.accessToken,
+            refresh_token: authDetails.refreshToken,
+            expires_at: authDetails.expiresAt,
+            device_id: devRes.data.id,
+            password: authDetails.password,
+          });
+          setStage('success');
+          setTimeout(() => exit(), 1200);
+        } else {
+          setErrorMsg(devRes.error?.message ?? 'Device registration failed');
+          setStage('error');
+          setTimeout(() => exit(new Error(devRes.error?.message)), 1500);
+        }
+      } catch (err: any) {
+        setErrorMsg(err.message || 'Error completing configuration');
+        setStage('error');
+        setTimeout(() => exit(err), 1500);
+      }
+    }
+
+    registerAndSave();
+  }, [stage, authDetails, apiUrl]);
+
+  return (
+    <Box flexDirection="column" padding={1}>
+      <AsciiHeader />
+
+      <Box flexDirection="column" marginBottom={1}>
+        <Text color="cyan" bold>
+          ✦ Configure TaskAir
+        </Text>
+        {stage === 'input_api_url' && (
+          <Text color="gray">
+            Enter the API URL of your TaskAir instance. Press Enter to confirm.
+          </Text>
+        )}
+      </Box>
+
+      {stage === 'input_api_url' && (
+        <Box>
+          <Text color="cyan" bold>→ </Text>
+          <Text color="white">API URL: </Text>
+          <Text color="cyan">
+            {currentInput}
+            <Text color="white">▌</Text>
+          </Text>
+        </Box>
+      )}
+
+      {stage === 'waiting_for_browser' && (
+        <Box flexDirection="column" gap={0.5}>
+          <Text color="cyan">✓ API URL set to: {apiUrl}</Text>
+          {port > 0 ? (
+            <>
+              <Text color="yellow">✦ Started local server on port {port}</Text>
+              <Spinner label="Opening browser to authenticate…" type="orbit" color="magenta" />
+              <Text color="gray" dimColor>
+                If the page does not load, open this URL manually:
+              </Text>
+              <Text color="cyan" underline>
+                {`${apiUrl.replace(/\/$/, '')}/cli-auth?callback=http://localhost:${port}/callback`}
+              </Text>
+            </>
+          ) : (
+            <Spinner label="Starting local server…" type="orbit" color="magenta" />
+          )}
+        </Box>
+      )}
+
+      {stage === 'registering' && (
+        <Box flexDirection="column">
+          <Text color="green">✓ Received credentials from browser</Text>
+          <Spinner label="Registering device with backend…" type="orbit" color="magenta" />
+        </Box>
+      )}
+
+      {stage === 'success' && (
+        <Box marginTop={1}>
+          <StatusBadge type="success" message="Configuration saved successfully! E2E Encryption Active." />
+        </Box>
+      )}
+
+      {stage === 'error' && (
+        <Box marginTop={1}>
+          <StatusBadge type="error" message={errorMsg} />
+        </Box>
+      )}
+
+      {(stage === 'input_api_url' || stage === 'waiting_for_browser') && (
+        <Box marginTop={1}>
+          <Text color="gray" dimColor>
+            Press Esc to cancel
+          </Text>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+export function registerConfig(program: Command): void {
+  program
+    .command('config')
+    .alias('configure')
+    .description('Authenticate and configure CLI via browser')
+    .action(async () => {
+      const existing = readCredentials();
+      const { render } = await import('ink');
+      render(
+        React.createElement(ConfigUI, {
+          initialApiUrl: existing?.api_url ?? 'http://localhost:3001',
+        }),
+      );
+    });
+}

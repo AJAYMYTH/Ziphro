@@ -150,7 +150,7 @@ import Base from '../layouts/Base.astro';
     const btn = document.getElementById('reg-btn') as HTMLButtonElement;
     btn.textContent = 'Creating account…';
     btn.disabled = true;
-
+ 
     try {
       const { data, error } = await supabase.auth.signUp({ email, password: p });
       if (error) {
@@ -163,11 +163,15 @@ import Base from '../layouts/Base.astro';
       if (data && data.session) {
         // Auto-login (email confirmation disabled in Supabase dashboard)
         sessionStorage.setItem('taskair_master_password', p);
-        window.location.href = '/dashboard';
+        const params = new URLSearchParams(window.location.search);
+        const redirectUrl = params.get('redirect') || '/dashboard';
+        window.location.href = redirectUrl;
       } else {
         // Email confirmation enabled (default in Supabase)
         alert('Account created successfully! Please check your email inbox for the confirmation link to activate your account.');
-        window.location.href = '/login';
+        const params = new URLSearchParams(window.location.search);
+        const redirectUrl = params.get('redirect') ? `/login?redirect=${encodeURIComponent(params.get('redirect')!)}` : '/login';
+        window.location.href = redirectUrl;
       }
     } catch (err) {
       alert('An error occurred during registration');
@@ -191,8 +195,10 @@ import Base from '../layouts/Base.astro';
   // Redirect to dashboard as soon as Supabase registers a valid session (critical for OAuth redirects)
   supabase.auth.onAuthStateChange((event, session) => {
     if (session) {
-      console.log('[Auth] Valid session detected, redirecting to dashboard...');
-      window.location.replace('/dashboard');
+      console.log('[Auth] Valid session detected, redirecting...');
+      const params = new URLSearchParams(window.location.search);
+      const redirectUrl = params.get('redirect') || '/dashboard';
+      window.location.replace(redirectUrl);
     }
   });
 </script>

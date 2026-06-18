@@ -112,25 +112,21 @@ npm install
 npm run build
 ```
 
-### Configure CLI
+### Configure & Authenticate CLI
 
-Configure the CLI to point to your running Astro server:
+Point the CLI to your running Astro server and authenticate securely via your web browser:
 
 ```bash
-# Run configure command
-npm run dev -- configure
+# Run config command
+npm run dev -- config
 ```
 
-- **API URL**: Enter `http://localhost:4321` (or your production website URL)
-- **Email address**: Enter your registered email address
-- **Master password**: Enter your master password (used client-side for E2E encryption)
+- **API URL**: Enter `http://localhost:3001` (or your production website URL)
+- **Authentication**: A browser window will open automatically. Log in (or enter your master password if already logged in) to authenticate the CLI.
 
-### Authenticate CLI
+### Check Session Status
 
 ```bash
-# Login
-npm run dev -- login
-
 # Check status
 npm run dev -- whoami
 ```

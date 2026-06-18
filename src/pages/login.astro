@@ -133,7 +133,9 @@ import Base from '../layouts/Base.astro';
       
       // Store master password in sessionStorage for E2E decryption
       sessionStorage.setItem('taskair_master_password', password);
-      window.location.href = '/dashboard';
+      const params = new URLSearchParams(window.location.search);
+      const redirectUrl = params.get('redirect') || '/dashboard';
+      window.location.href = redirectUrl;
     } catch (err) {
       alert('An error occurred during sign in');
       if (btn) {
@@ -158,8 +160,10 @@ import Base from '../layouts/Base.astro';
   // Redirect to dashboard as soon as Supabase registers a valid session (critical for OAuth redirects)
   supabase.auth.onAuthStateChange((event, session) => {
     if (session) {
-      console.log('[Auth] Valid session detected, redirecting to dashboard...');
-      window.location.replace('/dashboard');
+      console.log('[Auth] Valid session detected, redirecting...');
+      const params = new URLSearchParams(window.location.search);
+      const redirectUrl = params.get('redirect') || '/dashboard';
+      window.location.replace(redirectUrl);
     }
   });
 </script>
