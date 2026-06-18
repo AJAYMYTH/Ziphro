@@ -9,12 +9,13 @@ import Base from '../layouts/Base.astro';
     flex-direction: column;
   ">
     <!-- Minimal nav -->
-    <header style="height: 64px; border-bottom: 1px solid #1F1F2E; background: #0D0D11; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
-      <a href="/" style="display: flex; align-items: center; text-decoration: none;">
-        <img src="/logo.png" alt="TaskAir Logo" style="height: 28px;" />
+    <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
+      <a href="/" class="text-logo">
+        <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
+        <span class="text-logo-spark">✦</span>
       </a>
-      <span class="body-sm" style="color: #A1A1B5;">
-        Logged in as <span id="user-email-display" style="font-weight: 500; color: #FFFFFF;">...</span>
+      <span class="body-sm" style="color: var(--color-mute);">
+        Logged in as <span id="user-email-display" style="font-weight: 500; color: var(--color-ink);">...</span>
       </span>
     </header>
 

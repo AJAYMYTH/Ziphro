@@ -4,13 +4,14 @@ import Base from '../layouts/Base.astro';
 
 <Base title="Create Account">
   <div style="min-height: 100vh; display: flex; flex-direction: column; background: var(--color-canvas-soft);">
-    <header style="height: 64px; border-bottom: 1px solid #1F1F2E; background: #0D0D11; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
-      <a href="/" style="display: flex; align-items: center; text-decoration: none;">
-        <img src="/logo.png" alt="TaskAir Logo" style="height: 28px;" />
+    <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
+      <a href="/" class="text-logo">
+        <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
+        <span class="text-logo-spark">✦</span>
       </a>
-      <span class="body-sm" style="color: #A1A1B5;">
+      <span class="body-sm" style="color: var(--color-mute);">
         Already have an account?
-        <a href="/login" style="color: #FFFFFF; font-weight: 500; margin-left: 6px; text-decoration: none;">Sign In →</a>
+        <a href="/login" style="color: var(--color-ink); font-weight: 500; margin-left: 6px; text-decoration: none;">Sign In →</a>
       </span>
     </header>
 
