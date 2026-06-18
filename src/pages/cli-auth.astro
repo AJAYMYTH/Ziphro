@@ -3,11 +3,10 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="Authorize CLI">
-  <div style="
+  <div class="mesh-gradient" style="
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: var(--color-canvas-soft);
   ">
     <!-- Minimal nav -->
     <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
@@ -25,28 +24,30 @@ import Base from '../layouts/Base.astro';
         
         <!-- Header -->
         <div style="text-align: center; margin-bottom: var(--space-xl);">
-          <div style="
-            width: 48px; height: 48px; border-radius: var(--rounded-lg);
-            background: #7B61FF;
+          <div class="hero-icon-container" style="
+            width: 56px; height: 56px; border-radius: var(--rounded-lg);
+            background: linear-gradient(135deg, var(--gradient-preview-start), var(--gradient-preview-end));
             display: flex; align-items: center; justify-content: center;
-            margin: 0 auto 16px;
+            margin: 0 auto 20px;
+            box-shadow: 0 4px 14px rgba(121, 40, 202, 0.4);
+            animation: pulse-ring 2s infinite ease-in-out;
           ">
             <!-- Space rocket or key icon -->
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
             </svg>
           </div>
-          <h1 class="display-md" style="margin-bottom: 6px;">Authorize TaskAir CLI</h1>
+          <h1 class="display-md" style="margin-bottom: 8px; font-weight: 600;">Authorize TaskAir CLI</h1>
           <p class="body-sm" style="color: var(--color-body);">Connect your CLI terminal to your TaskAir account.</p>
         </div>
 
         <!-- Card for loading / prompt -->
-        <div id="auth-card" style="
+        <div id="auth-card" class="anim-fade-up anim-delay-1" style="
           background: var(--color-canvas);
           border: 1px solid var(--color-hairline);
           border-radius: var(--rounded-lg);
           padding: var(--space-xl);
-          box-shadow: var(--shadow-l3);
+          box-shadow: var(--shadow-l4);
           text-align: center;
         ">
           <!-- Loading State -->
@@ -106,6 +107,11 @@ import Base from '../layouts/Base.astro';
   @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(1); box-shadow: 0 4px 14px rgba(121, 40, 202, 0.3); }
+    50% { transform: scale(1.05); box-shadow: 0 6px 20px rgba(121, 40, 202, 0.5); }
+    100% { transform: scale(1); box-shadow: 0 4px 14px rgba(121, 40, 202, 0.3); }
   }
 </style>
 
