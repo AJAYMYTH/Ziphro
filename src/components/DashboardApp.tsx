@@ -125,24 +125,31 @@ export default function DashboardApp() {
 
   const loadTasks = async (pwd: string) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
 
-      const { data, error } = await supabase
-        .from('sync_logs')
-        .select('encrypted_blob')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      const res = await fetch('/sync/download', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`
+        }
+      });
 
-      if (error) throw error;
-
-      if (data && data.encrypted_blob) {
-        const decrypted = await decrypt(data.encrypted_blob as any, pwd);
-        const bundle = JSON.parse(decrypted) as TaskBundle;
-        setTasks(bundle.tasks || []);
-      } else {
+      if (res.status === 404) {
         // No sync log exists -> new user
         setTasks([]);
+      } else if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || `Failed to download tasks: ${res.status}`);
+      } else {
+        const json = await res.json();
+        if (json.success && json.data?.encrypted_blob) {
+          const decrypted = await decrypt(json.data.encrypted_blob as any, pwd);
+          const bundle = JSON.parse(decrypted) as TaskBundle;
+          setTasks(bundle.tasks || []);
+        } else {
+          setTasks([]);
+        }
       }
       setNeedsPassword(false);
       setPassword(pwd);
@@ -192,19 +199,29 @@ export default function DashboardApp() {
       const blobChecksum = await checksum(plaintext);
       const blob = await encrypt(plaintext, password);
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
 
-      const { error } = await supabase.from('sync_logs').upsert({
-        user_id: user.id,
-        device_id: localStorage.getItem(`taskair_web_device_id_${user.id}`) || 'web',
-        file_id: 'supabase',
-        checksum: blobChecksum,
-        encrypted_blob: blob,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id' });
+      const res = await fetch('/sync/upload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          encrypted_blob: blob,
+          checksum: blobChecksum,
+          device_id: localStorage.getItem(`taskair_web_device_id_${session.user.id}`) || 'web'
+        })
+      });
 
-      if (error) throw error;
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || `HTTP ${res.status}`);
+      }
+
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error?.message || 'Sync response failed');
     } catch (err) {
       console.error('Failed to sync tasks to Supabase:', err);
       alert('Failed to sync tasks to cloud. Will retry on next update.');
