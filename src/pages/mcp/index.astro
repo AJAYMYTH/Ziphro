@@ -71,6 +71,10 @@ import Dashboard from '../../layouts/Dashboard.astro';
           <code class="code-text" style="font-size: 12px; color: var(--color-body); word-break: break-all;">npm install -g taskair-mcp</code>
           <button id="copy-btn-npm-g" class="btn-secondary-sm" style="flex-shrink: 0; padding: 2px 8px; font-size: 11px;">Copy</button>
         </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--color-canvas-soft-2); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--color-hairline); gap: 12px;">
+          <code class="code-text" style="font-size: 12px; color: var(--color-body); word-break: break-all;">taskair upgrade mcp</code>
+          <button id="copy-btn-upgrade-mcp" class="btn-secondary-sm" style="flex-shrink: 0; padding: 2px 8px; font-size: 11px;">Copy</button>
+        </div>
       </div>
     </div>
 
@@ -386,6 +390,12 @@ import Dashboard from '../../layouts/Dashboard.astro';
   document.getElementById('copy-btn-npm-g')?.addEventListener('click', () => {
     navigator.clipboard.writeText('npm install -g taskair-mcp');
     const btn = document.getElementById('copy-btn-npm-g');
+    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
+  });
+
+  document.getElementById('copy-btn-upgrade-mcp')?.addEventListener('click', () => {
+    navigator.clipboard.writeText('taskair upgrade mcp');
+    const btn = document.getElementById('copy-btn-upgrade-mcp');
     if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
   });
 
