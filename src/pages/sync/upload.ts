@@ -18,16 +18,46 @@ export const POST: APIRoute = async ({ request }) => {
     
     const { encrypted_blob, checksum, device_id } = await request.json();
     
+    const serviceClient = getServiceRoleClient();
+    
+    // Resolve device_id to a valid UUID (sync_logs.device_id is a UUID column)
+    let finalDeviceId = device_id;
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!finalDeviceId || !uuidRegex.test(finalDeviceId)) {
+      const authHeader = request.headers.get('Authorization') || '';
+      const token = authHeader.replace('Bearer ', '');
+      
+      const { data: dev } = await serviceClient
+        .from('devices')
+        .select('id')
+        .eq('sync_token', token)
+        .maybeSingle();
+        
+      if (dev) {
+        finalDeviceId = dev.id;
+      } else {
+        const { data: firstDev } = await serviceClient
+          .from('devices')
+          .select('id')
+          .eq('user_id', userId)
+          .limit(1);
+          
+        if (firstDev && firstDev.length > 0) {
+          finalDeviceId = firstDev[0].id;
+        } else {
+          finalDeviceId = '00000000-0000-0000-0000-000000000000';
+        }
+      }
+    }
+    
     // Trigger backup to Google Drive
     const driveService = new DriveService();
     const gdriveFileId = await driveService.uploadTaskBundle(userId, encrypted_blob, checksum);
     
-    const serviceClient = getServiceRoleClient();
-    
-    // Upsert the sync log for the user using service role client (bypasses direct client RLS restriction)
+    // Upsert the sync log for the user using service role client
     const { data, error } = await serviceClient.from('sync_logs').upsert({
       user_id: userId,
-      device_id: device_id || 'web',
+      device_id: finalDeviceId,
       file_id: gdriveFileId,
       checksum,
       encrypted_blob,
