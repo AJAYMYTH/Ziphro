@@ -94,9 +94,14 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
                   <title>TaskAir CLI Authenticated</title>
                   <style>
                     body {
-                      background: #0D0D11;
+                      background: 
+                        radial-gradient(ellipse 80% 60% at 50% -20%, rgba(123, 97, 255, 0.15) 0%, transparent 70%),
+                        radial-gradient(ellipse 60% 50% at 80% 20%, rgba(0, 112, 243, 0.12) 0%, transparent 60%),
+                        radial-gradient(ellipse 50% 40% at 20% 30%, rgba(0, 223, 216, 0.1) 0%, transparent 60%),
+                        radial-gradient(ellipse 70% 40% at 60% 60%, rgba(235, 54, 127, 0.08) 0%, transparent 70%),
+                        #0D0D11;
                       color: #FFFFFF;
-                      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+                      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
                       display: flex;
                       align-items: center;
                       justify-content: center;
@@ -104,30 +109,78 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
                       margin: 0;
                     }
                     .card {
-                      background: #13131A;
-                      border: 1px solid #23232F;
-                      border-radius: 12px;
+                      background: rgba(19, 19, 26, 0.8);
+                      backdrop-filter: blur(12px);
+                      -webkit-backdrop-filter: blur(12px);
+                      border: 1px solid rgba(255, 255, 255, 0.08);
+                      border-radius: 16px;
                       padding: 40px;
                       text-align: center;
-                      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+                      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
                       max-width: 400px;
                       width: 100%;
+                      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                    }
+                    .logo-container {
+                      background: rgba(0, 0, 0, 0.3);
+                      border: 1px solid rgba(255, 255, 255, 0.05);
+                      border-radius: 12px;
+                      padding: 12px 24px;
+                      display: inline-flex;
+                      align-items: center;
+                      justify-content: center;
+                      margin-bottom: 24px;
+                      animation: pulseRing 2s infinite ease-in-out;
+                    }
+                    .success-badge {
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 6px;
+                      background: rgba(16, 185, 129, 0.1);
+                      color: #10B981;
+                      border: 1px solid rgba(16, 185, 129, 0.2);
+                      padding: 6px 14px;
+                      border-radius: 99px;
+                      font-size: 13px;
+                      font-weight: 500;
+                      margin-bottom: 20px;
                     }
                     h1 {
-                      color: #7B61FF;
-                      margin-top: 0;
-                      font-size: 24px;
+                      color: #FFFFFF;
+                      margin: 0 0 12px 0;
+                      font-size: 22px;
+                      font-weight: 600;
+                      letter-spacing: -0.5px;
                     }
                     p {
                       color: #A1A1B5;
                       font-size: 14px;
+                      line-height: 1.6;
+                      margin: 0;
+                    }
+                    @keyframes fadeUp {
+                      from { opacity: 0; transform: translateY(20px); }
+                      to { opacity: 1; transform: translateY(0); }
+                    }
+                    @keyframes pulseRing {
+                      0% { transform: scale(1); box-shadow: 0 4px 14px rgba(123, 97, 255, 0.15); }
+                      50% { transform: scale(1.03); box-shadow: 0 6px 20px rgba(123, 97, 255, 0.35); }
+                      100% { transform: scale(1); box-shadow: 0 4px 14px rgba(123, 97, 255, 0.15); }
                     }
                   </style>
                 </head>
                 <body>
                   <div class="card">
-                    <div style="margin-bottom: 24px;">
+                    <div class="logo-container">
                       <img src="${apiUrl}/logo.png" alt="TaskAir Logo" style="height: 36px;" />
+                    </div>
+                    <div>
+                      <div class="success-badge">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="margin-top: 1px;">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>CLI Connected</span>
+                      </div>
                     </div>
                     <h1>Authenticated Successfully</h1>
                     <p>You can close this tab and return to your terminal.</p>
