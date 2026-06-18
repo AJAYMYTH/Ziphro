@@ -1,7 +1,8 @@
 {
   "name": "taskair-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TaskAir Model Context Protocol (MCP) server for space-themed, E2E encrypted task management",
+  "license": "MIT",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
