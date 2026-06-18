@@ -531,6 +531,17 @@ body {
   border-radius: var(--rounded-full);
 }
 
+.logo-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0D0D11;
+  border: 1px solid #1F1F2E;
+  border-radius: var(--rounded-md);
+  padding: 8px 16px;
+  margin: 0 auto 16px;
+}
+
 /* ─── Animated Text Logo ────────────────────────────────────────────────────── */
 .text-logo {
   display: inline-flex;

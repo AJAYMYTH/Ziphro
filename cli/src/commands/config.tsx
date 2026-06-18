@@ -122,15 +122,53 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
                       animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
                     }
                     .logo-container {
-                      background: rgba(0, 0, 0, 0.3);
-                      border: 1px solid rgba(255, 255, 255, 0.05);
-                      border-radius: 12px;
-                      padding: 12px 24px;
+                      background: #0D0D11;
+                      border: 1px solid #1F1F2E;
+                      border-radius: 8px;
+                      padding: 8px 16px;
                       display: inline-flex;
                       align-items: center;
                       justify-content: center;
                       margin-bottom: 24px;
                       animation: pulseRing 2s infinite ease-in-out;
+                    }
+                    .text-logo {
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 6px;
+                      text-decoration: none !important;
+                      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+                      font-size: 16px;
+                      font-weight: 600;
+                      letter-spacing: -0.5px;
+                      color: #FFFFFF;
+                      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+                      flex-shrink: 0;
+                    }
+                    .text-logo-brand {
+                      transition: letter-spacing 0.3s ease, color 0.3s ease;
+                    }
+                    .text-logo-accent {
+                      background: linear-gradient(135deg, #7B61FF, #0070f3);
+                      -webkit-background-clip: text;
+                      -webkit-text-fill-color: transparent;
+                    }
+                    .text-logo-spark {
+                      color: #7B61FF;
+                      font-size: 11px;
+                      opacity: 0.7;
+                      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease, color 0.3s ease;
+                    }
+                    .text-logo:hover {
+                      opacity: 0.95;
+                    }
+                    .text-logo:hover .text-logo-brand {
+                      letter-spacing: 0.3px;
+                    }
+                    .text-logo:hover .text-logo-spark {
+                      transform: scale(1.3) rotate(180deg);
+                      opacity: 1;
+                      color: #00dfd8;
                     }
                     .success-badge {
                       display: inline-flex;
@@ -172,7 +210,10 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
                 <body>
                   <div class="card">
                     <div class="logo-container">
-                      <img src="${apiUrl}/logo.png" alt="TaskAir Logo" style="height: 36px;" />
+                      <a href="#" class="text-logo">
+                        <span class="text-logo-brand" style="color: #FFFFFF;">Task<span class="text-logo-accent">Air</span></span>
+                        <span class="text-logo-spark">✦</span>
+                      </a>
                     </div>
                     <div>
                       <div class="success-badge">

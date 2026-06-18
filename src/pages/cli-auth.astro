@@ -25,17 +25,11 @@ import Base from '../layouts/Base.astro';
         
         <!-- Header -->
         <div style="text-align: center; margin-bottom: var(--space-xl);">
-          <div class="hero-icon-container" style="
-            border-radius: var(--rounded-lg);
-            background: #0D0D11;
-            border: 1px solid #1F1F2E;
-            display: inline-flex; align-items: center; justify-content: center;
-            margin: 0 auto 20px;
-            padding: 12px 24px;
-            box-shadow: 0 4px 14px rgba(121, 40, 202, 0.2);
-            animation: pulse-ring 2s infinite ease-in-out;
-          ">
-            <img src="/logo.png" alt="TaskAir Logo" style="height: 32px;" />
+          <div class="hero-icon-container logo-container">
+            <a href="/" class="text-logo">
+              <span class="text-logo-brand" style="color: #FFFFFF;">Task<span class="text-logo-accent">Air</span></span>
+              <span class="text-logo-spark">✦</span>
+            </a>
           </div>
           <h1 class="display-md" style="margin-bottom: 8px; font-weight: 600;">Authorize TaskAir CLI</h1>
           <p class="body-sm" style="color: var(--color-body);">Connect your CLI terminal to your TaskAir account.</p>
@@ -104,6 +98,18 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <style>
+  .hero-icon-container {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #0D0D11;
+    border: 1px solid #1F1F2E;
+    border-radius: var(--rounded-lg);
+    margin: 0 auto 20px;
+    padding: 12px 24px;
+    box-shadow: 0 4px 14px rgba(121, 40, 202, 0.2);
+    animation: pulse-ring 2s infinite ease-in-out;
+  }
   @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }

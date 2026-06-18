@@ -19,8 +19,11 @@ import Base from '../layouts/Base.astro';
       <div style="width: 100%; max-width: 380px;" class="anim-fade-up">
 
         <div style="text-align: center; margin-bottom: var(--space-xl);">
-          <div style="background: #0D0D11; border-radius: var(--rounded-md); padding: 8px 16px; display: inline-flex; align-items: center; justify-content: center; margin: 0 auto 16px; border: 1px solid #1F1F2E;">
-            <img src="/logo.png" alt="TaskAir Logo" style="height: 32px;" />
+          <div class="logo-container">
+            <a href="/" class="text-logo">
+              <span class="text-logo-brand" style="color: #FFFFFF;">Task<span class="text-logo-accent">Air</span></span>
+              <span class="text-logo-spark">✦</span>
+            </a>
           </div>
           <h1 class="display-md" style="margin-bottom: 6px;">Create your account</h1>
           <p class="body-sm" style="color: var(--color-body);">Start with the free plan. No credit card required.</p>
