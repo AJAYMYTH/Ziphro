@@ -10,13 +10,13 @@ import Base from '../layouts/Base.astro';
     background: var(--color-canvas-soft);
   ">
     <!-- Minimal nav -->
-    <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
+    <header style="height: 64px; border-bottom: 1px solid #1F1F2E; background: #0D0D11; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
       <a href="/" style="display: flex; align-items: center; text-decoration: none;">
-        <img src="/logo.jpg" alt="TaskAir Logo" style="height: 28px; border-radius: var(--rounded-xs);" />
+        <img src="/logo.png" alt="TaskAir Logo" style="height: 28px;" />
       </a>
-      <span class="body-sm" style="color: var(--color-mute);">
+      <span class="body-sm" style="color: #A1A1B5;">
         Don't have an account?
-        <a href="/register" style="color: var(--color-ink); font-weight: 500; margin-left: 6px; text-decoration: none;">Sign Up →</a>
+        <a href="/register" style="color: #FFFFFF; font-weight: 500; margin-left: 6px; text-decoration: none;">Sign Up →</a>
       </span>
     </header>
 
@@ -25,7 +25,9 @@ import Base from '../layouts/Base.astro';
       <div style="width: 100%; max-width: 380px;" class="anim-fade-up">
         <!-- Logo mark -->
         <div style="text-align: center; margin-bottom: var(--space-xl);">
-          <img src="/logo.jpg" alt="TaskAir Logo" style="height: 48px; border-radius: var(--rounded-md); margin: 0 auto 16px;" />
+          <div style="background: #0D0D11; border-radius: var(--rounded-md); padding: 8px 16px; display: inline-flex; align-items: center; justify-content: center; margin: 0 auto 16px; border: 1px solid #1F1F2E;">
+            <img src="/logo.png" alt="TaskAir Logo" style="height: 32px;" />
+          </div>
           <h1 class="display-md" style="margin-bottom: 6px;">Sign in to TaskAir</h1>
           <p class="body-sm" style="color: var(--color-body);">Enter your credentials to continue.</p>
         </div>

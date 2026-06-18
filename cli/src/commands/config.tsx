@@ -126,6 +126,9 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
                 </head>
                 <body>
                   <div class="card">
+                    <div style="margin-bottom: 24px;">
+                      <img src="${apiUrl}/logo.png" alt="TaskAir Logo" style="height: 36px;" />
+                    </div>
                     <h1>Authenticated Successfully</h1>
                     <p>You can close this tab and return to your terminal.</p>
                   </div>
