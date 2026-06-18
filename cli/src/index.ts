@@ -12,6 +12,8 @@ import { registerEdit } from './commands/edit.js';
 import { registerStats } from './commands/stats.js';
 import { registerSync } from './commands/sync.js';
 import { registerExport } from './commands/export.js';
+import { registerUpgrade } from './commands/upgrade.js';
+import { CLI_VERSION } from './lib/version.js';
 
 // ─── Program Setup ────────────────────────────────────────────────────────────
 
@@ -20,7 +22,7 @@ program
   .description(
     '✦ Space-themed task management with E2E encryption · AI-native · Privacy-first',
   )
-  .version('1.0.4', '-v, --version', 'Output the current version')
+  .version(CLI_VERSION, '-v, --version', 'Output the current version')
   .helpOption('-h, --help', 'Display help information');
 
 // ─── Register All Commands ────────────────────────────────────────────────────
@@ -30,6 +32,7 @@ registerConfig(program);
 registerLogin(program);
 registerLogout(program);
 registerWhoami(program);
+registerUpgrade(program);
 
 // Task management (P0 commands)
 registerAdd(program);

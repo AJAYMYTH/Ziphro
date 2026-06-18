@@ -93,6 +93,42 @@ import Base from '../layouts/Base.astro';
       </a>
     </div>
 
+    <!-- Installation Command -->
+    <div style="display: flex; justify-content: center; margin-top: 32px;" class="anim-fade-up anim-delay-3">
+      <div style="
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--rounded-md);
+        padding: 10px 18px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--color-ink);
+        box-shadow: var(--shadow-l1);
+      ">
+        <span style="color: var(--color-mute); user-select: none;">$</span>
+        <span>npm install -g taskair-cli</span>
+        <button id="copy-install-btn" style="
+          background: none;
+          border: none;
+          color: var(--color-mute);
+          cursor: pointer;
+          padding: 2px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: color 0.15s;
+        " title="Copy command" onclick="navigator.clipboard.writeText('npm install -g taskair-cli'); const btn = this; btn.style.color='#10B981'; setTimeout(() => btn.style.color='', 2000);">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
     <!-- Terminal preview -->
     <div class="anim-fade-up anim-delay-4" style="max-width: 600px; margin: 64px auto 0; text-align: left;">
       <div class="code-mockup" style="box-shadow: var(--shadow-l4);">
