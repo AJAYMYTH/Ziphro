@@ -36,8 +36,10 @@ import Base from '../layouts/Base.astro';
           </svg>
           Ask AI
         </a>
-        <a href="/login" class="nav-cta-login">Log In</a>
-        <a href="/register" class="nav-cta-signup">Sign Up</a>
+        <div id="nav-auth-group" style="display: flex; align-items: center; gap: 8px;">
+          <a href="/login" class="nav-cta-login">Log In</a>
+          <a href="/register" class="nav-cta-signup">Sign Up</a>
+        </div>
       </div>
     </div>
   </header>
@@ -340,3 +342,26 @@ import Base from '../layouts/Base.astro';
     .tools-grid { grid-template-columns: repeat(2, 1fr) !important; }
   }
 </style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  async function updateAuthUI() {
+    const { data: { session } } = await supabase.auth.getSession();
+    const authGroup = document.getElementById('nav-auth-group');
+    if (authGroup) {
+      if (session) {
+        authGroup.innerHTML = `
+          <a href="/dashboard" class="nav-cta-signup">Dashboard</a>
+        `;
+      } else {
+        authGroup.innerHTML = `
+          <a href="/login" class="nav-cta-login">Log In</a>
+          <a href="/register" class="nav-cta-signup">Sign Up</a>
+        `;
+      }
+    }
+  }
+
+  updateAuthUI();
+</script>
