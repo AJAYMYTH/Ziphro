@@ -147,10 +147,21 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       </div>
 
       <!-- stats -->
-      <div>
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
         <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair stats</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
           View high-fidelity productivity analytics, task metrics, and completion rates directly in the console.
+        </p>
+      </div>
+
+      <!-- upgrade -->
+      <div>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair upgrade [target]</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          Check the npm registry and upgrade globally installed TaskAir packages to the latest versions.
+        </p>
+        <p class="caption" style="color: var(--color-mute); line-height: 1.5;">
+          <strong>Target:</strong> Optional. Can be <code>cli</code> (to upgrade CLI only), <code>mcp</code> (to install/upgrade MCP server only), or omitted to check and upgrade both.
         </p>
       </div>
 
