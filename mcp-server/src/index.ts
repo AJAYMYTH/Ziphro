@@ -267,15 +267,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           };
         }
 
-        const formatted = filtered.map(t => {
-          const due = t.due_date ? ` (Due: ${new Date(t.due_date).toLocaleDateString()})` : '';
-          const statusChar = t.status === 'completed' ? '[✓]' : t.status === 'in_progress' ? '[-]' : '[ ]';
-          const tagsStr = t.tags.length > 0 ? ` [${t.tags.join(', ')}]` : '';
-          return `${statusChar} [${t.priority.toUpperCase()}] ${t.description}${due}${tagsStr} (ID: ${t.id})`;
+        const tableHeader = '| Status | Priority | Description | Due Date | Tags | Short ID |\n| :---: | :---: | :--- | :--- | :--- | :---: |';
+        const rows = filtered.map(t => {
+          const statusEmoji = t.status === 'completed' ? '✅' : t.status === 'in_progress' ? '⚡' : '⏳';
+          const priorityEmoji = t.priority === 'high' ? '🔴 High' : t.priority === 'medium' ? '🟡 Medium' : '🟢 Low';
+          const due = t.due_date ? new Date(t.due_date).toLocaleDateString() : '-';
+          const tagsStr = t.tags.length > 0 ? t.tags.map(tag => `\`${tag}\``).join(', ') : '-';
+          const shortId = `\`${t.id.substring(0, 8)}\``;
+          return `| ${statusEmoji} | ${priorityEmoji} | ${t.description} | ${due} | ${tagsStr} | ${shortId} |`;
         }).join('\n');
+        
+        const formatted = `${tableHeader}\n${rows}`;
 
         return {
-          content: [{ type: 'text', text: `Found ${filtered.length} tasks:\n\n${formatted}` }],
+          content: [{ type: 'text', text: `### 🪐 Found ${filtered.length} task${filtered.length === 1 ? '' : 's'}:\n\n${formatted}` }],
         };
       }
 
@@ -422,13 +427,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         }
 
         const formatted = suggestions.map((t, idx) => {
-          const due = t.due_date ? ` (Due: ${new Date(t.due_date).toLocaleDateString()})` : '';
-          const overdueMarker = t.due_date && new Date(t.due_date) < new Date() ? ' [OVERDUE]' : '';
-          return `${idx + 1}. [${t.priority.toUpperCase()}] ${t.description}${due}${overdueMarker} (ID: ${t.id})`;
+          const priorityEmoji = t.priority === 'high' ? '🔴 High' : t.priority === 'medium' ? '🟡 Medium' : '🟢 Low';
+          const due = t.due_date ? ` 📅 *Due: ${new Date(t.due_date).toLocaleDateString()}*` : '';
+          const overdueMarker = t.due_date && new Date(t.due_date) < new Date() ? ' ⚠️ **[OVERDUE]**' : '';
+          const shortId = `\`${t.id.substring(0, 8)}\``;
+          return `${idx + 1}. **[${priorityEmoji}]** ${t.description}${due}${overdueMarker} *(ID: ${shortId})*`;
         }).join('\n');
 
         return {
-          content: [{ type: 'text', text: `Suggested tasks to work on next:\n\n${formatted}` }],
+          content: [{ type: 'text', text: `### 🚀 Suggested tasks to work on next:\n\n${formatted}` }],
         };
       }
 
