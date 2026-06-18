@@ -1,0 +1,94 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="MCP Protocol" activeTab="mcp-protocol">
+  <div class="prose">
+    <h1 class="display-lg" style="margin-bottom: var(--space-sm); font-size: 36px; font-weight: 600; tracking: -0.03em;">MCP Protocol</h1>
+    <p class="body-lg" style="color: var(--color-body); margin-bottom: var(--space-lg); line-height: 1.7; font-size: 18px;">
+      TaskAir exposes an agentic interface using Anthropic's Model Context Protocol (MCP). Integrate LLM agents like Claude, Cursor, Windsurf, or Cline to autonomously track tasks.
+    </p>
+
+    <div style="background: linear-gradient(135deg, rgba(121, 40, 202, 0.05), rgba(255, 0, 128, 0.05)); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-lg); margin-bottom: var(--space-xl);">
+      <h3 class="body-md-strong" style="margin-bottom: 8px; color: var(--color-violet); font-weight: 500;">Local Decryption & Privacy</h3>
+      <p class="body-sm" style="color: var(--color-body); line-height: 1.6;">
+        The TaskAir MCP server runs <strong>locally on your machine</strong>. It retrieves the E2E encrypted task bundle from the cloud and decrypts it locally using the <code>TASKAIR_PASSWORD</code> environment variable. Plain-text tasks are never exposed to the network.
+      </p>
+    </div>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Exposed Tools</h2>
+    <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-md); line-height: 1.5;">
+      Your AI agent will have access to the following programmatic tools to manipulate your boards:
+    </p>
+
+    <div style="display: flex; flex-direction: column; gap: var(--space-md); margin-bottom: var(--space-xl);">
+      {[
+        { name: 'list_tasks', desc: 'Read and search tasks with optional status, priority, or due-date filters.' },
+        { name: 'add_task', desc: 'Create a new pending task with priority, tags, or due-date.' },
+        { name: 'complete_task', desc: 'Mark a task as done using its unique identifier.' },
+        { name: 'get_task_stats', desc: 'Analyze task metrics, completion counts, and velocity ratios.' },
+        { name: 'suggest_priorities', desc: 'Execute an AI analysis on active items to prioritize the next step.' }
+      ].map(t => (
+        <div style="background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); padding: 14px; border-radius: var(--rounded-md);">
+          <code class="code-text" style="color: var(--color-link); font-size: 13px; font-family: var(--font-mono); font-weight: 500;">{t.name}</code>
+          <p class="body-sm" style="color: var(--color-body); margin-top: 6px; line-height: 1.4;">{t.desc}</p>
+        </div>
+      ))}
+    </div>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Environment Variables</h2>
+    <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">
+      The local MCP server requires the following configuration to be injected into its environment:
+    </p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: var(--space-xl);">
+      <thead>
+        <tr style="border-bottom: 1px solid var(--color-hairline); text-align: left; color: var(--color-mute);">
+          <th style="padding: 8px 0;">Variable</th>
+          <th style="padding: 8px 0;">Description</th>
+          <th style="padding: 8px 0;">Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom: 1px solid var(--color-hairline);">
+          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_TOKEN</code></td>
+          <td style="padding: 8px 0; color: var(--color-body);">The device/agent auth token.</td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>tok_a78c1...</code></td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--color-hairline);">
+          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_PASSWORD</code></td>
+          <td style="padding: 8px 0; color: var(--color-body);">Your Master Encryption Password.</td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>mypassword123</code></td>
+        </tr>
+        <tr>
+          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_API</code></td>
+          <td style="padding: 8px 0; color: var(--color-body);">Optional API URL endpoint overrides.</td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>https://api.taskair.dev</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">IDE Setup & Config Templates</h2>
+    <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-md);">
+      To register the MCP server inside Claude Desktop, Windsurf, or Cline, configure their JSON configurations as follows:
+    </p>
+
+    <pre style="background: var(--color-canvas-soft-2); padding: 16px; border-radius: var(--rounded-md); border: 1px solid var(--color-hairline); font-size: 13px; font-family: var(--font-mono); color: var(--color-body); line-height: 1.5; overflow-x: auto;">{`{
+  "mcpServers": {
+    "taskair": {
+      "command": "npx",
+      "args": ["-y", "taskair-mcp"],
+      "env": {
+        "TASKAIR_TOKEN": "your_mcp_sync_token",
+        "TASKAIR_PASSWORD": "your_master_password",
+        "TASKAIR_API": "https://api.taskair.dev"
+      }
+    }
+  }
+}`}</pre>
+
+    <p class="caption" style="color: var(--color-mute); margin-top: 12px; line-height: 1.5;">
+      You can generate your custom MCP auth token directly from the <a href="/mcp" style="color: var(--color-link); text-decoration: none;">MCP Integration Dashboard</a>, which will pre-compile this configuration template for you.
+    </p>
+
+  </div>
+</DocsLayout>

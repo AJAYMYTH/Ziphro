@@ -57,6 +57,7 @@ export default function DashboardApp() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   
   const [password, setPassword] = useState<string | null>(null);
   const [needsPassword, setNeedsPassword] = useState(false);
@@ -154,6 +155,18 @@ export default function DashboardApp() {
     } finally {
       setLoading(false);
       setPasswordLoading(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    if (!password || refreshing) return;
+    setRefreshing(true);
+    try {
+      await loadTasks(password);
+    } catch (err) {
+      console.error('Refresh tasks failed:', err);
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -265,6 +278,8 @@ export default function DashboardApp() {
         tasks={tasks}
         onTasksChange={handleTasksChange}
         onOpenModal={openModal}
+        onRefresh={handleRefresh}
+        refreshing={refreshing}
       />
       {modalOpen && (
         <TaskModal

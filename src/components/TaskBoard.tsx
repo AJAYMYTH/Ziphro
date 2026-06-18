@@ -95,9 +95,11 @@ interface TaskBoardProps {
   tasks?: Task[];
   onTasksChange?: (tasks: Task[]) => void;
   onOpenModal?: (task?: Task | null) => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
-export default function TaskBoard({ tasks = [], onTasksChange = () => {}, onOpenModal }: TaskBoardProps) {
+export default function TaskBoard({ tasks = [], onTasksChange = () => {}, onOpenModal, onRefresh, refreshing }: TaskBoardProps) {
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
   const [filter, setFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all');
 
@@ -181,6 +183,35 @@ export default function TaskBoard({ tasks = [], onTasksChange = () => {}, onOpen
               </button>
             ))}
           </div>
+
+          {/* Refresh button */}
+          {onRefresh && (
+            <button
+              onClick={onRefresh}
+              disabled={refreshing}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '6px',
+                background: 'var(--color-canvas)', color: 'var(--color-body)',
+                fontSize: '13px', fontWeight: 500,
+                padding: '0 12px', height: '28px',
+                borderRadius: 'var(--rounded-sm)', border: '1px solid var(--color-hairline)', cursor: 'pointer',
+                transition: 'opacity 0.15s',
+              }}
+            >
+              <svg 
+                width="12" 
+                height="12" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="1.5" 
+                viewBox="0 0 16 16"
+                style={refreshing ? { animation: 'spin 1s linear infinite' } : {}}
+              >
+                <path d="M13.6 2.4A7 7 0 1 0 15 8h-2A5 5 0 1 1 11.9 4H9v2h6V0h-2v2.4z"/>
+              </svg>
+              {refreshing ? 'Syncing...' : 'Sync Now'}
+            </button>
+          )}
 
           {/* New task CTA */}
           <button

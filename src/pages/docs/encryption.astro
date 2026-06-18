@@ -1,0 +1,88 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Encryption Specification" activeTab="encryption">
+  <div class="prose">
+    <h1 class="display-lg" style="margin-bottom: var(--space-sm); font-size: 36px; font-weight: 600; tracking: -0.03em;">Encryption Specification</h1>
+    <p class="body-lg" style="color: var(--color-body); margin-bottom: var(--space-lg); line-height: 1.7; font-size: 18px;">
+      TaskAir is built on a Zero-Knowledge security model. Your tasks are encrypted client-side and can never be read by the cloud hosting database or any third parties.
+    </p>
+
+    <!-- Architecture overview -->
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Zero-Knowledge Architecture</h2>
+    <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-md); line-height: 1.6;">
+      In a traditional task manager, your tasks are stored in plaintext on a cloud database, leaving them vulnerable to data breaches, server admins, and indexing scripts. TaskAir solves this by encrypting all user payloads locally inside the client's browser, terminal command-line interface, or MCP agent <strong>before</strong> sending them to the network.
+    </p>
+
+    <div style="background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-lg); margin-bottom: var(--space-xl);">
+      <h3 class="body-md-strong" style="margin-bottom: 8px; font-weight: 500;">Core Guarantees:</h3>
+      <ul style="padding-left: 20px; line-height: 1.7; color: var(--color-body); font-size: 14px;">
+        <li style="margin-bottom: 6px;">Your Master Encryption Password is never sent to the API.</li>
+        <li style="margin-bottom: 6px;">Cloud databases only see metadata (clocks, UUIDs, and base64 ciphertexts).</li>
+        <li style="margin-bottom: 6px;">Losing your Master Password means losing access to tasks; there is no "Forgot Password" or recovery key.</li>
+      </ul>
+    </div>
+
+    <!-- Cryptographic walkthru -->
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Cryptographic Primitives</h2>
+    <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-md); line-height: 1.6;">
+      TaskAir uses standard web and node cryptography libraries to secure all transactions.
+    </p>
+
+    <div style="display: flex; flex-direction: column; gap: var(--space-lg); margin-bottom: var(--space-xl);">
+      
+      <!-- PBKDF2 -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 class="body-sm-strong" style="font-weight: 500; color: var(--color-link); margin-bottom: 6px;">1. Key Derivation (PBKDF2-HMAC-SHA256)</h3>
+        <p class="body-sm" style="color: var(--color-body); line-height: 1.5; margin-bottom: 8px;">
+          Rather than encrypting tasks directly with your password, we derive a master key using a password-based key derivation function:
+        </p>
+        <ul style="padding-left: 20px; font-size: 13px; color: var(--color-mute); line-height: 1.6;">
+          <li><strong>Salt:</strong> 16 cryptographically secure random bytes (Base64 encoded).</li>
+          <li><strong>Iterations:</strong> 100,000 iterations to protect against brute-force attacks.</li>
+          <li><strong>Output:</strong> 256-bit Master Key.</li>
+        </ul>
+      </div>
+
+      <!-- AES-GCM -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 class="body-sm-strong" style="font-weight: 500; color: var(--color-link); margin-bottom: 6px;">2. Authenticated Encryption (AES-256-GCM)</h3>
+        <p class="body-sm" style="color: var(--color-body); line-height: 1.5; margin-bottom: 8px;">
+          The Master Key is expanded into a specific encryption key using HMAC-SHA256 with a unique label (<code>taskair-encryption</code>). This encryption key is used with the Advanced Encryption Standard (AES) in Galois/Counter Mode (GCM):
+        </p>
+        <ul style="padding-left: 20px; font-size: 13px; color: var(--color-mute); line-height: 1.6;">
+          <li><strong>Initialization Vector (IV):</strong> 16 random bytes (Base64 encoded) regenerated per-sync.</li>
+          <li><strong>Auth Tag:</strong> 128-bit authentication tag confirming that the ciphertext was not tampered with.</li>
+        </ul>
+      </div>
+
+      <!-- Integrity -->
+      <div>
+        <h3 class="body-sm-strong" style="font-weight: 500; color: var(--color-link); margin-bottom: 6px;">3. Payload Integrity Checksums (SHA-256)</h3>
+        <p class="body-sm" style="color: var(--color-body); line-height: 1.5; margin-bottom: 8px;">
+          A SHA-256 checksum is computed on the plaintext bundle string client-side before encrypting.
+        </p>
+        <ul style="padding-left: 20px; font-size: 13px; color: var(--color-mute); line-height: 1.6;">
+          <li>The cloud database stores this checksum to allow clients to compare versions without downloading or decrypting.</li>
+          <li>After local decryption, the client verifies the checksum of the decrypted tasks to confirm perfect integrity.</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Encrypted Blob Schema</h2>
+    <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-md);">
+      This is the JSON format of the encrypted payload uploaded to our database:
+    </p>
+
+    <pre style="background: var(--color-canvas-soft-2); padding: 16px; border-radius: var(--rounded-md); border: 1px solid var(--color-hairline); font-size: 13px; font-family: var(--font-mono); color: var(--color-body); line-height: 1.5;">{`{
+  "version": "1",
+  "salt": "base64_encoded_salt...",
+  "iv": "base64_encoded_iv...",
+  "ciphertext": "base64_encoded_ciphertext...",
+  "authTag": "base64_encoded_tag..."
+}`}</pre>
+
+  </div>
+</DocsLayout>

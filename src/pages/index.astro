@@ -25,7 +25,7 @@ import Base from '../layouts/Base.astro';
         <a href="/dashboard/stats" class="nav-link">Analytics</a>
         <a href="/mcp" class="nav-link">MCP</a>
         <a href="/settings" class="nav-link">Settings</a>
-        <a href="#docs" class="nav-link">Docs</a>
+        <a href="/docs/getting-started" class="nav-link">Docs</a>
       </nav>
 
       <!-- CTAs -->
@@ -337,16 +337,51 @@ import Base from '../layouts/Base.astro';
         </div>
 
         {[
-          { label: 'Product', links: ['Dashboard', 'Analytics', 'MCP Server', 'CLI'] },
-          { label: 'Docs', links: ['Getting Started', 'CLI Reference', 'API Reference', 'MCP Protocol', 'Encryption'] },
-          { label: 'Company', links: ['About', 'Blog', 'Changelog', 'Careers', 'Security'] },
-          { label: 'Legal', links: ['Privacy', 'Terms', 'Cookies', 'GDPR', 'Security'] },
+          {
+            label: 'Product',
+            links: [
+              { label: 'Dashboard', href: '/dashboard' },
+              { label: 'Analytics', href: '/dashboard/stats' },
+              { label: 'MCP Server', href: '/mcp' },
+              { label: 'CLI', href: '/docs/cli-reference' },
+            ]
+          },
+          {
+            label: 'Docs',
+            links: [
+              { label: 'Getting Started', href: '/docs/getting-started' },
+              { label: 'CLI Reference', href: '/docs/cli-reference' },
+              { label: 'API Reference', href: '/docs/api-reference' },
+              { label: 'MCP Protocol', href: '/docs/mcp-protocol' },
+              { label: 'Encryption', href: '/docs/encryption' },
+            ]
+          },
+          {
+            label: 'Company',
+            links: [
+              { label: 'About', href: '#' },
+              { label: 'Blog', href: '#' },
+              { label: 'Changelog', href: '#' },
+              { label: 'Careers', href: '#' },
+              { label: 'Security', href: '/docs/encryption' },
+            ]
+          },
+          {
+            label: 'Legal',
+            links: [
+              { label: 'Privacy', href: '#' },
+              { label: 'Terms', href: '#' },
+              { label: 'Cookies', href: '#' },
+              { label: 'GDPR', href: '#' },
+              { label: 'Security', href: '/docs/encryption' },
+            ]
+          },
         ].map(col => (
           <div>
             <p class="caption-mono" style="text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-ink); margin-bottom: 12px;">{col.label}</p>
             {col.links.map(link => (
-              <a href="#" class="body-sm" style="display: block; color: var(--color-body); text-decoration: none; margin-bottom: 8px; transition: color 0.15s;"
-                 onmouseover="this.style.color='var(--color-ink)'" onmouseout="this.style.color='var(--color-body)'">{link}</a>
+              <a href={link.href} class="body-sm" style="display: block; color: var(--color-body); text-decoration: none; margin-bottom: 8px; transition: color 0.15s;"
+                 onmouseover="this.style.color='var(--color-ink)'" onmouseout="this.style.color='var(--color-body)'">{link.label}</a>
             ))}
           </div>
         ))}

@@ -1,0 +1,77 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Getting Started" activeTab="getting-started">
+  <div class="prose">
+    <h1 class="display-lg" style="margin-bottom: var(--space-sm); font-size: 36px; font-weight: 600; tracking: -0.03em;">Getting Started</h1>
+    <p class="body-lg" style="color: var(--color-body); margin-bottom: var(--space-lg); line-height: 1.7; font-size: 18px;">
+      Welcome to TaskAir. TaskAir is a space-grade, privacy-first task management system built specifically for developers, engineering teams, and AI agents.
+    </p>
+
+    <div style="background: linear-gradient(135deg, rgba(0, 124, 240, 0.05), rgba(80, 227, 194, 0.05)); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-lg); margin-bottom: var(--space-xl);">
+      <h3 class="body-md-strong" style="margin-bottom: 8px; color: var(--color-link); font-weight: 500;">Zero-Knowledge E2E Encryption</h3>
+      <p class="body-sm" style="color: var(--color-body); line-height: 1.6;">
+        All your tasks are encrypted client-side using <strong>AES-256-GCM</strong> with keys derived using <strong>PBKDF2</strong> (100,000 iterations). Your Master Password is never transmitted to our servers. Only you can read your tasks.
+      </p>
+    </div>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Core Concepts</h2>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: var(--space-xl);" class="concepts-grid">
+      <div style="border: 1px solid var(--color-hairline); padding: 18px; border-radius: var(--rounded-md); background: var(--color-canvas-soft);">
+        <p class="body-sm-strong" style="margin-bottom: 6px; font-weight: 500;">Offline-First CLI</p>
+        <p class="caption" style="color: var(--color-mute); line-height: 1.5;">The TaskAir CLI manages tasks in a local SQLite/JSON database. You can work without internet connection; tasks are automatically synced when online.</p>
+      </div>
+      <div style="border: 1px solid var(--color-hairline); padding: 18px; border-radius: var(--rounded-md); background: var(--color-canvas-soft);">
+        <p class="body-sm-strong" style="margin-bottom: 6px; font-weight: 500;">AI Agent Integration</p>
+        <p class="caption" style="color: var(--color-mute); line-height: 1.5;">Connect Claude, Cursor, Windsurf, or Cline directly to your tasks via our Model Context Protocol (MCP) server.</p>
+      </div>
+    </div>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Quick Start (5 Minutes)</h2>
+    <ol style="padding-left: 20px; color: var(--color-body); line-height: 1.8; margin-bottom: var(--space-xl);">
+      <li style="margin-bottom: 16px;">
+        <strong>Create an Account:</strong> Register at <a href="/register" style="color: var(--color-link); text-decoration: none;">taskair.dev/register</a>.
+      </li>
+      <li style="margin-bottom: 16px;">
+        <strong>Configure Encryption:</strong> On your first login, set a Master Password. Write it down; without it, you cannot decrypt your tasks.
+      </li>
+      <li style="margin-bottom: 16px;">
+        <strong>Install the CLI:</strong> Run the following command in your terminal:
+        <div style="background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline); border-radius: 6px; padding: 12px 16px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+          <code class="code-text" style="font-size: 13px; color: var(--color-ink); font-family: var(--font-mono);">npm install -g taskair-cli</code>
+        </div>
+      </li>
+      <li style="margin-bottom: 16px;">
+        <strong>Authenticate CLI:</strong> Log in via the terminal to link your device:
+        <div style="background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline); border-radius: 6px; padding: 12px 16px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+          <code class="code-text" style="font-size: 13px; color: var(--color-ink); font-family: var(--font-mono);">taskair login</code>
+        </div>
+      </li>
+      <li style="margin-bottom: 16px;">
+        <strong>Add Tasks:</strong> Start managing your work. The CLI will automatically encrypt and sync them to the cloud:
+        <div style="background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline); border-radius: 6px; padding: 12px 16px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+          <code class="code-text" style="font-size: 13px; color: var(--color-ink); font-family: var(--font-mono);">taskair add "Secure cloud database migration" --priority high</code>
+        </div>
+      </li>
+    </ol>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Next Steps</h2>
+    <p class="body-sm" style="color: var(--color-body); margin-bottom: 16px; font-size: 14px;">
+      Explore our comprehensive guides to fully harness TaskAir's capabilities:
+    </p>
+    <ul style="padding-left: 20px; line-height: 1.8; color: var(--color-body); font-size: 14px;">
+      <li style="margin-bottom: 6px;">Check out the <a href="/docs/cli-reference" style="color: var(--color-link); text-decoration: none;">CLI Command Reference</a> for advanced options.</li>
+      <li style="margin-bottom: 6px;">Integrate your IDEs and agents with the <a href="/docs/mcp-protocol" style="color: var(--color-link); text-decoration: none;">MCP Server Guide</a>.</li>
+      <li style="margin-bottom: 6px;">Learn about the zero-knowledge model in our <a href="/docs/encryption" style="color: var(--color-link); text-decoration: none;">Encryption Specification</a>.</li>
+    </ul>
+  </div>
+</DocsLayout>
+
+<style>
+  @media (max-width: 580px) {
+    .concepts-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+</style>

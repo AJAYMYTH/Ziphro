@@ -1,0 +1,159 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="CLI Reference" activeTab="cli-reference">
+  <div class="prose">
+    <h1 class="display-lg" style="margin-bottom: var(--space-sm); font-size: 36px; font-weight: 600; tracking: -0.03em;">CLI Reference</h1>
+    <p class="body-lg" style="color: var(--color-body); margin-bottom: var(--space-lg); line-height: 1.7; font-size: 18px;">
+      TaskAir CLI is an offline-first command-line utility to manage tasks locally and synchronize them automatically with the cloud using client-side encryption.
+    </p>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Installation</h2>
+    <div style="background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: var(--space-md); margin-bottom: var(--space-xl);">
+      <code class="code-text" style="font-family: var(--font-mono); font-size: 13px; color: var(--color-ink);">npm install -g taskair-cli</code>
+    </div>
+
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Commands</h2>
+
+    <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+      
+      <!-- add -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair add [description]</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          Create a new pending task. Automatically encrypts the local database bundle and pushes the update to the cloud.
+        </p>
+        <p class="caption" style="color: var(--color-mute); margin-bottom: 8px;"><strong>Alias:</strong> <code>-a</code></p>
+        <table class="cli-opts" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--color-hairline); text-align: left; color: var(--color-mute);">
+              <th style="padding: 6px 0;">Option</th>
+              <th style="padding: 6px 0;">Description</th>
+              <th style="padding: 6px 0;">Default</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>-p, --priority &lt;level&gt;</code></td>
+              <td style="padding: 6px 0; color: var(--color-body);">Priority level: <code>high</code> | <code>medium</code> | <code>low</code></td>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>medium</code></td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>-d, --due &lt;datetime&gt;</code></td>
+              <td style="padding: 6px 0; color: var(--color-body);">Due date (ISO 8601 or YYYY-MM-DD)</td>
+              <td style="padding: 6px 0; font-family: var(--font-mono);">-</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>-t, --tags &lt;tags&gt;</code></td>
+              <td style="padding: 6px 0; color: var(--color-body);">Comma-separated tags (e.g. <code>api,bug</code>)</td>
+              <td style="padding: 6px 0; font-family: var(--font-mono);">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- list -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair list</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          Lists tasks stored in the local offline database.
+        </p>
+        <p class="caption" style="color: var(--color-mute); margin-bottom: 8px;"><strong>Alias:</strong> <code>ls</code></p>
+        <table class="cli-opts" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--color-hairline); text-align: left; color: var(--color-mute);">
+              <th style="padding: 6px 0;">Option</th>
+              <th style="padding: 6px 0;">Description</th>
+              <th style="padding: 6px 0;">Default</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>--all</code></td>
+              <td style="padding: 6px 0; color: var(--color-body);">Show completed tasks as well</td>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>false</code></td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>-p, --priority &lt;level&gt;</code></td>
+              <td style="padding: 6px 0; color: var(--color-body);">Filter tasks by priority</td>
+              <td style="padding: 6px 0; font-family: var(--font-mono);">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- done -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair done [id]</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          Mark a pending task as completed. Specify the full ID or first 8 characters.
+        </p>
+        <p class="caption" style="color: var(--color-mute);"><strong>Alias:</strong> <code>-d</code></p>
+      </div>
+
+      <!-- remove -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair remove [id]</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          Delete a task permanently from the local cache. Specify task ID or first 8 characters.
+        </p>
+        <p class="caption" style="color: var(--color-mute);"><strong>Alias:</strong> <code>rm</code></p>
+      </div>
+
+      <!-- sync -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair sync</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          Manually trigger a sync with the cloud. Uploads offline changes and resolves vector clocks.
+        </p>
+        <table class="cli-opts" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--color-hairline); text-align: left; color: var(--color-mute);">
+              <th style="padding: 6px 0;">Option</th>
+              <th style="padding: 6px 0;">Description</th>
+              <th style="padding: 6px 0;">Default</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>--dry-run</code></td>
+              <td style="padding: 6px 0; color: var(--color-body);">Preview changes without pushing/modifying anything</td>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>false</code></td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; font-family: var(--font-mono);"><code>--password &lt;pwd&gt;</code></td>
+              <td style="padding: 6px 0; color: var(--color-body);">Supply encryption password if not configured in environment</td>
+              <td style="padding: 6px 0; font-family: var(--font-mono);">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- login & logout -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair login / logout</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          Authenticate this device session with your TaskAir account. <code>logout</code> revokes this device's token and clears local configurations.
+        </p>
+      </div>
+
+      <!-- config -->
+      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair config</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          Launch interactive prompt to configure Master Encryption Password and target Cloud API Endpoint.
+        </p>
+      </div>
+
+      <!-- stats -->
+      <div>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair stats</h3>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
+          View high-fidelity productivity analytics, task metrics, and completion rates directly in the console.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</DocsLayout>

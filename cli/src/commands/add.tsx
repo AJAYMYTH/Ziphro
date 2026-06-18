@@ -3,11 +3,13 @@ import { Box, Text, useApp } from 'ink';
 import type { Command } from 'commander';
 import { v4 as uuidv4 } from 'uuid';
 import { requireAuth } from '../lib/auth.js';
-import { insertTask } from '../lib/storage.js';
-import type { Task, Priority } from '../lib/types.js';
+import { insertTask, getAllTasks, clearSyncQueue } from '../lib/storage.js';
+import type { Task, Priority, TaskBundle } from '../lib/types.js';
 import { Spinner } from '../components/Spinner.js';
 import { StarBurst, StatusBadge } from '../components/StarBurst.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
+import { encrypt, checksum } from '../lib/crypto.js';
+import { apiUploadSync } from '../lib/api.js';
 
 interface AddUIProps {
   description: string;
@@ -24,34 +26,82 @@ function AddUI({
 }: AddUIProps): React.ReactElement {
   const { exit } = useApp();
   const [status, setStatus] = useState<'working' | 'success' | 'error'>('working');
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline' | 'failed'>('idle');
+  const [syncMessage, setSyncMessage] = useState('');
   const [taskId, setTaskId] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    try {
-      const auth = requireAuth();
-      const task: Task = {
-        id: uuidv4(),
-        description,
-        priority,
-        status: 'pending',
-        tags,
-        due_date: due,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        device_id: auth.deviceId,
-        vector_clock: { [auth.deviceId]: 1 },
-      };
+    async function createTaskAndSync() {
+      try {
+        const auth = requireAuth();
+        const task: Task = {
+          id: uuidv4(),
+          description,
+          priority,
+          status: 'pending',
+          tags,
+          due_date: due,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          device_id: auth.deviceId,
+          vector_clock: { [auth.deviceId]: 1 },
+        };
 
-      insertTask(task);
-      setTaskId(task.id.slice(0, 8));
-      setStatus('success');
-      setTimeout(() => exit(), 1500);
-    } catch (e) {
-      setErrorMsg((e as Error).message);
-      setStatus('error');
-      setTimeout(() => exit(e as Error), 1500);
+        insertTask(task);
+        setTaskId(task.id.slice(0, 8));
+        setStatus('success');
+
+        // Trigger auto-sync
+        setSyncStatus('syncing');
+
+        const tasks = getAllTasks();
+        const bundle: TaskBundle = {
+          tasks,
+          schema_version: '1',
+          exported_at: new Date().toISOString(),
+        };
+
+        const plaintext = JSON.stringify(bundle);
+        const blobChecksum = checksum(plaintext);
+        const syncPassword = auth.password;
+
+        if (!syncPassword) {
+          setSyncStatus('failed');
+          setSyncMessage('Encryption password required. Run "taskair sync --password <pwd>".');
+          setTimeout(() => exit(), 3000);
+          return;
+        }
+
+        const blob = encrypt(plaintext, syncPassword);
+        const res = await apiUploadSync(
+          auth.apiUrl,
+          auth.accessToken,
+          blob,
+          blobChecksum,
+          auth.deviceId,
+        );
+
+        if (res.success) {
+          clearSyncQueue();
+          setSyncStatus('synced');
+          setTimeout(() => exit(), 2000);
+        } else if (res.error?.code === 'NETWORK_ERROR') {
+          setSyncStatus('offline');
+          setTimeout(() => exit(), 2500);
+        } else {
+          setSyncStatus('failed');
+          setSyncMessage(res.error?.message ?? 'Sync failed');
+          setTimeout(() => exit(), 3500);
+        }
+      } catch (e) {
+        setErrorMsg((e as Error).message);
+        setStatus('error');
+        setTimeout(() => exit(e as Error), 2000);
+      }
     }
+
+    createTaskAndSync();
   }, []);
 
   return (
@@ -98,16 +148,19 @@ function AddUI({
               </Box>
             )}
             <Box marginTop={1}>
-              <Text color="gray" dimColor>
-                Queued for sync · Run{' '}
-              </Text>
-              <Text color="cyan" dimColor>
-                taskair sync
-              </Text>
-              <Text color="gray" dimColor>
-                {' '}
-                to push to cloud
-              </Text>
+              <Text color="gray">  Sync:        </Text>
+              {syncStatus === 'syncing' && (
+                <Text color="magenta">Syncing to cloud (E2E encrypted)...</Text>
+              )}
+              {syncStatus === 'synced' && (
+                <Text color="green">✓ Synced to cloud</Text>
+              )}
+              {syncStatus === 'offline' && (
+                <Text color="yellow">☁ Offline (queued locally)</Text>
+              )}
+              {syncStatus === 'failed' && (
+                <Text color="red">✗ {syncMessage}</Text>
+              )}
             </Box>
           </Box>
         </Box>
