@@ -20,7 +20,7 @@ program
   .description(
     '✦ Space-themed task management with E2E encryption · AI-native · Privacy-first',
   )
-  .version('1.0.3', '-v, --version', 'Output the current version')
+  .version('1.0.4', '-v, --version', 'Output the current version')
   .helpOption('-h, --help', 'Display help information');
 
 // ─── Register All Commands ────────────────────────────────────────────────────
