@@ -50,15 +50,17 @@ function SyncUI({ dryRun, password }: SyncUIProps): React.ReactElement {
           return;
         }
 
-        if (!password) {
-          setMessage('Encryption password required. Use --password flag.');
+        const syncPassword = password || auth.password;
+
+        if (!syncPassword) {
+          setMessage('Encryption password required. Use --password flag or configure it.');
           setStatus('error');
           setTimeout(() => exit(new Error('Password required')), 1200);
           return;
         }
 
         // Encrypt and upload
-        const blob = encrypt(plaintext, password);
+        const blob = encrypt(plaintext, syncPassword);
         const res = await apiUploadSync(
           auth.apiUrl,
           auth.accessToken,

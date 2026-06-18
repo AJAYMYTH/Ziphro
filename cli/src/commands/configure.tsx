@@ -51,9 +51,12 @@ function ConfigureUI({ initial }: ConfigureUIProps): React.ReactElement {
         setCurrentInput(updated[nextField ?? 'password'] ?? '');
       } else {
         // Save
+        const existing = readCredentials();
         writeCredentials({
+          ...existing,
           api_url: updated.apiUrl,
           email: updated.email,
+          password: updated.password,
         });
         setDone(true);
         setTimeout(() => exit(), 500);

@@ -47,6 +47,7 @@ export interface Credentials {
   refresh_token?: string;
   expires_at?: number; // Unix timestamp (seconds)
   device_id?: string;
+  password?: string;
 }
 
 export interface AuthInfo {
@@ -55,6 +56,7 @@ export interface AuthInfo {
   accessToken: string;
   apiUrl: string;
   expiresAt: number;
+  password?: string;
 }
 
 export interface AuthTokenResponse {

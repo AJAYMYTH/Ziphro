@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Text, useInput, useApp } from 'ink';
 import type { Command } from 'commander';
-import { v4 as uuidv4 } from 'uuid';
+import { hostname } from 'os';
 import { readCredentials, writeCredentials } from '../lib/auth.js';
-import { apiLogin } from '../lib/api.js';
+import { apiLogin, apiRegisterDevice } from '../lib/api.js';
 import { Spinner } from '../components/Spinner.js';
 import { StatusBadge } from '../components/StarBurst.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
@@ -24,19 +24,32 @@ function LoginUI(): React.ReactElement {
     if (stage === 'loading') {
       const apiUrl = creds?.api_url ?? 'http://localhost:3001';
 
-      apiLogin(apiUrl, email, password).then((res) => {
+      apiLogin(apiUrl, email, password).then(async (res) => {
         if (res.success && res.data) {
-          const deviceId = creds?.device_id ?? uuidv4();
-          writeCredentials({
-            api_url: apiUrl,
-            email,
-            access_token: res.data.access_token,
-            refresh_token: res.data.refresh_token,
-            expires_at: res.data.expires_at,
-            device_id: deviceId,
-          });
-          setStage('success');
-          setTimeout(() => exit(), 1200);
+          const accessToken = res.data.access_token;
+          const deviceName = `${hostname() || 'CLI'} - ${process.platform || 'Client'}`;
+
+          // Register device with backend to avoid foreign key violations on sync
+          const devRes = await apiRegisterDevice(apiUrl, accessToken, deviceName, 'cli');
+
+          if (devRes.success && devRes.data) {
+            const existing = readCredentials();
+            writeCredentials({
+              ...existing,
+              api_url: apiUrl,
+              email,
+              access_token: accessToken,
+              refresh_token: res.data.refresh_token,
+              expires_at: res.data.expires_at,
+              device_id: devRes.data.id,
+            });
+            setStage('success');
+            setTimeout(() => exit(), 1200);
+          } else {
+            setErrorMsg(devRes.error?.message ?? 'Device registration failed');
+            setStage('error');
+            setTimeout(() => exit(new Error(devRes.error?.message)), 1500);
+          }
         } else {
           setErrorMsg(res.error?.message ?? 'Login failed');
           setStage('error');

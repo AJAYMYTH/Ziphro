@@ -90,6 +90,49 @@ import Dashboard from '../../layouts/Dashboard.astro';
       </div>
     </section>
 
+    <!-- ─── Google Drive Backup ────────────────────────────────────────────────── -->
+    <section style="margin-bottom: var(--space-md);">
+      <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2);">
+        <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline); display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <h2 class="body-md-strong" style="margin-bottom: 2px;">Google Drive Backup</h2>
+            <p class="body-sm" style="color: var(--color-mute);">Back up and sync your E2E encrypted task bundles to Google Drive.</p>
+          </div>
+          <div id="drive-status-badge" class="badge" style="background: var(--color-canvas-soft); color: var(--color-mute); border-color: var(--color-hairline);">
+            <div id="drive-status-dot" style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-mute);"></div>
+            <span id="drive-status-text">Checking...</span>
+          </div>
+        </div>
+        <div style="padding: var(--space-lg);">
+          <div style="
+            background: var(--color-canvas-soft);
+            border: 1px solid var(--color-hairline);
+            border-radius: var(--rounded-md);
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex; align-items: flex-start; gap: 12px;
+          ">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px; color: var(--color-mute);">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <div>
+              <p class="body-sm-strong" style="margin-bottom: 3px;">Restricted App-Specific Storage</p>
+              <p class="caption" style="color: var(--color-mute); line-height: 1.5;">
+                TaskAir requests access ONLY to its own hidden app data folder (<code class="code-inline" style="font-size: 11px; font-family: monospace; background: var(--color-canvas-soft); padding: 2px 4px; border-radius: 3px;">drive.appdata</code> scope).
+                TaskAir has zero access to your personal files, photos, or other folders.
+              </p>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button id="connect-drive-btn" class="btn-primary-sm" style="display: none;">Connect Google Drive</button>
+            <button id="disconnect-drive-btn" class="btn-secondary-sm" style="display: none; color: var(--color-error); border-color: rgba(238,0,0,0.3);">Disconnect Google Drive</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ─── Preferences ───────────────────────────────────────────────────────── -->
     <section style="margin-bottom: var(--space-md);">
       <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2);">
@@ -155,7 +198,8 @@ import Dashboard from '../../layouts/Dashboard.astro';
       return;
     }
 
-    const email = session.user.email;
+    const user = session.user;
+    const email = user.email;
     
     // Update UI elements
     const emailHeader = document.querySelector('.body-sm-strong');
@@ -167,7 +211,87 @@ import Dashboard from '../../layouts/Dashboard.astro';
     if (emailInput) {
       emailInput.value = email || '';
     }
+
+    // Google Drive check
+    const googleIdentity = user.identities?.find(id => id.provider === 'google');
+    const isConnected = !!googleIdentity;
+
+    const badgeContainer = document.getElementById('drive-status-badge');
+    const connectBtn = document.getElementById('connect-drive-btn') as HTMLButtonElement;
+    const disconnectBtn = document.getElementById('disconnect-drive-btn') as HTMLButtonElement;
+
+    if (badgeContainer && connectBtn && disconnectBtn) {
+      if (isConnected) {
+        badgeContainer.style.background = '#dcfce7';
+        badgeContainer.style.color = '#166534';
+        badgeContainer.style.borderColor = 'rgba(22,163,74,0.2)';
+        badgeContainer.innerHTML = `
+          <div style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a;"></div>
+          Connected
+        `;
+        connectBtn.style.display = 'none';
+        disconnectBtn.style.display = 'inline-flex';
+      } else {
+        badgeContainer.style.background = 'var(--color-canvas-soft)';
+        badgeContainer.style.color = 'var(--color-mute)';
+        badgeContainer.style.borderColor = 'var(--color-hairline)';
+        badgeContainer.innerHTML = `
+          <div style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-mute);"></div>
+          Not Connected
+        `;
+        connectBtn.style.display = 'inline-flex';
+        disconnectBtn.style.display = 'none';
+      }
+    }
   }
+
+  // Set up event listeners once DOM is ready
+  document.addEventListener('DOMContentLoaded', () => {
+    const connectBtn = document.getElementById('connect-drive-btn') as HTMLButtonElement;
+    const disconnectBtn = document.getElementById('disconnect-drive-btn') as HTMLButtonElement;
+
+    connectBtn?.addEventListener('click', async () => {
+      connectBtn.disabled = true;
+      connectBtn.textContent = 'Connecting...';
+      const { data, error } = await supabase.auth.linkIdentity({
+        provider: 'google',
+        options: {
+          scopes: 'https://www.googleapis.com/auth/drive.appdata',
+          redirectTo: window.location.href,
+        }
+      });
+      if (error) {
+        alert('Failed to connect Google Drive: ' + error.message);
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'Connect Google Drive';
+      }
+    });
+
+    disconnectBtn?.addEventListener('click', async () => {
+      if (!confirm('Are you sure you want to disconnect Google Drive? Your backups on Google Drive will no longer be updated.')) {
+        return;
+      }
+      disconnectBtn.disabled = true;
+      disconnectBtn.textContent = 'Disconnecting...';
+      
+      const { data: { user } } = await supabase.auth.getUser();
+      const googleIdentity = user?.identities?.find(id => id.provider === 'google');
+      if (googleIdentity) {
+        const { error } = await supabase.auth.unlinkIdentity(googleIdentity);
+        if (error) {
+          alert('Failed to disconnect Google Drive: ' + error.message);
+          disconnectBtn.disabled = false;
+          disconnectBtn.textContent = 'Disconnect Google Drive';
+        } else {
+          // Success! Refresh status.
+          await checkAuth();
+        }
+      } else {
+        alert('No connected Google account found.');
+        await checkAuth();
+      }
+    });
+  });
 
   checkAuth();
 </script>

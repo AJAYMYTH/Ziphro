@@ -59,6 +59,7 @@ export function readCredentials(): Credentials | null {
       refresh_token: raw.refresh_token || undefined,
       expires_at: raw.expires_at ? parseInt(raw.expires_at) : undefined,
       device_id: raw.device_id || undefined,
+      password: raw.password || undefined,
     };
   } catch {
     return null;
@@ -77,6 +78,7 @@ export function writeCredentials(creds: Credentials): void {
     refresh_token: creds.refresh_token,
     expires_at: creds.expires_at,
     device_id: creds.device_id,
+    password: creds.password,
   };
   writeFileSync(CREDENTIALS_FILE, toIni(data), { encoding: 'utf8' });
   try {
@@ -121,6 +123,7 @@ export function requireAuth(): AuthInfo {
     accessToken: creds.access_token,
     apiUrl: creds.api_url,
     expiresAt: creds.expires_at ?? 0,
+    password: creds.password,
   };
 }
 
