@@ -168,10 +168,10 @@ import Dashboard from '../../layouts/Dashboard.astro';
             <ul style="padding-left: 20px; margin-top: 4px; list-style-type: circle;">
               <li><strong>Name</strong>: <code>taskair</code></li>
               <li><strong>Type</strong>: <code>stdio</code></li>
-              <li><strong>Command</strong>: <code>npx -y taskair-mcp</code></li>
+              <li><strong>Command</strong>: <code id="cursor-cmd-display" style="word-break: break-all;">npx -y taskair-mcp --token your-mcp-token --password your-master-password --api https://api.taskair.dev</code></li>
             </ul>
           </li>
-          <li>Note: Set OS environment variables (<code>TASKAIR_TOKEN</code>, <code>TASKAIR_API</code>, <code>TASKAIR_PASSWORD</code>) globally on your machine.</li>
+          <li>Note: The command flags dynamically configure the server locally; no OS environment variables required.</li>
         </ol>
       </div>
 
@@ -286,6 +286,11 @@ import Dashboard from '../../layouts/Dashboard.astro';
       const el = document.getElementById(id);
       if (el) el.innerHTML = configHtml;
     });
+
+    const cursorEl = document.getElementById('cursor-cmd-display');
+    if (cursorEl) {
+      cursorEl.innerHTML = `npx -y taskair-mcp --token <span style="color: ${tokenColor};">${tokenDisplay}</span> --password <span style="color: #00dfd8;">${storedPwd}</span> --api <span style="color: #00dfd8;">${origin}</span>`;
+    }
   }
 
   // Verify auth and setup dynamic config templates

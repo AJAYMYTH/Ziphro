@@ -36,19 +36,38 @@ export interface TaskBundle {
   exported_at: string;
 }
 
-// ─── Environment Configuration ────────────────────────────────────────────────
+// ─── Configuration ───────────────────────────────────────────────────────────
 
-const TASKAIR_API = (process.env.TASKAIR_API || 'http://localhost:4321').replace(/\/$/, '');
-const TASKAIR_TOKEN = process.env.TASKAIR_TOKEN;
-const TASKAIR_PASSWORD = process.env.TASKAIR_PASSWORD;
+let token = process.env.TASKAIR_TOKEN || '';
+let password = process.env.TASKAIR_PASSWORD || '';
+let api = process.env.TASKAIR_API || 'https://api.taskair.dev';
+
+// Parse command line arguments (e.g., --token <val>, --password <val>, --api <val>)
+for (let i = 2; i < process.argv.length; i++) {
+  const arg = process.argv[i];
+  if ((arg === '--token' || arg === '-t') && process.argv[i + 1]) {
+    token = process.argv[i + 1];
+    i++;
+  } else if ((arg === '--password' || arg === '-p') && process.argv[i + 1]) {
+    password = process.argv[i + 1];
+    i++;
+  } else if ((arg === '--api' || arg === '-a') && process.argv[i + 1]) {
+    api = process.argv[i + 1];
+    i++;
+  }
+}
+
+const TASKAIR_TOKEN = token;
+const TASKAIR_PASSWORD = password;
+const TASKAIR_API = api.replace(/\/$/, '');
 
 if (!TASKAIR_TOKEN) {
-  console.error('CRITICAL ERROR: TASKAIR_TOKEN environment variable is missing.');
+  console.error('CRITICAL ERROR: TASKAIR_TOKEN is missing. Set TASKAIR_TOKEN env var or run with --token <token>.');
   process.exit(1);
 }
 
 if (!TASKAIR_PASSWORD) {
-  console.error('CRITICAL ERROR: TASKAIR_PASSWORD environment variable is missing.');
+  console.error('CRITICAL ERROR: TASKAIR_PASSWORD is missing. Set TASKAIR_PASSWORD env var or run with --password <pwd>.');
   process.exit(1);
 }
 
