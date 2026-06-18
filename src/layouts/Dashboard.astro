@@ -31,9 +31,10 @@ const navItems = [
       <div style="max-width: 1200px; margin: 0 auto; padding: 0 var(--space-lg); height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px;">
 
         <!-- Logo + Breadcrumb -->
-        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-          <a href="/" style="display: flex; align-items: center; text-decoration: none;">
-            <img src="/logo.jpg" alt="TaskAir Logo" style="height: 24px; border-radius: var(--rounded-xs);" />
+        <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
+          <a href="/" class="text-logo">
+            <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
+            <span class="text-logo-spark">✦</span>
           </a>
           <span style="color: var(--color-hairline-strong); font-size: 16px;">/</span>
           <span style="font-size: 14px; font-weight: 500; color: var(--color-ink);">{title.toLowerCase()}</span>

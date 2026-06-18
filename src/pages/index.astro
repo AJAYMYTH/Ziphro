@@ -14,8 +14,9 @@ import Base from '../layouts/Base.astro';
   ">
     <div class="container" style="height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
       <!-- Logo -->
-      <a href="/" style="display: flex; align-items: center; text-decoration: none; flex-shrink: 0;">
-        <img src="/logo.jpg" alt="TaskAir Logo" style="height: 32px; border-radius: var(--rounded-xs);" />
+      <a href="/" class="text-logo" style="font-size: 18px;">
+        <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
+        <span class="text-logo-spark">✦</span>
       </a>
 
       <!-- Nav links (desktop) -->
@@ -287,7 +288,10 @@ import Base from '../layouts/Base.astro';
         <!-- Brand -->
         <div>
           <div style="display: flex; align-items: center; margin-bottom: 16px;">
-            <img src="/logo.jpg" alt="TaskAir Logo" style="height: 28px; border-radius: var(--rounded-xs);" />
+            <a href="/" class="text-logo">
+              <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
+              <span class="text-logo-spark">✦</span>
+            </a>
           </div>
           <p class="body-sm" style="color: var(--color-body); line-height: 1.6; max-width: 240px;">
             Privacy-first task management for developers, teams, and AI workflows.
