@@ -71,7 +71,7 @@ export function readCredentials(): Credentials | null {
     const raw = parseIni(content);
     const rawExpires = raw.expires_at ? parseInt(raw.expires_at, 10) : undefined;
     return {
-      api_url: raw.api_url || 'http://localhost:3001',
+      api_url: raw.api_url || 'https://api-taskair.vercel.app',
       email: raw.email || '',
       access_token: raw.access_token || undefined,
       refresh_token: raw.refresh_token || undefined,

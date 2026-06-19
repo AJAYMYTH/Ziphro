@@ -22,7 +22,7 @@ function LoginUI(): React.ReactElement {
 
   useEffect(() => {
     if (stage === 'loading') {
-      const apiUrl = creds?.api_url ?? 'http://localhost:3001';
+      const apiUrl = creds?.api_url ?? 'https://api-taskair.vercel.app';
 
       apiLogin(apiUrl, email, password).then(async (res) => {
         if (res.success && res.data) {

@@ -24,36 +24,17 @@ function openBrowser(url: string): void {
   exec(cmd);
 }
 
-function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElement {
+function ConfigUI(): React.ReactElement {
   const { exit } = useApp();
-  const [stage, setStage] = useState<Stage>('input_api_url');
-  const [apiUrl, setApiUrl] = useState(initialApiUrl);
-  const [currentInput, setCurrentInput] = useState(initialApiUrl);
+  const [stage, setStage] = useState<Stage>('waiting_for_browser');
+  const apiUrl = 'https://api-taskair.vercel.app';
   const [port, setPort] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [authDetails, setAuthDetails] = useState<any>(null);
 
   useInput((input, key) => {
-    if (stage === 'input_api_url') {
-      if (key.return) {
-        if (!currentInput.trim()) {
-          setErrorMsg('API URL cannot be empty');
-          return;
-        }
-        setErrorMsg('');
-        setApiUrl(currentInput.trim());
-        setStage('waiting_for_browser');
-      } else if (key.backspace || key.delete) {
-        setCurrentInput((v) => v.slice(0, -1));
-      } else if (key.escape) {
-        exit();
-      } else {
-        setCurrentInput((v) => v + input);
-      }
-    } else {
-      if (key.escape) {
-        exit();
-      }
+    if (key.escape) {
+      exit();
     }
   });
 
@@ -319,23 +300,7 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
         <Text color="cyan" bold>
           ✦ Configure TaskAir
         </Text>
-        {stage === 'input_api_url' && (
-          <Text color="gray">
-            Enter the API URL of your TaskAir instance. Press Enter to confirm.
-          </Text>
-        )}
       </Box>
-
-      {stage === 'input_api_url' && (
-        <Box>
-          <Text color="cyan" bold>→ </Text>
-          <Text color="white">API URL: </Text>
-          <Text color="cyan">
-            {currentInput}
-            <Text color="white">▌</Text>
-          </Text>
-        </Box>
-      )}
 
       {stage === 'waiting_for_browser' && (
         <Box flexDirection="column" gap={0.5}>
@@ -376,7 +341,7 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
         </Box>
       )}
 
-      {(stage === 'input_api_url' || stage === 'waiting_for_browser') && (
+      {stage === 'waiting_for_browser' && (
         <Box marginTop={1}>
           <Text color="gray" dimColor>
             Press Esc to cancel
@@ -393,12 +358,9 @@ export function registerConfig(program: Command): void {
     .alias('configure')
     .description('Authenticate and configure CLI via browser')
     .action(async () => {
-      const existing = readCredentials();
       const { render } = await import('ink');
       render(
-        React.createElement(ConfigUI, {
-          initialApiUrl: existing?.api_url ?? 'http://localhost:3001',
-        }),
+        React.createElement(ConfigUI),
       );
     });
 }
