@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import SpeedInsights from '@vercel/speed-insights/astro';
 
 export interface Props {
   title: string;
@@ -69,6 +70,7 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
     <meta property="og:title" content={`${title} — TaskAir`} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <SpeedInsights />
   </head>
   <body>
     <slot />
