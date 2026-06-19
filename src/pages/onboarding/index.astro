@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import OnboardingWizard from '../../components/OnboardingWizard';
+---
+
+<Base title="Onboarding">
+  <div style="min-height: 100vh; display: flex; flex-direction: column; background: var(--color-canvas-soft);">
+    <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
+      <a href="/" class="text-logo">
+        <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
+        <span class="text-logo-spark">✦</span>
+      </a>
+      <div id="sync-indicator" style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-mute);">
+        <div style="width: 7px; height: 7px; border-radius: 50%; background: #50e3c2;"></div>
+        Secure Session
+      </div>
+    </header>
+
+    <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-4xl) var(--space-lg);">
+      <div style="width: 100%; max-width: 560px;" class="anim-fade-up">
+        <OnboardingWizard client:load />
+      </div>
+    </main>
+  </div>
+</Base>

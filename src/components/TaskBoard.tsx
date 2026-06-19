@@ -97,9 +97,10 @@ interface TaskBoardProps {
   onOpenModal?: (task?: Task | null) => void;
   onRefresh?: () => void;
   refreshing?: boolean;
+  onOpenSearch?: () => void;
 }
 
-export default function TaskBoard({ tasks = [], onTasksChange = () => {}, onOpenModal, onRefresh, refreshing }: TaskBoardProps) {
+export default function TaskBoard({ tasks = [], onTasksChange = () => {}, onOpenModal, onRefresh, refreshing, onOpenSearch }: TaskBoardProps) {
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
   const [filter, setFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all');
 
@@ -183,6 +184,28 @@ export default function TaskBoard({ tasks = [], onTasksChange = () => {}, onOpen
               </button>
             ))}
           </div>
+
+          {/* Search button */}
+          {onOpenSearch && (
+            <button
+              onClick={onOpenSearch}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '6px',
+                background: 'var(--color-canvas)', color: 'var(--color-body)',
+                fontSize: '13px', fontWeight: 500,
+                padding: '0 10px', height: '28px',
+                borderRadius: 'var(--rounded-sm)', border: '1px solid var(--color-hairline)', cursor: 'pointer',
+                transition: 'opacity 0.15s',
+              }}
+            >
+              <span>🔍</span>
+              <span>Search</span>
+              <kbd style={{
+                fontSize: '9px', background: 'var(--color-canvas-soft-2)',
+                padding: '1px 3px', borderRadius: '3px', border: '1px solid var(--color-hairline)', color: 'var(--color-mute)'
+              }}>⌘K</kbd>
+            </button>
+          )}
 
           {/* Refresh button */}
           {onRefresh && (

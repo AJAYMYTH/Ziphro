@@ -30,11 +30,11 @@ import Base from '../layouts/Base.astro';
 
       <!-- CTAs -->
       <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-        <a href="#" class="nav-link" style="display: flex; align-items: center; gap: 6px; border: 1px solid var(--color-hairline); border-radius: var(--rounded-sm); height: 28px; padding: 0 8px;">
+        <a href="/demo" class="nav-link" style="display: flex; align-items: center; gap: 6px; border: 1px solid var(--color-hairline); border-radius: var(--rounded-sm); height: 28px; padding: 0 8px;">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="6" cy="6" r="5"/><path d="M6 3v3l2 1"/>
+            <path d="M9 1H3a1 1 0 00-1 1v8a1 1 0 001 1h6a1 1 0 001-1V2a1 1 0 00-1-1zM3 4h6M3 7h4"/>
           </svg>
-          Ask AI
+          Live Demo
         </a>
         <div id="nav-auth-group" style="display: flex; align-items: center; gap: 8px;">
           <a href="/login" class="nav-cta-login">Log In</a>
@@ -150,7 +150,7 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <!-- ─── Logo strip ──────────────────────────────────────────────────────────── -->
+  <!-- ─── Social Proof Strip ──────────────────────────────────────────────────── -->
   <section style="
     background: var(--color-canvas);
     border-top: 1px solid var(--color-hairline);
@@ -158,9 +158,18 @@ import Base from '../layouts/Base.astro';
     padding: var(--space-lg) var(--space-xl);
   ">
     <div class="container" style="display: flex; align-items: center; gap: 40px; justify-content: center; flex-wrap: wrap;">
-      <span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-mute); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;">Trusted by engineers at</span>
-      {['Stripe', 'Vercel', 'Linear', 'Raycast', 'Loom', 'Figma'].map(name => (
-        <span style="font-size: 15px; font-weight: 600; color: var(--color-hairline-strong); letter-spacing: -0.5px;">{name}</span>
+      <span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-mute); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;">Built for engineers who take privacy seriously</span>
+      {[
+        { icon: '🔒', text: 'Zero-knowledge' },
+        { icon: '⚡', text: 'Open source' },
+        { icon: '🖥️', text: 'Self-hostable' },
+        { icon: '🤖', text: 'AI-native MCP' },
+        { icon: '🔑', text: 'You hold the keys' },
+      ].map(item => (
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--color-hairline-strong);">
+          <span>{item.icon}</span>
+          <span>{item.text}</span>
+        </span>
       ))}
     </div>
   </section>
@@ -318,6 +327,48 @@ import Base from '../layouts/Base.astro';
   </section>
 
 
+  <!-- ─── Pricing Section ──────────────────────────────────────────────────────── -->
+  <section id="pricing" style="background: var(--color-canvas); padding: var(--space-5xl) var(--space-lg); border-top: 1px solid var(--color-hairline);">
+    <div class="container" style="text-align: center;">
+      <div class="badge badge-blue" style="margin: 0 auto var(--space-md);">
+        <span style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">Pricing</span>
+      </div>
+      <h2 class="display-lg" style="margin-bottom: var(--space-sm);">Free. Forever. Open source.</h2>
+      <p class="body-lg" style="color: var(--color-body); max-width: 480px; margin: 0 auto var(--space-4xl);">
+        TaskAir is open-source and free to use. Self-host it or use our cloud — no credit card required.
+      </p>
+      <div style="display: inline-block; text-align: left; background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-xl); max-width: 380px; width: 100%; box-shadow: var(--shadow-l3);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-lg);">
+          <div>
+            <h3 style="font-size: 20px; font-weight: 600; color: var(--color-ink); letter-spacing: -0.5px;">Free</h3>
+            <p style="font-size: 13px; color: var(--color-mute); margin-top: 4px;">Always & forever</p>
+          </div>
+          <div style="font-size: 32px; font-weight: 700; color: var(--color-ink);">$0</div>
+        </div>
+        <ul style="list-style: none; margin-bottom: var(--space-xl); display: flex; flex-direction: column; gap: 10px;">
+          {[
+            'Unlimited tasks',
+            'AES-256-GCM E2E encryption',
+            'Web dashboard + Kanban board',
+            'Terminal CLI (Commander.js + Ink.js)',
+            'MCP server (5 AI tools)',
+            'Google Drive backup',
+            'Analytics & productivity stats',
+          ].map(item => (
+            <li style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--color-body);">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#0070f3" stroke-width="2">
+                <path d="M2 7l3 3 7-6"/>
+              </svg>
+              {item}
+            </li>
+          ))}
+        </ul>
+        <a href="/register" class="btn-primary" style="width: 100%; justify-content: center; height: 44px; font-size: 15px;">Get Started Free →</a>
+        <p style="font-size: 12px; color: var(--color-mute); text-align: center; margin-top: 12px;">No credit card · No account limits</p>
+      </div>
+    </div>
+  </section>
+
 
   <!-- ─── Footer ────────────────────────────────────────────────────────────────── -->
   <footer style="background: var(--color-canvas); border-top: 1px solid var(--color-hairline); padding: var(--space-4xl) var(--space-lg);">
@@ -344,6 +395,7 @@ import Base from '../layouts/Base.astro';
               { label: 'Analytics', href: '/dashboard/stats' },
               { label: 'MCP Server', href: '/mcp' },
               { label: 'CLI', href: '/docs/cli-reference' },
+              { label: 'Live Demo', href: '/demo' },
             ]
           },
           {
@@ -359,20 +411,17 @@ import Base from '../layouts/Base.astro';
           {
             label: 'Company',
             links: [
-              { label: 'About', href: '#' },
-              { label: 'Blog', href: '#' },
-              { label: 'Changelog', href: '#' },
-              { label: 'Careers', href: '#' },
+              { label: 'About', href: '/about' },
+              { label: 'Changelog', href: '/changelog' },
+              { label: 'GitHub', href: 'https://github.com/AJAYMYTH/TaskAir' },
               { label: 'Security', href: '/docs/encryption' },
             ]
           },
           {
             label: 'Legal',
             links: [
-              { label: 'Privacy', href: '#' },
-              { label: 'Terms', href: '#' },
-              { label: 'Cookies', href: '#' },
-              { label: 'GDPR', href: '#' },
+              { label: 'Privacy Policy', href: '/legal/privacy' },
+              { label: 'Terms of Service', href: '/legal/terms' },
               { label: 'Security', href: '/docs/encryption' },
             ]
           },
@@ -416,6 +465,7 @@ import Base from '../layouts/Base.astro';
 
 <script>
   import { supabase } from '../lib/supabase';
+  import '../scripts/landing-animations.js';
 
   async function updateAuthUI() {
     const { data: { session } } = await supabase.auth.getSession();

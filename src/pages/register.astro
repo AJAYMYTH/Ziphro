@@ -155,8 +155,10 @@ import Base from '../layouts/Base.astro';
     btn.disabled = true;
  
     try {
+      sessionStorage.setItem('taskair_just_registered', 'true');
       const { data, error } = await supabase.auth.signUp({ email, password: p });
       if (error) {
+        sessionStorage.removeItem('taskair_just_registered');
         alert(error.message);
         btn.textContent = 'Create account';
         btn.disabled = false;
@@ -167,7 +169,7 @@ import Base from '../layouts/Base.astro';
         // Auto-login (email confirmation disabled in Supabase dashboard)
         sessionStorage.setItem('taskair_master_password', p);
         const params = new URLSearchParams(window.location.search);
-        const redirectUrl = params.get('redirect') || '/dashboard';
+        const redirectUrl = params.get('redirect') || '/onboarding';
         window.location.href = redirectUrl;
       } else {
         // Email confirmation enabled (default in Supabase)
@@ -177,6 +179,7 @@ import Base from '../layouts/Base.astro';
         window.location.href = redirectUrl;
       }
     } catch (err) {
+      sessionStorage.removeItem('taskair_just_registered');
       alert('An error occurred during registration');
       btn.textContent = 'Create account';
       btn.disabled = false;
@@ -195,12 +198,14 @@ import Base from '../layouts/Base.astro';
     }
   }
 
-  // Redirect to dashboard as soon as Supabase registers a valid session (critical for OAuth redirects)
+  // Redirect to dashboard/onboarding as soon as Supabase registers a valid session
   supabase.auth.onAuthStateChange((event, session) => {
     if (session) {
       console.log('[Auth] Valid session detected, redirecting...');
       const params = new URLSearchParams(window.location.search);
-      const redirectUrl = params.get('redirect') || '/dashboard';
+      const justRegistered = sessionStorage.getItem('taskair_just_registered');
+      const defaultUrl = justRegistered === 'true' ? '/onboarding' : '/dashboard';
+      const redirectUrl = params.get('redirect') || defaultUrl;
       window.location.replace(redirectUrl);
     }
   });

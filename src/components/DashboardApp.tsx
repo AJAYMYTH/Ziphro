@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import TaskBoard from './TaskBoard';
 import TaskModal from './TaskModal';
+import EmptyDashboard from './EmptyDashboard';
+import TaskDrawer from './TaskDrawer';
+import SearchPalette from './SearchPalette';
 import { supabase } from '../lib/supabase';
 import { encrypt, decrypt, checksum } from '../lib/crypto';
 import type { Task, TaskBundle } from '../lib/types';
@@ -63,6 +66,19 @@ export default function DashboardApp() {
   const [needsPassword, setNeedsPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Global search keyboard shortcut
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Check auth and session password on mount
   useEffect(() => {
@@ -222,6 +238,9 @@ export default function DashboardApp() {
 
       const json = await res.json();
       if (!json.success) throw new Error(json.error?.message || 'Sync response failed');
+      if (json.data?.device_id) {
+        localStorage.setItem(`taskair_web_device_id_${session.user.id}`, json.data.device_id);
+      }
     } catch (err) {
       console.error('Failed to sync tasks to Supabase:', err);
       alert('Failed to sync tasks to cloud. Will retry on next update.');
@@ -271,10 +290,106 @@ export default function DashboardApp() {
     closeModal();
   };
 
+  const handleDeleteTask = async (taskId: string) => {
+    const nextTasks = tasks.filter(t => t.id !== taskId);
+    await saveTasks(nextTasks);
+    closeModal();
+  };
+
+  const handleSeedTasks = async () => {
+    const seed: Task[] = [
+      {
+        id: crypto.randomUUID(),
+        description: 'Ship TaskAir v1.0 to production',
+        priority: 'high',
+        status: 'in_progress',
+        tags: ['release', 'backend'],
+        due_date: new Date(Date.now() + 86400000).toISOString(),
+        created_at: new Date(Date.now() - 86400000 * 3).toISOString(),
+        updated_at: new Date().toISOString(),
+        device_id: 'web',
+        vector_clock: { 'web': 1 }
+      },
+      {
+        id: crypto.randomUUID(),
+        description: 'Write MCP integration documentation',
+        priority: 'high',
+        status: 'pending',
+        tags: ['docs', 'mcp'],
+        due_date: new Date(Date.now() + 86400000 * 2).toISOString(),
+        created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
+        updated_at: new Date().toISOString(),
+        device_id: 'web',
+        vector_clock: { 'web': 1 }
+      },
+      {
+        id: crypto.randomUUID(),
+        description: 'Run final E2E tests before release',
+        priority: 'high',
+        status: 'pending',
+        tags: ['testing', 'qa'],
+        due_date: new Date(Date.now() + 86400000).toISOString(),
+        created_at: new Date(Date.now() - 86400000).toISOString(),
+        updated_at: new Date().toISOString(),
+        device_id: 'web',
+        vector_clock: { 'web': 1 }
+      },
+      {
+        id: crypto.randomUUID(),
+        description: 'Add drag-and-drop to Kanban board',
+        priority: 'medium',
+        status: 'completed',
+        tags: ['frontend', 'ux'],
+        completed_at: new Date(Date.now() - 86400000 * 3).toISOString(),
+        created_at: new Date(Date.now() - 86400000 * 8).toISOString(),
+        updated_at: new Date().toISOString(),
+        device_id: 'web',
+        vector_clock: { 'web': 1 }
+      }
+    ];
+    await saveTasks(seed);
+  };
+
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '200px', alignItems: 'center', justifyContent: 'center', color: 'var(--color-mute)' }}>
-        Initializing TaskAir connection…
+      <div>
+        {/* Skeleton Header */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap' as const, gap: '12px' }}>
+          <div>
+            <div style={{ width: '80px', height: '28px', background: 'var(--color-canvas-soft-2)', borderRadius: 'var(--rounded-sm)', marginBottom: '8px', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
+            <div style={{ width: '200px', height: '14px', background: 'var(--color-canvas-soft-2)', borderRadius: 'var(--rounded-sm)', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {[60, 80, 60, 60].map((w, i) => (
+              <div key={i} style={{ width: `${w}px`, height: '28px', background: 'var(--color-canvas-soft-2)', borderRadius: '999px', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
+            ))}
+          </div>
+        </div>
+        {/* Skeleton Progress bar */}
+        <div style={{ height: '3px', background: 'var(--color-canvas-soft-2)', borderRadius: '999px', marginBottom: '24px', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
+        {/* Skeleton Kanban Columns */}
+        <div style={{ display: 'flex', gap: '16px' }}>
+          {['Backlog', 'In Progress', 'Done'].map(col => (
+            <div key={col} style={{ flex: 1, minWidth: '260px', maxWidth: '340px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <div style={{ width: '60px', height: '14px', background: 'var(--color-canvas-soft-2)', borderRadius: 'var(--rounded-sm)', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
+                <div style={{ width: '24px', height: '18px', background: 'var(--color-canvas-soft-2)', borderRadius: '999px', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
+              </div>
+              <div style={{ height: '1px', background: 'var(--color-hairline)', marginBottom: '12px' }} />
+              <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '8px' }}>
+                {[80, 55, 70].map((h, i) => (
+                  <div key={i} style={{ height: `${h}px`, background: 'var(--color-canvas-soft-2)', borderRadius: 'var(--rounded-md)', border: '1px solid var(--color-hairline)', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <style>{`
+          @keyframes skeleton-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+          }
+        `}</style>
       </div>
     );
   }
@@ -291,20 +406,45 @@ export default function DashboardApp() {
 
   return (
     <div>
-      <TaskBoard
-        tasks={tasks}
-        onTasksChange={handleTasksChange}
-        onOpenModal={openModal}
-        onRefresh={handleRefresh}
-        refreshing={refreshing}
-      />
-      {modalOpen && (
-        <TaskModal
-          task={selectedTask}
-          onClose={closeModal}
-          onSave={handleSaveTask}
+      {tasks.length === 0 ? (
+        <EmptyDashboard
+          onOpenModal={() => openModal(null)}
+          onRefresh={handleRefresh}
+          refreshing={refreshing}
+          onSeedTasks={handleSeedTasks}
+        />
+      ) : (
+        <TaskBoard
+          tasks={tasks}
+          onTasksChange={handleTasksChange}
+          onOpenModal={openModal}
+          onRefresh={handleRefresh}
+          refreshing={refreshing}
+          onOpenSearch={() => setSearchOpen(true)}
         />
       )}
+      {modalOpen && (
+        selectedTask ? (
+          <TaskDrawer
+            task={selectedTask}
+            onClose={closeModal}
+            onSave={handleSaveTask}
+            onDelete={handleDeleteTask}
+          />
+        ) : (
+          <TaskModal
+            task={null}
+            onClose={closeModal}
+            onSave={handleSaveTask}
+          />
+        )
+      )}
+      <SearchPalette
+        tasks={tasks}
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelectTask={(task) => openModal(task)}
+      />
     </div>
   );
 }

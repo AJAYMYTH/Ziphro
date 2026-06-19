@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Terms of Service" description="TaskAir Terms of Service — the rules for using TaskAir.">
+  <div style="max-width: 720px; margin: 0 auto; padding: var(--space-5xl) var(--space-lg);">
+    <a href="/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-mute); text-decoration: none; margin-bottom: var(--space-xl);">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><path d="M8 2L4 6l4 4"/></svg>
+      Back to home
+    </a>
+
+    <div style="margin-bottom: var(--space-4xl);">
+      <h1 class="display-lg" style="margin-bottom: var(--space-sm); color: var(--color-ink);">Terms of Service</h1>
+      <p class="caption-mono" style="color: var(--color-mute);">Last updated: June 2026</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+      {[
+        { title: '1. Acceptance', body: 'By using TaskAir, you agree to these terms. If you do not agree, do not use the service.' },
+        { title: '2. Description of service', body: 'TaskAir provides an end-to-end encrypted task management platform including a web dashboard, CLI tool, and MCP server. The service is provided "as is" without warranties of any kind.' },
+        { title: '3. Account responsibility', body: 'You are responsible for maintaining the security of your master password. Since TaskAir uses zero-knowledge encryption, we cannot recover your data if you lose your master password. Keep it safe.' },
+        { title: '4. Acceptable use', body: 'You agree not to use TaskAir for illegal activities, to attempt to reverse-engineer our encryption, to abuse API rate limits, or to interfere with other users. We reserve the right to terminate accounts that violate these terms.' },
+        { title: '5. Data ownership', body: 'You own your data. TaskAir stores your encrypted task blob on your behalf. We do not claim ownership of your task content. You may export or delete your data at any time.' },
+        { title: '6. Service availability', body: 'We aim for high availability but make no guarantees about uptime. We are not liable for data loss due to service outages. Regular backups via Google Drive are recommended.' },
+        { title: '7. Open source', body: 'TaskAir\'s source code is available on GitHub under an open-source license. You may self-host the platform subject to the license terms.' },
+        { title: '8. Changes to terms', body: 'We may update these terms from time to time. Continued use of the service after changes constitutes acceptance of the new terms. Material changes will be noted in the Changelog.' },
+        { title: '9. Contact', body: 'For questions about these terms, open an issue on GitHub at github.com/AJAYMYTH/TaskAir.' },
+      ].map(section => (
+        <div style="padding: var(--space-lg); background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md);">
+          <h2 style="font-size: 16px; font-weight: 600; color: var(--color-ink); margin-bottom: 10px;">{section.title}</h2>
+          <p style="font-size: 14px; color: var(--color-body); line-height: 1.7;">{section.body}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</Base>

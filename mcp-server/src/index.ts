@@ -250,6 +250,55 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             }
           },
         },
+      },
+      {
+        name: 'search_tasks',
+        description: 'Full-text search tasks by keyword, tag, or due date range.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Search keyword matching task description' },
+            tags: { type: 'array', items: { type: 'string' }, description: 'List of tags to filter by' },
+            due_before: { type: 'string', description: 'ISO due date string' }
+          }
+        }
+      },
+      {
+        name: 'update_task',
+        description: 'Update properties (description, priority, status, tags, due date) of an existing task.',
+        inputSchema: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', description: 'UUID or unique prefix ID of the task to update' },
+            description: { type: 'string', description: 'New description' },
+            priority: { type: 'string', enum: ['high', 'medium', 'low'], description: 'New priority level' },
+            status: { type: 'string', enum: ['pending', 'in_progress', 'completed'], description: 'New status' },
+            due_date: { type: 'string', description: 'New ISO due date string' },
+            due: { type: 'string', description: 'Alias for due_date' },
+            tags: { type: 'array', items: { type: 'string' }, description: 'New set of tags' }
+          }
+        }
+      },
+      {
+        name: 'bulk_complete',
+        description: 'Mark multiple tasks as completed in a single action.',
+        inputSchema: {
+          type: 'object',
+          required: ['ids'],
+          properties: {
+            ids: { type: 'array', items: { type: 'string' }, description: 'List of task UUIDs' },
+            note: { type: 'string', description: 'Optional completion note for all tasks' }
+          }
+        }
+      },
+      {
+        name: 'get_overdue',
+        description: 'Retrieve all pending or in-progress tasks that are past their due dates.',
+        inputSchema: {
+          type: 'object',
+          properties: {}
+        }
       }
     ],
   };
@@ -455,6 +504,167 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
         return {
           content: [{ type: 'text', text: `### 🚀 Suggested tasks to work on next:\n\n${formatted}` }],
+        };
+      }
+
+      case 'search_tasks': {
+        const query = (args?.query as string || '').toLowerCase();
+        const filterTags = args?.tags as string[] || [];
+        const dueBefore = args?.due_before as string || '';
+
+        const tasks = await fetchTasks();
+        let filtered = tasks;
+
+        if (query) {
+          filtered = filtered.filter(t => t.description.toLowerCase().includes(query));
+        }
+        if (filterTags.length > 0) {
+          filtered = filtered.filter(t => filterTags.every(tag => t.tags.includes(tag)));
+        }
+        if (dueBefore) {
+          const limitDate = new Date(dueBefore);
+          filtered = filtered.filter(t => t.due_date && new Date(t.due_date) <= limitDate);
+        }
+
+        if (filtered.length === 0) {
+          return {
+            content: [{ type: 'text', text: 'No matching tasks found.' }]
+          };
+        }
+
+        const tableHeader = '| Status | Priority | Description | Due Date | Tags | Short ID |\n| :---: | :---: | :--- | :--- | :--- | :---: |';
+        const rows = filtered.map(t => {
+          const statusEmoji = t.status === 'completed' ? '✅' : t.status === 'in_progress' ? '⚡' : '⏳';
+          const priorityEmoji = t.priority === 'high' ? '🔴 High' : t.priority === 'medium' ? '🟡 Medium' : '🟢 Low';
+          const due = t.due_date ? new Date(t.due_date).toLocaleDateString() : '-';
+          const tagsStr = t.tags.length > 0 ? t.tags.map(tag => `\`${tag}\``).join(', ') : '-';
+          const shortId = `\`${t.id.substring(0, 8)}\``;
+          return `| ${statusEmoji} | ${priorityEmoji} | ${t.description} | ${due} | ${tagsStr} | ${shortId} |`;
+        }).join('\n');
+
+        return {
+          content: [{ type: 'text', text: `### 🔍 Search results (${filtered.length} matches):\n\n${tableHeader}\n${rows}` }]
+        };
+      }
+
+      case 'update_task': {
+        const id = args?.id as string;
+        const description = args?.description as string;
+        const priority = args?.priority as Priority;
+        const status = args?.status as TaskStatus;
+        const due_date = (args?.due_date || args?.due) as string;
+        const tags = args?.tags as string[];
+
+        if (!id) {
+          throw new McpError(ErrorCode.InvalidParams, 'Task ID (id) is required.');
+        }
+
+        const tasks = await fetchTasks();
+        let taskFound = false;
+        
+        const nextTasks = tasks.map(t => {
+          if (t.id === id || t.id.startsWith(id)) {
+            taskFound = true;
+            const updated = { ...t };
+            if (description !== undefined) updated.description = description;
+            if (priority !== undefined) updated.priority = priority;
+            if (status !== undefined) {
+              updated.status = status;
+              if (status === 'completed') {
+                updated.completed_at = new Date().toISOString();
+              } else {
+                updated.completed_at = undefined;
+              }
+            }
+            if (due_date !== undefined) {
+              updated.due_date = due_date ? new Date(due_date).toISOString() : undefined;
+            }
+            if (tags !== undefined) updated.tags = tags;
+            
+            updated.updated_at = new Date().toISOString();
+            updated.vector_clock = { ...t.vector_clock, 'mcp': (t.vector_clock['mcp'] || 0) + 1 };
+            
+            return updated;
+          }
+          return t;
+        });
+
+        if (!taskFound) {
+          return {
+            content: [{ type: 'text', text: `Task with ID matching "${id}" not found.` }],
+            isError: true
+          };
+        }
+
+        await uploadTasks(nextTasks);
+
+        return {
+          content: [{ type: 'text', text: `Task updated successfully.` }]
+        };
+      }
+
+      case 'bulk_complete': {
+        const ids = args?.ids as string[];
+        const note = args?.note as string;
+
+        if (!ids || ids.length === 0) {
+          throw new McpError(ErrorCode.InvalidParams, 'IDs list (ids) is required.');
+        }
+
+        const tasks = await fetchTasks();
+        let completedCount = 0;
+
+        const nextTasks = tasks.map(t => {
+          if (ids.some(id => t.id === id || t.id.startsWith(id))) {
+            completedCount++;
+            return {
+              ...t,
+              status: 'completed' as TaskStatus,
+              completed_at: new Date().toISOString(),
+              completion_note: note || t.completion_note,
+              updated_at: new Date().toISOString(),
+              vector_clock: { ...t.vector_clock, 'mcp': (t.vector_clock['mcp'] || 0) + 1 }
+            };
+          }
+          return t;
+        });
+
+        if (completedCount === 0) {
+          return {
+            content: [{ type: 'text', text: 'No matching tasks were found to complete.' }],
+            isError: true
+          };
+        }
+
+        await uploadTasks(nextTasks);
+
+        return {
+          content: [{ type: 'text', text: `Successfully completed ${completedCount} tasks.` }]
+        };
+      }
+
+      case 'get_overdue': {
+        const tasks = await fetchTasks();
+        const now = new Date();
+        const overdue = tasks.filter(t => t.due_date && t.status !== 'completed' && new Date(t.due_date) < now);
+
+        if (overdue.length === 0) {
+          return {
+            content: [{ type: 'text', text: 'Nice job! You have no overdue tasks.' }]
+          };
+        }
+
+        const tableHeader = '| Priority | Description | Due Date | Tags | Short ID |\n| :---: | :--- | :--- | :--- | :---: |';
+        const rows = overdue.map(t => {
+          const priorityEmoji = t.priority === 'high' ? '🔴 High' : t.priority === 'medium' ? '🟡 Medium' : '🟢 Low';
+          const due = t.due_date ? new Date(t.due_date).toLocaleDateString() : '-';
+          const tagsStr = t.tags.length > 0 ? t.tags.map(tag => `\`${tag}\``).join(', ') : '-';
+          const shortId = `\`${t.id.substring(0, 8)}\``;
+          return `| ${priorityEmoji} | ${t.description} | **${due}** | ${tagsStr} | ${shortId} |`;
+        }).join('\n');
+
+        return {
+          content: [{ type: 'text', text: `### ⚠️ You have ${overdue.length} overdue task${overdue.length === 1 ? '' : 's'}:\n\n${tableHeader}\n${rows}` }]
         };
       }
 

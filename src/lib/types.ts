@@ -12,6 +12,7 @@ export interface Task {
   updated_at: string;
   completed_at?: string;
   completion_note?: string;
+  notes?: string;
   device_id: string;
   vector_clock: Record<string, number>;
 }

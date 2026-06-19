@@ -20,10 +20,24 @@ export const POST: APIRoute = async ({ request }) => {
     
     const serviceClient = getServiceRoleClient();
     
-    // Resolve device_id to a valid UUID (sync_logs.device_id is a UUID column)
+    // Resolve device_id to a valid UUID (sync_logs.device_id is a UUID column and has a FK to devices.id)
     let finalDeviceId = device_id;
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!finalDeviceId || !uuidRegex.test(finalDeviceId)) {
+    let deviceExists = false;
+
+    if (finalDeviceId && uuidRegex.test(finalDeviceId)) {
+      const { data: devCheck } = await serviceClient
+        .from('devices')
+        .select('id')
+        .eq('id', finalDeviceId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (devCheck) {
+        deviceExists = true;
+      }
+    }
+
+    if (!deviceExists) {
       const authHeader = request.headers.get('Authorization') || '';
       const token = authHeader.replace('Bearer ', '');
       
@@ -31,6 +45,7 @@ export const POST: APIRoute = async ({ request }) => {
         .from('devices')
         .select('id')
         .eq('sync_token', token)
+        .eq('user_id', userId)
         .maybeSingle();
         
       if (dev) {
@@ -45,7 +60,24 @@ export const POST: APIRoute = async ({ request }) => {
         if (firstDev && firstDev.length > 0) {
           finalDeviceId = firstDev[0].id;
         } else {
-          finalDeviceId = '00000000-0000-0000-0000-000000000000';
+          // No device exists for this user, insert a fallback device row to satisfy foreign key constraint
+          const { data: newDev, error: devError } = await serviceClient
+            .from('devices')
+            .insert({
+              user_id: userId,
+              device_name: 'System Fallback',
+              platform: 'web',
+              sync_token: 'fallback_' + Math.random().toString(36).substring(2) + Date.now().toString(36)
+            })
+            .select('id')
+            .single();
+            
+          if (newDev) {
+            finalDeviceId = newDev.id;
+          } else {
+            console.error('Failed to create fallback device:', devError);
+            throw new Error(`Device verification failed: no valid device could be resolved or created. Error: ${devError?.message || 'unknown'}`);
+          }
         }
       }
     }
@@ -78,7 +110,7 @@ export const POST: APIRoute = async ({ request }) => {
       success: true,
       data: {
         user_id: userId,
-        device_id: device_id || 'web',
+        device_id: finalDeviceId,
         file_id: 'supabase',
         checksum,
         updated_at: data.updated_at

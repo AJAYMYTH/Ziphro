@@ -235,34 +235,34 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
     <!-- Activity log -->
     <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2);">
-      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
+      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline); display: flex; align-items: center; justify-content: space-between;">
         <h2 class="body-md-strong">Recent Activity</h2>
+        <button id="refresh-activity-btn" class="btn-secondary-sm" style="font-size: 11px; padding: 2px 8px; display: flex; align-items: center; gap: 4px;">
+          <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M13.6 2.4A7 7 0 1 0 15 8h-2A5 5 0 1 1 11.9 4H9v2h6V0h-2v2.4z"/></svg>
+          Refresh
+        </button>
       </div>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Agent</th>
-            <th>Tool</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[
-            { t: '2 min ago', agent: 'Claude', tool: 'list_tasks', ok: true },
-            { t: '18 min ago', agent: 'Cursor', tool: 'add_task', ok: true },
-            { t: '1h ago', agent: 'Claude', tool: 'complete_task', ok: true },
-            { t: '3h ago', agent: 'Claude', tool: 'suggest_priorities', ok: true },
-          ].map(r => (
+      <div id="activity-container">
+        <table class="data-table" id="activity-table" style="display: none;">
+          <thead>
             <tr>
-              <td class="caption-mono" style="color: var(--color-mute);">{r.t}</td>
-              <td class="body-sm-strong">{r.agent}</td>
-              <td><code class="code-text" style="color: var(--color-link); font-size: 12px;">{r.tool}</code></td>
-              <td><span class="status-dot status-completed">{r.ok ? 'success' : 'error'}</span></td>
+              <th>Time</th>
+              <th>Agent</th>
+              <th>Tool</th>
+              <th>Status</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody id="activity-tbody"></tbody>
+        </table>
+        <div id="activity-loading" style="padding: var(--space-xl); text-align: center; color: var(--color-mute); font-size: 13px;">
+          Loading activity...
+        </div>
+        <div id="activity-empty" style="display: none; padding: var(--space-xl); text-align: center;">
+          <div style="font-size: 24px; margin-bottom: 8px;">🤖</div>
+          <p class="body-sm-strong" style="margin-bottom: 4px;">No activity yet</p>
+          <p class="caption" style="color: var(--color-mute);">Generate a token above and connect an AI agent to start seeing activity here.</p>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -335,6 +335,65 @@ import Dashboard from '../../layouts/Dashboard.astro';
         }
       });
     });
+
+    // Load real activity
+    await loadActivity();
+    document.getElementById('refresh-activity-btn')?.addEventListener('click', loadActivity);
+  }
+
+  async function loadActivity() {
+    const loadingEl = document.getElementById('activity-loading');
+    const tableEl = document.getElementById('activity-table') as HTMLTableElement;
+    const emptyEl = document.getElementById('activity-empty');
+    const tbodyEl = document.getElementById('activity-tbody');
+    if (!loadingEl || !tableEl || !emptyEl || !tbodyEl) return;
+
+    loadingEl.style.display = 'block';
+    tableEl.style.display = 'none';
+    emptyEl.style.display = 'none';
+
+    try {
+      const { data, error } = await supabase
+        .from('mcp_events')
+        .select('created_at, agent_name, tool_name, status, duration_ms')
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      loadingEl.style.display = 'none';
+
+      // Table doesn't exist yet or no data
+      if (error || !data || data.length === 0) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      tbodyEl.innerHTML = data.map((r: any) => {
+        const ago = timeAgo(new Date(r.created_at));
+        const isSuccess = r.status === 'success';
+        return `
+          <tr>
+            <td class="caption-mono" style="color: var(--color-mute);">${ago}</td>
+            <td class="body-sm-strong">${r.agent_name}</td>
+            <td><code class="code-text" style="color: var(--color-link); font-size: 12px;">${r.tool_name}</code></td>
+            <td><span class="status-dot ${isSuccess ? 'status-completed' : 'priority-tag-high'}">${r.status}</span></td>
+          </tr>
+        `;
+      }).join('');
+      tableEl.style.display = 'table';
+    } catch (err) {
+      loadingEl.style.display = 'none';
+      emptyEl.style.display = 'block';
+    }
+  }
+
+  function timeAgo(date: Date): string {
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (seconds < 60) return `${seconds}s ago`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    return `${Math.floor(hours / 24)}d ago`;
   }
 
   document.getElementById('gen-token-btn')?.addEventListener('click', async () => {

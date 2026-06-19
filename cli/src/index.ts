@@ -20,7 +20,7 @@ import { CLI_VERSION } from './lib/version.js';
 program
   .name('taskair')
   .description(
-    '✦ Space-themed task management with E2E encryption · AI-native · Privacy-first',
+    '✦ Privacy-first task management with E2E encryption · AI-native · CLI · MCP · Web',
   )
   .version(CLI_VERSION, '-v, --version', 'Output the current version')
   .helpOption('-h, --help', 'Display help information');
@@ -51,10 +51,14 @@ registerExport(program);
 program.addHelpText(
   'beforeAll',
   `
-╔══════════════════════════════════════════════════════════════╗
-║  ✦  T A S K A I R  —  Space-grade task management  ✦        ║
-║     End-to-end encrypted · AI-native · Developer-first       ║
-╚══════════════════════════════════════════════════════════════╝
+████████╗ █████╗ ███████╗██╗  ██╗   █████╗ ██╗██████╗ 
+╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝  ██╔══██╗██║██╔══██╗
+   ██║   ███████║███████╗█████╔╝   ███████║██║██████╔╝
+   ██║   ██╔══██║╚════██║██╔═██╗   ██╔══██║██║██╔══██╗
+   ██║   ██║  ██║███████║██║  ██╗  ██║  ██║██║██║  ██║
+   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝  ╚═╝  ╚═╝╚═╝╚═╝  ╚═╝
+
+  ✦ CLI · MCP · Web ✦
 `,
 );
 

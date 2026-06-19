@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Privacy Policy" description="TaskAir Privacy Policy — how we handle your data with zero-knowledge encryption.">
+  <div style="max-width: 720px; margin: 0 auto; padding: var(--space-5xl) var(--space-lg);">
+    <a href="/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-mute); text-decoration: none; margin-bottom: var(--space-xl);">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><path d="M8 2L4 6l4 4"/></svg>
+      Back to home
+    </a>
+
+    <div style="margin-bottom: var(--space-4xl);">
+      <h1 class="display-lg" style="margin-bottom: var(--space-sm); color: var(--color-ink);">Privacy Policy</h1>
+      <p class="caption-mono" style="color: var(--color-mute);">Last updated: June 2026</p>
+    </div>
+
+    <div class="prose" style="display: flex; flex-direction: column; gap: var(--space-xl);">
+      {[
+        {
+          title: '1. What data we collect',
+          body: 'TaskAir collects your email address (for authentication via Supabase Auth) and your encrypted task blob. We do NOT collect your master password, your unencrypted task content, or any personally identifying metadata about your tasks.',
+        },
+        {
+          title: '2. End-to-end encryption',
+          body: 'Every task you create is encrypted on your device using AES-256-GCM before transmission. Your master password is used to derive a 256-bit encryption key via PBKDF2 (100,000 iterations, SHA-256). Your master password is never transmitted to our servers — only the encrypted ciphertext is stored.',
+        },
+        {
+          title: '3. How we store your data',
+          body: 'Your encrypted task blob is stored in Supabase (PostgreSQL) hosted on Supabase cloud infrastructure. Row-level security (RLS) policies ensure only your authenticated account can access your data. Your email address is stored by Supabase Auth.',
+        },
+        {
+          title: '4. Google Drive integration',
+          body: 'If you connect Google Drive, TaskAir requests the drive.appdata OAuth scope only. This grants access exclusively to a hidden app-specific folder. TaskAir has zero access to your personal files, documents, photos, or other Drive content.',
+        },
+        {
+          title: '5. Third-party services',
+          body: 'We use Supabase for authentication and database storage. We use Vercel for hosting. Neither service has access to your unencrypted task content. We do not use advertising networks, sell data to third parties, or engage in behavioral profiling.',
+        },
+        {
+          title: '6. Data deletion',
+          body: 'You can delete your account and all associated data from Settings → Danger Zone → Delete Account. This permanently removes your encrypted blob and Supabase Auth record. There is no recovery after deletion.',
+        },
+        {
+          title: '7. Contact',
+          body: 'For privacy concerns, open an issue on our GitHub repository at github.com/AJAYMYTH/TaskAir or contact us through GitHub Discussions.',
+        },
+      ].map(section => (
+        <div style="padding: var(--space-lg); background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md);">
+          <h2 style="font-size: 16px; font-weight: 600; color: var(--color-ink); margin-bottom: 10px;">{section.title}</h2>
+          <p style="font-size: 14px; color: var(--color-body); line-height: 1.7;">{section.body}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</Base>

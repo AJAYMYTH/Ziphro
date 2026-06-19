@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="About" description="TaskAir — privacy-first task management for developers, built with E2E encryption and AI-native workflows.">
+  <div style="max-width: 720px; margin: 0 auto; padding: var(--space-5xl) var(--space-lg);">
+
+    <!-- Back link -->
+    <a href="/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-mute); text-decoration: none; margin-bottom: var(--space-xl);">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><path d="M8 2L4 6l4 4"/></svg>
+      Back to home
+    </a>
+
+    <!-- Hero -->
+    <div style="margin-bottom: var(--space-4xl);">
+      <div class="badge badge-blue" style="margin-bottom: var(--space-md);">
+        <span style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">About</span>
+      </div>
+      <h1 class="display-lg" style="margin-bottom: var(--space-md); color: var(--color-ink);">
+        Built for developers<br/>who take privacy seriously.
+      </h1>
+      <p class="body-lg" style="color: var(--color-body); line-height: 1.7;">
+        TaskAir is an open-source, end-to-end encrypted task management platform. It combines a terminal CLI, a beautiful web dashboard, and an AI-native MCP server — all built with a zero-knowledge encryption model.
+      </p>
+    </div>
+
+    <!-- Mission -->
+    <div style="background: var(--color-primary); border-radius: var(--rounded-lg); padding: var(--space-xl); margin-bottom: var(--space-4xl); color: white;">
+      <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 4px 12px; margin-bottom: 16px;">
+        <span style="font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.06em;">Mission</span>
+      </div>
+      <h2 style="font-size: 22px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 12px;">Your data belongs to you. Full stop.</h2>
+      <p style="font-size: 15px; color: rgba(255,255,255,0.75); line-height: 1.7;">
+        Every task you create is encrypted with AES-256-GCM before it ever touches our servers. We derive your encryption key using PBKDF2 with 100,000 iterations — and we never see it, never store it. Mathematically, your data is private by default.
+      </p>
+    </div>
+
+    <!-- Values -->
+    <div style="margin-bottom: var(--space-4xl);">
+      <h2 class="display-sm" style="margin-bottom: var(--space-xl); color: var(--color-ink);">What we believe</h2>
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {[
+          { icon: '🔐', title: 'Privacy is a feature, not an afterthought', body: 'Encryption is baked into the architecture from day one. There is no "basic" tier with weak security.' },
+          { icon: '⚡', title: 'Developer tools should feel great', body: 'Terminal-first workflows, keyboard shortcuts, CLI piping, JSON output — designed for how developers actually work.' },
+          { icon: '🤖', title: 'AI should augment, not replace', body: 'The MCP server lets AI agents manage your tasks. You stay in control — agents do the grunt work.' },
+          { icon: '🌍', title: 'Open source is better', body: 'All code is public on GitHub. Audit the encryption, fork it, self-host it. No black boxes.' },
+        ].map(v => (
+          <div style="display: flex; gap: 16px; padding: var(--space-lg); background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); box-shadow: var(--shadow-l2);">
+            <span style="font-size: 24px; flex-shrink: 0;">{v.icon}</span>
+            <div>
+              <h3 style="font-size: 15px; font-weight: 600; color: var(--color-ink); margin-bottom: 6px;">{v.title}</h3>
+              <p style="font-size: 14px; color: var(--color-body); line-height: 1.6;">{v.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Tech stack -->
+    <div style="margin-bottom: var(--space-4xl);">
+      <h2 class="display-sm" style="margin-bottom: var(--space-md); color: var(--color-ink);">Tech stack</h2>
+      <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-lg);">Built with modern, battle-tested tools. Nothing exotic.</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+        {[
+          { layer: 'Frontend', tech: 'Astro.js + React (TSX)' },
+          { layer: 'Styling', tech: 'Vanilla CSS + Design tokens' },
+          { layer: 'Backend', tech: 'Supabase (Auth + PostgreSQL)' },
+          { layer: 'Encryption', tech: 'AES-256-GCM + PBKDF2' },
+          { layer: 'CLI', tech: 'Commander.js + Ink.js' },
+          { layer: 'MCP Server', tech: 'Node.js SSE + stdio' },
+          { layer: 'Deployment', tech: 'Vercel (edge)' },
+        ].map(s => (
+          <div style="background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: 12px 16px;">
+            <p style="font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 4px;">{s.layer}</p>
+            <p style="font-size: 13px; font-weight: 500; color: var(--color-ink);">{s.tech}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div style="text-align: center; padding: var(--space-xl); background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg);">
+      <div style="font-size: 24px; margin-bottom: 12px;">✦</div>
+      <h3 style="font-size: 20px; font-weight: 600; color: var(--color-ink); margin-bottom: 8px; letter-spacing: -0.4px;">Start building with TaskAir</h3>
+      <p style="font-size: 14px; color: var(--color-body); margin-bottom: 20px;">Free forever. Open source. Your keys, your data.</p>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <a href="/register" class="btn-primary" style="height: 40px; padding: 0 20px; font-size: 14px;">Get Started Free</a>
+        <a href="https://github.com/AJAYMYTH/TaskAir" class="btn-secondary" style="height: 40px; padding: 0 20px; font-size: 14px;" target="_blank" rel="noopener">View on GitHub →</a>
+      </div>
+    </div>
+  </div>
+</Base>
