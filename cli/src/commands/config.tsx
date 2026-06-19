@@ -233,7 +233,7 @@ function ConfigUI(): React.ReactElement {
           const p = typeof addr === 'string' ? 0 : addr?.port || 0;
           setPort(p);
 
-          const authUrl = `${apiUrl.replace(/\/$/, '')}/cli-auth?callback=http://localhost:${p}/callback`;
+          const authUrl = `https://task-air.vercel.app/cli-auth?callback=http://localhost:${p}/callback`;
           openBrowser(authUrl);
         });
       } catch (err: any) {
@@ -313,7 +313,7 @@ function ConfigUI(): React.ReactElement {
                 If the page does not load, open this URL manually:
               </Text>
               <Text color="cyan" underline>
-                {`${apiUrl.replace(/\/$/, '')}/cli-auth?callback=http://localhost:${port}/callback`}
+                {`https://task-air.vercel.app/cli-auth?callback=http://localhost:${port}/callback`}
               </Text>
             </>
           ) : (
