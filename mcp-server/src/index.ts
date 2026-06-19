@@ -147,7 +147,7 @@ async function uploadTasks(tasks: Task[]): Promise<void> {
 const server = new Server(
   {
     name: 'taskair-mcp',
-    version: '1.0.0',
+    version: '1.1.2',
   },
   {
     capabilities: {
