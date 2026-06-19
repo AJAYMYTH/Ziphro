@@ -1,10 +1,66 @@
 import anime from 'animejs';
 
 document.addEventListener('DOMContentLoaded', () => {
+  const runTerminalAnimation = async () => {
+    const pre = document.getElementById('terminal-pre');
+    if (!pre) return;
+
+    const lines = pre.querySelectorAll('.term-line');
+    if (lines.length < 8) return;
+
+    const typeLine = async (typeEl, cursorEl, text) => {
+      typeEl.textContent = '';
+      if (cursorEl) cursorEl.style.display = 'inline';
+      
+      for (let i = 0; i <= text.length; i++) {
+        typeEl.textContent = text.slice(0, i);
+        await new Promise(r => setTimeout(r, 45));
+      }
+      if (cursorEl) cursorEl.style.display = 'none';
+    };
+
+    try {
+      // Line 1: Command 1 (taskair add...)
+      const line1 = lines[0];
+      line1.style.display = 'block';
+      const type1 = line1.querySelector('.term-type');
+      const cursor1 = line1.querySelector('.term-cursor');
+      await new Promise(r => setTimeout(r, 500));
+      await typeLine(type1, cursor1, type1.getAttribute('data-text') || '');
+
+      // Line 2 & 3: Outputs
+      await new Promise(r => setTimeout(r, 150));
+      lines[1].style.display = 'block';
+      lines[2].style.display = 'block';
+
+      // Line 4: Spacer
+      await new Promise(r => setTimeout(r, 1000));
+      lines[3].style.display = 'block';
+
+      // Line 5: Command 2 (taskair list)
+      const line5 = lines[4];
+      line5.style.display = 'block';
+      const type5 = line5.querySelector('.term-type');
+      const cursor5 = line5.querySelector('.term-cursor');
+      await typeLine(type5, cursor5, type5.getAttribute('data-text') || '');
+
+      // Line 6, 7 & 8: Outputs
+      await new Promise(r => setTimeout(r, 150));
+      lines[5].style.display = 'block';
+      lines[6].style.display = 'block';
+      lines[7].style.display = 'block';
+    } catch (err) {
+      console.error('Terminal animation failed:', err);
+    }
+  };
+
   // ─── Hero Load Animations ───────────────────────────────────────────────────
   // We want to smoothly reveal hero elements on first load
   anime.timeline({
     easing: 'easeOutCubic',
+    complete: () => {
+      runTerminalAnimation();
+    }
   })
   .add({
     targets: '.mesh-gradient .anim-fade-up',

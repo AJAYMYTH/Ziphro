@@ -138,14 +138,15 @@ import Base from '../layouts/Base.astro';
           <div style="width: 10px; height: 10px; border-radius: 50%; background: #50e3c2; opacity: 0.7;"></div>
           <span style="margin-left: 8px; font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.3);">taskair</span>
         </div>
-        <pre style="margin: 0; white-space: pre-wrap; font-family: var(--font-mono); font-size: 13px; line-height: 1.7;"><span style="color: rgba(255,255,255,0.35);">$</span> <span style="color: #fff;">taskair add "Ship v1 to production" --priority high</span>
-<span style="color: #50e3c2;">✓</span> <span style="color: rgba(255,255,255,0.8);">Task created  </span><span style="color: rgba(255,255,255,0.3);">id: 1a2b3c4d</span>
-  <span style="color: rgba(255,255,255,0.4);">priority</span>   <span style="color: #f9cb28;">HIGH</span>   <span style="color: rgba(255,255,255,0.4);">encrypted · queued for sync</span>
-
-<span style="color: rgba(255,255,255,0.35);">$</span> <span style="color: #fff;">taskair list</span>
-  <span style="color: rgba(255,255,255,0.3);">ID        DESCRIPTION              PRIORITY  STATUS</span>
-  <span style="color: #00dfd8;">1a2b3c4d</span>  Ship v1 to production    <span style="color: #f9cb28;">HIGH</span>      <span style="color: rgba(255,255,255,0.4);">pending</span>
-  <span style="color: #00dfd8;">5e6f7g8h</span>  Write MCP integration    <span style="color: #007cf0;">MEDIUM</span>    <span style="color: rgba(255,255,255,0.4);">in_progress</span></pre>
+        <pre id="terminal-pre" style="margin: 0; white-space: pre-wrap; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; min-height: 160px;">
+<span class="term-line" style="display: none;"><span style="color: rgba(255,255,255,0.35);">$</span> <span style="color: #fff;" class="term-type" data-text="taskair add &quot;Ship v1 to production&quot; --priority high"></span><span class="term-cursor">█</span></span>
+<span class="term-line" style="display: none; color: #50e3c2;">✓ <span style="color: rgba(255,255,255,0.8);">Task created  </span><span style="color: rgba(255,255,255,0.3);">id: 1a2b3c4d</span></span>
+<span class="term-line" style="display: none; color: rgba(255,255,255,0.4);">  priority   <span style="color: #f9cb28;">HIGH</span>   encrypted · queued for sync</span>
+<span class="term-line" style="display: none;"></span>
+<span class="term-line" style="display: none;"><span style="color: rgba(255,255,255,0.35);">$</span> <span style="color: #fff;" class="term-type" data-text="taskair list"></span><span class="term-cursor">█</span></span>
+<span class="term-line" style="display: none; color: rgba(255,255,255,0.3);">  ID        DESCRIPTION              PRIORITY  STATUS</span>
+<span class="term-line" style="display: none; color: #00dfd8;">  1a2b3c4d  <span style="color: #fff;">Ship v1 to production    </span><span style="color: #f9cb28;">HIGH      </span><span style="color: rgba(255,255,255,0.4);">pending</span></span>
+<span class="term-line" style="display: none; color: #00dfd8;">  5e6f7g8h  <span style="color: #fff;">Write MCP integration    </span><span style="color: #007cf0;">MEDIUM    </span><span style="color: rgba(255,255,255,0.4);">in_progress</span></span></pre>
       </div>
     </div>
   </section>
@@ -460,6 +461,14 @@ import Base from '../layouts/Base.astro';
   }
   @media (max-width: 640px) {
     .tools-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  }
+
+  .term-cursor {
+    animation: blink 0.8s step-end infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
   }
 </style>
 
