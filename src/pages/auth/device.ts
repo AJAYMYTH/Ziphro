@@ -1,16 +1,36 @@
 import type { APIRoute } from 'astro';
 import { getSupabaseClient } from '../../lib/supabase';
+import { checkRateLimit } from '../../lib/rateLimit';
 
-// Helper to generate UUID-like string if not importing uuid library
-function generateUUID() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-    const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
-    return v.toString(16);
-  });
+function generateDeviceId(): string {
+  return crypto.randomUUID();
+}
+
+function generateSyncToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return 'tok_' + Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function hashToken(token: string): Promise<string> {
+  const data = new TextEncoder().encode(token);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 export const POST: APIRoute = async ({ request }) => {
   try {
+    const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+    const withinLimit = await checkRateLimit(ip, 'auth');
+    if (!withinLimit) {
+      return new Response(JSON.stringify({
+        success: false,
+        error: { code: 'RATE_LIMITED', message: 'Too many requests, try again shortly.' }
+      }), { 
+        status: 429,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     const authHeader = request.headers.get('Authorization') || '';
     const supabase = getSupabaseClient(authHeader);
     const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -26,15 +46,17 @@ export const POST: APIRoute = async ({ request }) => {
     }
     
     const { device_name, platform } = await request.json();
-    const syncToken = 'tok_' + generateUUID().replace(/-/g, '');
-    const deviceId = generateUUID();
+    const syncToken = generateSyncToken();
+    const syncTokenHash = await hashToken(syncToken);
+    const deviceId = generateDeviceId();
     
     const { data, error } = await supabase.from('devices').insert({
       id: deviceId,
       user_id: user.id,
       device_name,
       platform,
-      sync_token: syncToken
+      sync_token_hash: syncTokenHash,
+      expires_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 90).toISOString() // 90-day expiry
     }).select().single();
     
     if (error) {

@@ -46,7 +46,12 @@ export function getAllTasks(): Task[] {
 }
 
 export function getTask(id: string): Task | undefined {
-  return readStore().tasks.find((t) => t.id === id || t.id.startsWith(id));
+  const matches = readStore().tasks.filter((t) => t.id === id || t.id.startsWith(id));
+  if (matches.length > 1) {
+    const list = matches.map((t) => `${t.id.substring(0, 8)} ("${t.description}")`).join(', ');
+    throw new Error(`Ambiguous ID "${id}". Matches multiple tasks: ${list}`);
+  }
+  return matches[0];
 }
 
 export function insertTask(task: Task): void {
@@ -58,8 +63,15 @@ export function insertTask(task: Task): void {
 
 export function updateTask(id: string, updates: Partial<Task>): Task | null {
   const store = readStore();
-  const idx = store.tasks.findIndex((t) => t.id === id || t.id.startsWith(id));
-  if (idx === -1) return null;
+  const matches = store.tasks.filter((t) => t.id === id || t.id.startsWith(id));
+  if (matches.length === 0) return null;
+  if (matches.length > 1) {
+    const list = matches.map((t) => `${t.id.substring(0, 8)} ("${t.description}")`).join(', ');
+    throw new Error(`Ambiguous ID "${id}". Matches multiple tasks: ${list}`);
+  }
+
+  const targetId = matches[0].id;
+  const idx = store.tasks.findIndex((t) => t.id === targetId);
 
   store.tasks[idx] = {
     ...store.tasks[idx],
@@ -73,8 +85,15 @@ export function updateTask(id: string, updates: Partial<Task>): Task | null {
 
 export function deleteTask(id: string): boolean {
   const store = readStore();
-  const idx = store.tasks.findIndex((t) => t.id === id || t.id.startsWith(id));
-  if (idx === -1) return false;
+  const matches = store.tasks.filter((t) => t.id === id || t.id.startsWith(id));
+  if (matches.length === 0) return false;
+  if (matches.length > 1) {
+    const list = matches.map((t) => `${t.id.substring(0, 8)} ("${t.description}")`).join(', ');
+    throw new Error(`Ambiguous ID "${id}". Matches multiple tasks: ${list}`);
+  }
+
+  const targetId = matches[0].id;
+  const idx = store.tasks.findIndex((t) => t.id === targetId);
 
   const taskId = store.tasks[idx].id;
   store.tasks.splice(idx, 1);

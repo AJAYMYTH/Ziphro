@@ -587,3 +587,28 @@ body {
   opacity: 1;
   color: #00dfd8;
 }
+
+/* ─── Accessibility & Skip-Link ──────────────────────────────────────────────── */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 999;
+  padding: 0.75rem 1rem;
+  background: var(--color-primary, #7B61FF);
+  color: white;
+  text-decoration: none;
+  font-weight: 500;
+  border-radius: 0 0 var(--rounded-sm) var(--rounded-sm);
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary, #7B61FF);
+  outline-offset: 2px;
+  border-radius: var(--rounded-sm);
+}

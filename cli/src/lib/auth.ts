@@ -2,6 +2,17 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, statSync } from 'fs';
 import type { Credentials, AuthInfo } from './types.js';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+let keytar: any = null;
+try {
+  keytar = require('keytar');
+} catch (err) {
+  // keytar not available
+}
+
+const SERVICE_NAME = 'taskair-cli';
 
 const TASKAIR_DIR = join(homedir(), '.taskair');
 const CREDENTIALS_FILE = join(TASKAIR_DIR, 'credentials');
@@ -70,14 +81,28 @@ export function readCredentials(): Credentials | null {
     const content = readFileSync(CREDENTIALS_FILE, 'utf8');
     const raw = parseIni(content);
     const rawExpires = raw.expires_at ? parseInt(raw.expires_at, 10) : undefined;
+    const email = raw.email || '';
+    let password = raw.password || undefined;
+
+    if (email && keytar) {
+      try {
+        const keychainPassword = keytar.getPasswordSync(SERVICE_NAME, email);
+        if (keychainPassword) {
+          password = keychainPassword;
+        }
+      } catch (err) {
+        // Fallback to INI password or warn
+      }
+    }
+
     return {
       api_url: raw.api_url || 'https://api-taskair.vercel.app',
-      email: raw.email || '',
+      email: email,
       access_token: raw.access_token || undefined,
       refresh_token: raw.refresh_token || undefined,
       expires_at: rawExpires && !isNaN(rawExpires) ? rawExpires : undefined,
       device_id: raw.device_id || undefined,
-      password: raw.password || undefined,
+      password: password,
     };
   } catch {
     return null;
@@ -89,6 +114,27 @@ export function readCredentials(): Credentials | null {
  */
 export function writeCredentials(creds: Credentials): void {
   ensureTaskairDir();
+  
+  let passwordToWrite = creds.password;
+  let warnPlaintext = false;
+
+  if (creds.email && creds.password) {
+    if (keytar) {
+      try {
+        keytar.setPasswordSync(SERVICE_NAME, creds.email, creds.password);
+        passwordToWrite = undefined; // Do not write password to the flat file
+      } catch (err) {
+        warnPlaintext = true;
+      }
+    } else {
+      warnPlaintext = true;
+    }
+  }
+
+  if (warnPlaintext && creds.password) {
+    console.warn('\n⚠️ WARNING: Secure OS Keychain (keytar) is not available. Saving password in plaintext in credentials file.');
+  }
+
   const data: Record<string, string | number | undefined> = {
     api_url: creds.api_url,
     email: creds.email,
@@ -96,9 +142,16 @@ export function writeCredentials(creds: Credentials): void {
     refresh_token: creds.refresh_token,
     expires_at: creds.expires_at,
     device_id: creds.device_id,
-    password: creds.password,
+    password: passwordToWrite,
   };
-  writeFileSync(CREDENTIALS_FILE, toIni(data), { encoding: 'utf8' });
+
+  try {
+    writeFileSync(CREDENTIALS_FILE, toIni(data), { encoding: 'utf8', mode: 0o600 });
+  } catch (err) {
+    // Windows/Fallback
+    writeFileSync(CREDENTIALS_FILE, toIni(data), { encoding: 'utf8' });
+  }
+
   try {
     chmodSync(CREDENTIALS_FILE, 0o600);
   } catch {
@@ -112,12 +165,22 @@ export function writeCredentials(creds: Credentials): void {
 export function clearTokens(): void {
   const creds = readCredentials();
   if (!creds) return;
+  
+  if (creds.email && keytar) {
+    try {
+      keytar.deletePasswordSync(SERVICE_NAME, creds.email);
+    } catch {
+      // ignore
+    }
+  }
+
   writeCredentials({
     ...creds,
     access_token: undefined,
     refresh_token: undefined,
     expires_at: undefined,
     device_id: undefined,
+    password: undefined,
   });
 }
 

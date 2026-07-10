@@ -9,6 +9,48 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { encrypt, decrypt, checksum, type EncryptedBlob } from './crypto.js';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Helper to load .env manually
+function loadEnv() {
+  const envPaths = [
+    path.join(process.cwd(), '.env'),
+    path.join(__dirname, '.env'),
+    path.join(__dirname, '..', '.env'),
+  ];
+  for (const envPath of envPaths) {
+    if (fs.existsSync(envPath)) {
+      try {
+        const content = fs.readFileSync(envPath, 'utf8');
+        for (const line of content.split(/\r?\n/)) {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('#')) continue;
+          const match = trimmed.match(/^([^=]+)=(.*)$/);
+          if (match) {
+            const key = match[1].trim();
+            let val = match[2].trim();
+            // Remove optional quotes
+            if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+              val = val.substring(1, val.length - 1);
+            }
+            if (!process.env[key]) {
+              process.env[key] = val;
+            }
+          }
+        }
+        break; // Only load first found .env
+      } catch (err) {
+        // Ignored
+      }
+    }
+  }
+}
+loadEnv();
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
 
@@ -42,14 +84,11 @@ let token = process.env.TASKAIR_TOKEN || '';
 let password = process.env.TASKAIR_PASSWORD || '';
 let api = process.env.TASKAIR_API || 'https://api.taskair.dev';
 
-// Parse command line arguments (e.g., --token <val>, --password <val>, --api <val>)
+// Parse command line arguments (e.g., --token <val>, --api <val>)
 for (let i = 2; i < process.argv.length; i++) {
   const arg = process.argv[i];
   if ((arg === '--token' || arg === '-t') && process.argv[i + 1]) {
     token = process.argv[i + 1];
-    i++;
-  } else if ((arg === '--password' || arg === '-p') && process.argv[i + 1]) {
-    password = process.argv[i + 1];
     i++;
   } else if ((arg === '--api' || arg === '-a') && process.argv[i + 1]) {
     api = process.argv[i + 1];
@@ -67,13 +106,29 @@ if (!TASKAIR_TOKEN) {
 }
 
 if (!TASKAIR_PASSWORD) {
-  console.error('CRITICAL ERROR: TASKAIR_PASSWORD is missing. Set TASKAIR_PASSWORD env var or run with --password <pwd>.');
+  console.error(
+    'CRITICAL ERROR: TASKAIR_PASSWORD is missing. Set it as an environment variable ' +
+    '(never pass secrets as CLI flags — they are visible via `ps` to other local users).'
+  );
   process.exit(1);
+}
+
+// Helper to resolve short IDs to a single unique target ID
+function resolveUniqueId(tasks: Task[], id: string): { targetId?: string; errorText?: string } {
+  const matches = tasks.filter(t => t.id === id || t.id.startsWith(id));
+  if (matches.length === 0) {
+    return { errorText: `Task with ID matching "${id}" not found.` };
+  }
+  if (matches.length > 1) {
+    const list = matches.map(t => `- \`${t.id.substring(0, 8)}\`: ${t.description}`).join('\n');
+    return { errorText: `"${id}" matches ${matches.length} tasks — use a longer/exact ID:\n${list}` };
+  }
+  return { targetId: matches[0].id };
 }
 
 // ─── Sync Helper Functions ────────────────────────────────────────────────────
 
-async function fetchTasks(): Promise<Task[]> {
+async function fetchTasks(): Promise<{ tasks: Task[]; version: string }> {
   try {
     const res = await fetch(`${TASKAIR_API}/sync/download`, {
       method: 'GET',
@@ -85,7 +140,7 @@ async function fetchTasks(): Promise<Task[]> {
 
     if (res.status === 404) {
       // New user, no sync record yet
-      return [];
+      return { tasks: [], version: '' };
     }
 
     if (!res.ok) {
@@ -95,19 +150,19 @@ async function fetchTasks(): Promise<Task[]> {
 
     const json = await res.json() as any;
     if (!json.success || !json.data || !json.data.encrypted_blob) {
-      return [];
+      return { tasks: [], version: '' };
     }
 
     const decrypted = decrypt(json.data.encrypted_blob, TASKAIR_PASSWORD!);
     const bundle = JSON.parse(decrypted) as TaskBundle;
-    return bundle.tasks || [];
+    return { tasks: bundle.tasks || [], version: json.data.checksum || '' };
   } catch (err) {
     console.error('Error fetching tasks from cloud:', err);
     throw new McpError(ErrorCode.InternalError, `Could not retrieve task list: ${(err as Error).message}`);
   }
 }
 
-async function uploadTasks(tasks: Task[]): Promise<void> {
+async function uploadTasks(tasks: Task[], expectedVersion: string): Promise<void> {
   try {
     const bundle: TaskBundle = {
       tasks,
@@ -128,9 +183,14 @@ async function uploadTasks(tasks: Task[]): Promise<void> {
       body: JSON.stringify({
         encrypted_blob: blob,
         checksum: blobChecksum,
+        expected_checksum: expectedVersion,
         device_id: 'mcp'
       })
     });
+
+    if (res.status === 409) {
+      throw new McpError(ErrorCode.InternalError, 'Task list changed on another device — please retry.');
+    }
 
     if (!res.ok) {
       const text = await res.text();
@@ -316,7 +376,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const filterPriority = args?.priority as string || 'all';
         const filterTag = args?.tag as string || '';
 
-        const tasks = await fetchTasks();
+        const { tasks } = await fetchTasks();
         
         let filtered = tasks;
         if (filterStatus !== 'all') {
@@ -362,7 +422,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           throw new McpError(ErrorCode.InvalidParams, 'Description is required.');
         }
 
-        const tasks = await fetchTasks();
+        const { tasks, version } = await fetchTasks();
         const newTask: Task = {
           id: crypto.randomUUID(),
           description,
@@ -377,7 +437,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
         const nextTasks = [...tasks, newTask];
-        await uploadTasks(nextTasks);
+        await uploadTasks(nextTasks, version);
 
         return {
           content: [{ type: 'text', text: `Successfully created task: "${newTask.description}" with ID: ${newTask.id}` }],
@@ -392,12 +452,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           throw new McpError(ErrorCode.InvalidParams, 'Task ID is required.');
         }
 
-        const tasks = await fetchTasks();
-        let taskFound = false;
+        const { tasks, version } = await fetchTasks();
+        const resolution = resolveUniqueId(tasks, taskId);
+        if (resolution.errorText) {
+          return {
+            content: [{ type: 'text', text: resolution.errorText }],
+            isError: true
+          };
+        }
 
+        const targetId = resolution.targetId!;
         const nextTasks = tasks.map(t => {
-          if (t.id === taskId || t.id.startsWith(taskId)) {
-            taskFound = true;
+          if (t.id === targetId) {
             return {
               ...t,
               status: 'completed' as TaskStatus,
@@ -409,14 +475,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           return t;
         });
 
-        if (!taskFound) {
-          return {
-            content: [{ type: 'text', text: `Task with ID ${taskId} not found.` }],
-            isError: true
-          };
-        }
-
-        await uploadTasks(nextTasks);
+        await uploadTasks(nextTasks, version);
 
         return {
           content: [{ type: 'text', text: `Task completed successfully.` }],
@@ -424,7 +483,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case 'get_task_stats': {
-        const tasks = await fetchTasks();
+        const { tasks } = await fetchTasks();
         const total = tasks.length;
         const completed = tasks.filter(t => t.status === 'completed').length;
         const pending = tasks.filter(t => t.status === 'pending').length;
@@ -459,7 +518,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case 'suggest_priorities': {
         const limit = (args?.limit as number) || 5;
-        const tasks = await fetchTasks();
+        const { tasks } = await fetchTasks();
         
         // Filter out completed tasks
         const activeTasks = tasks.filter(t => t.status !== 'completed');
@@ -512,7 +571,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const filterTags = args?.tags as string[] || [];
         const dueBefore = args?.due_before as string || '';
 
-        const tasks = await fetchTasks();
+        const { tasks } = await fetchTasks();
         let filtered = tasks;
 
         if (query) {
@@ -559,12 +618,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           throw new McpError(ErrorCode.InvalidParams, 'Task ID (id) is required.');
         }
 
-        const tasks = await fetchTasks();
-        let taskFound = false;
+        const { tasks, version } = await fetchTasks();
+        const resolution = resolveUniqueId(tasks, id);
+        if (resolution.errorText) {
+          return {
+            content: [{ type: 'text', text: resolution.errorText }],
+            isError: true
+          };
+        }
         
+        const targetId = resolution.targetId!;
         const nextTasks = tasks.map(t => {
-          if (t.id === id || t.id.startsWith(id)) {
-            taskFound = true;
+          if (t.id === targetId) {
             const updated = { ...t };
             if (description !== undefined) updated.description = description;
             if (priority !== undefined) updated.priority = priority;
@@ -589,14 +654,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           return t;
         });
 
-        if (!taskFound) {
-          return {
-            content: [{ type: 'text', text: `Task with ID matching "${id}" not found.` }],
-            isError: true
-          };
-        }
-
-        await uploadTasks(nextTasks);
+        await uploadTasks(nextTasks, version);
 
         return {
           content: [{ type: 'text', text: `Task updated successfully.` }]
@@ -611,12 +669,21 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           throw new McpError(ErrorCode.InvalidParams, 'IDs list (ids) is required.');
         }
 
-        const tasks = await fetchTasks();
-        let completedCount = 0;
+        const { tasks, version } = await fetchTasks();
+        const targetIds: string[] = [];
+        for (const id of ids) {
+          const resolution = resolveUniqueId(tasks, id);
+          if (resolution.errorText) {
+            return {
+              content: [{ type: 'text', text: resolution.errorText }],
+              isError: true
+            };
+          }
+          targetIds.push(resolution.targetId!);
+        }
 
         const nextTasks = tasks.map(t => {
-          if (ids.some(id => t.id === id || t.id.startsWith(id))) {
-            completedCount++;
+          if (targetIds.includes(t.id)) {
             return {
               ...t,
               status: 'completed' as TaskStatus,
@@ -629,22 +696,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           return t;
         });
 
-        if (completedCount === 0) {
-          return {
-            content: [{ type: 'text', text: 'No matching tasks were found to complete.' }],
-            isError: true
-          };
-        }
-
-        await uploadTasks(nextTasks);
+        await uploadTasks(nextTasks, version);
 
         return {
-          content: [{ type: 'text', text: `Successfully completed ${completedCount} tasks.` }]
+          content: [{ type: 'text', text: `Successfully completed ${targetIds.length} tasks.` }]
         };
       }
 
       case 'get_overdue': {
-        const tasks = await fetchTasks();
+        const { tasks } = await fetchTasks();
         const now = new Date();
         const overdue = tasks.filter(t => t.due_date && t.status !== 'completed' && new Date(t.due_date) < now);
 
@@ -663,9 +723,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           return `| ${priorityEmoji} | ${t.description} | **${due}** | ${tagsStr} | ${shortId} |`;
         }).join('\n');
 
-        return {
-          content: [{ type: 'text', text: `### ⚠️ You have ${overdue.length} overdue task${overdue.length === 1 ? '' : 's'}:\n\n${tableHeader}\n${rows}` }]
-        };
       }
 
       default:

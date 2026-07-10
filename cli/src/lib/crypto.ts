@@ -4,29 +4,40 @@ import {
   createDecipheriv,
   randomBytes,
   createHash,
+  hkdfSync,
 } from 'crypto';
 import type { EncryptedBlob } from './types.js';
 
-const PBKDF2_ITERATIONS = 100_000;
 const KEY_LENGTH = 32; // 256 bits
 const SALT_LENGTH = 16;
-const IV_LENGTH = 16;
 
 // ─── Key Derivation ───────────────────────────────────────────────────────────
 
-function deriveMasterKey(password: string, salt: Buffer): Buffer {
-  return pbkdf2Sync(password, salt, PBKDF2_ITERATIONS, KEY_LENGTH, 'sha256');
+function deriveMasterKey(password: string, salt: Buffer, iterations: number): Buffer {
+  return pbkdf2Sync(password, salt, iterations, KEY_LENGTH, 'sha256');
 }
 
 /**
- * Derive encryption key via HKDF-like expansion from master key.
- * Using a simple HMAC-based approach compatible with Node's crypto.
+ * Legacy derivation via SHA-256 hash.
  */
-function deriveEncryptionKey(masterKey: Buffer): Buffer {
+function deriveEncryptionKeyLegacy(masterKey: Buffer): Buffer {
   const hash = createHash('sha256');
   hash.update(masterKey);
   hash.update('taskair-encryption');
   return hash.digest();
+}
+
+/**
+ * Modern derivation via HKDF.
+ */
+function deriveEncryptionKeyHKDF(masterKey: Buffer): Buffer {
+  return hkdfSync(
+    'sha256',
+    masterKey,
+    Buffer.alloc(0),
+    Buffer.from('taskair-encryption'),
+    KEY_LENGTH
+  );
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -37,9 +48,9 @@ function deriveEncryptionKey(masterKey: Buffer): Buffer {
  */
 export function encrypt(plaintext: string, password: string): EncryptedBlob {
   const salt = randomBytes(SALT_LENGTH);
-  const iv = randomBytes(IV_LENGTH);
-  const masterKey = deriveMasterKey(password, salt);
-  const encKey = deriveEncryptionKey(masterKey);
+  const iv = randomBytes(12); // 12-byte IV (P12)
+  const masterKey = deriveMasterKey(password, salt, 600000);
+  const encKey = deriveEncryptionKeyHKDF(masterKey);
 
   const cipher = createCipheriv('aes-256-gcm', encKey, iv);
   const encrypted = Buffer.concat([
@@ -49,7 +60,8 @@ export function encrypt(plaintext: string, password: string): EncryptedBlob {
   const authTag = cipher.getAuthTag(); // 16 bytes
 
   return {
-    version: '1',
+    version: '2',
+    iterations: 600000,
     salt: salt.toString('base64'),
     iv: iv.toString('base64'),
     ciphertext: encrypted.toString('base64'),
@@ -67,8 +79,11 @@ export function decrypt(blob: EncryptedBlob, password: string): string {
   const ciphertext = Buffer.from(blob.ciphertext, 'base64');
   const authTag = Buffer.from(blob.authTag, 'base64');
 
-  const masterKey = deriveMasterKey(password, salt);
-  const encKey = deriveEncryptionKey(masterKey);
+  const isV2 = blob.version === '2';
+  const iterations = isV2 ? (blob.iterations || 600000) : 100000;
+
+  const masterKey = deriveMasterKey(password, salt, iterations);
+  const encKey = isV2 ? deriveEncryptionKeyHKDF(masterKey) : deriveEncryptionKeyLegacy(masterKey);
 
   const decipher = createDecipheriv('aes-256-gcm', encKey, iv);
   decipher.setAuthTag(authTag);

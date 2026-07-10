@@ -28,6 +28,8 @@ export default function SyncStatus() {
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       className="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium"
       style={{
         background: 'rgba(30, 30, 46, 0.7)',

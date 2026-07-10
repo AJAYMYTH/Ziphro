@@ -82,6 +82,7 @@ export default function TaskModal({ task, onClose, onSave }: TaskModalProps) {
           </h2>
           <button
             onClick={onClose}
+            aria-label="Close dialog"
             style={{
               width: '28px', height: '28px', borderRadius: '50%',
               border: '1px solid var(--color-hairline)',

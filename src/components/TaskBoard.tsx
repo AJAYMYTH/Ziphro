@@ -272,88 +272,91 @@ export default function TaskBoard({ tasks = [], onTasksChange = () => {}, onOpen
         </div>
       </div>
 
-      {/* ─── Kanban View ─────────────────────────────────────────────────── */}
-      {view === 'kanban' && (
-        <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '16px' }}>
-          {COLUMNS.map(col => (
-            <Column
-              key={col.id}
-              id={col.id}
-              label={col.label}
-              tasks={tasksByCol(col.id)}
-              onTaskClick={(t) => onOpenModal?.(t)}
-              onDrop={handleDrop}
-            />
-          ))}
-        </div>
-      )}
+      {/* ─── Board / List Content ─── */}
+      <div aria-live="polite" aria-atomic="false">
+        {/* ─── Kanban View ─────────────────────────────────────────────────── */}
+        {view === 'kanban' && (
+          <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '16px' }}>
+            {COLUMNS.map(col => (
+              <Column
+                key={col.id}
+                id={col.id}
+                label={col.label}
+                tasks={tasksByCol(col.id)}
+                onTaskClick={(t) => onOpenModal?.(t)}
+                onDrop={handleDrop}
+              />
+            ))}
+          </div>
+        )}
 
-      {/* ─── List View ───────────────────────────────────────────────────── */}
-      {view === 'list' && (
-        <div style={{
-          background: 'var(--color-canvas)',
-          border: '1px solid var(--color-hairline)',
-          borderRadius: 'var(--rounded-lg)',
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-l2)',
-        }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Task</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Due</th>
-                <th>Tags</th>
-                <th>ID</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleTasks.map(task => {
-                const overdue = task.due_date && task.status !== 'completed' && new Date(task.due_date) < new Date();
-                return (
-                  <tr
-                    key={task.id}
-                    onClick={() => onOpenModal?.(task)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <td style={{
-                      maxWidth: '300px',
-                      textDecoration: task.status === 'completed' ? 'line-through' : 'none',
-                      color: task.status === 'completed' ? 'var(--color-mute)' : 'var(--color-ink)',
-                    }}>
-                      {task.description}
-                    </td>
-                    <td>
-                      <span className={`status-dot ${task.priority === 'high' ? 'priority-tag-high' : task.priority === 'medium' ? 'priority-tag-medium' : 'priority-tag-low'}`}>
-                        {task.priority}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`status-dot ${task.status === 'completed' ? 'status-completed' : task.status === 'in_progress' ? 'status-in-progress' : 'status-pending'}`}>
-                        {task.status.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: overdue ? 'var(--color-error)' : 'var(--color-mute)' }}>
-                      {task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
-                    </td>
-                    <td>
-                      {task.tags.slice(0, 2).map(t => (
-                        <span key={t} style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '999px', background: 'var(--color-canvas-soft-2)', color: 'var(--color-mute)', border: '1px solid var(--color-hairline)', marginRight: '4px' }}>
-                          {t}
+        {/* ─── List View ───────────────────────────────────────────────────── */}
+        {view === 'list' && (
+          <div style={{
+            background: 'var(--color-canvas)',
+            border: '1px solid var(--color-hairline)',
+            borderRadius: 'var(--rounded-lg)',
+            overflow: 'hidden',
+            boxShadow: 'var(--shadow-l2)',
+          }}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Due</th>
+                  <th>Tags</th>
+                  <th>ID</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleTasks.map(task => {
+                  const overdue = task.due_date && task.status !== 'completed' && new Date(task.due_date) < new Date();
+                  return (
+                    <tr
+                      key={task.id}
+                      onClick={() => onOpenModal?.(task)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <td style={{
+                        maxWidth: '300px',
+                        textDecoration: task.status === 'completed' ? 'line-through' : 'none',
+                        color: task.status === 'completed' ? 'var(--color-mute)' : 'var(--color-ink)',
+                      }}>
+                        {task.description}
+                      </td>
+                      <td>
+                        <span className={`status-dot ${task.priority === 'high' ? 'priority-tag-high' : task.priority === 'medium' ? 'priority-tag-medium' : 'priority-tag-low'}`}>
+                          {task.priority}
                         </span>
-                      ))}
-                    </td>
-                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--color-mute)' }}>
-                      {task.id.slice(0, 8)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                      </td>
+                      <td>
+                        <span className={`status-dot ${task.status === 'completed' ? 'status-completed' : task.status === 'in_progress' ? 'status-in-progress' : 'status-pending'}`}>
+                          {task.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: overdue ? 'var(--color-error)' : 'var(--color-mute)' }}>
+                        {task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
+                      </td>
+                      <td>
+                        {task.tags.slice(0, 2).map(t => (
+                          <span key={t} style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '999px', background: 'var(--color-canvas-soft-2)', color: 'var(--color-mute)', border: '1px solid var(--color-hairline)', marginRight: '4px' }}>
+                            {t}
+                          </span>
+                        ))}
+                      </td>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--color-mute)' }}>
+                        {task.id.slice(0, 8)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

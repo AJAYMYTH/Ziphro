@@ -1,8 +1,21 @@
 import type { APIRoute } from 'astro';
 import { getSupabaseClient } from '../../lib/supabase';
+import { checkRateLimit } from '../../lib/rateLimit';
 
 export const POST: APIRoute = async ({ request }) => {
   try {
+    const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+    const withinLimit = await checkRateLimit(ip, 'auth');
+    if (!withinLimit) {
+      return new Response(JSON.stringify({
+        success: false,
+        error: { code: 'RATE_LIMITED', message: 'Too many requests, try again shortly.' }
+      }), { 
+        status: 429,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     const { email, password } = await request.json();
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.auth.signUp({ email, password });

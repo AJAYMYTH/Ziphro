@@ -105,13 +105,19 @@ export default function DashboardApp() {
           if (existingDevices && existingDevices.length > 0) {
             cachedWebDeviceId = existingDevices[0].id;
           } else {
+            const rawToken = 'web_' + crypto.randomUUID().replace(/-/g, '');
+            const tokenBytes = new TextEncoder().encode(rawToken);
+            const digest = await window.crypto.subtle.digest('SHA-256', tokenBytes);
+            const syncTokenHash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+
             const { data: newDevice, error: createError } = await supabase
               .from('devices')
               .insert({
                 user_id: user.id,
                 device_name: 'Web Browser',
                 platform: 'web',
-                sync_token: 'web_' + crypto.randomUUID().replace(/-/g, '')
+                sync_token_hash: syncTokenHash,
+                expires_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 90).toISOString() // 90 days
               })
               .select('id')
               .single();

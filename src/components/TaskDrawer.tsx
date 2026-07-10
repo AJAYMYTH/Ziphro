@@ -146,6 +146,7 @@ export default function TaskDrawer({ task, onClose, onSave, onDelete }: TaskDraw
             )}
             <button
               onClick={onClose}
+              aria-label="Close details"
               style={{
                 width: '28px',
                 height: '28px',

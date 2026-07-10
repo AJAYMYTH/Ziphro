@@ -25,11 +25,12 @@ export interface VectorClock {
 // ─── Encryption Types ─────────────────────────────────────────────────────────
 
 export interface EncryptedBlob {
-  version: '1';
-  salt: string;       // Base64 (16 bytes)
-  iv: string;         // Base64 (16 bytes)
+  version: '1' | '2';
+  iterations?: number;
+  salt: string;       // Base64
+  iv: string;         // Base64
   ciphertext: string; // Base64
-  authTag: string;    // Base64 (16 bytes)
+  authTag: string;    // Base64
 }
 
 export interface TaskBundle {
