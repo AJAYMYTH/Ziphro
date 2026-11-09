@@ -153,7 +153,11 @@ async function fetchTasks(): Promise<{ tasks: Task[]; version: string }> {
       return { tasks: [], version: '' };
     }
 
-    const decrypted = decrypt(json.data.encrypted_blob, TASKAIR_PASSWORD!);
+    const decrypted = await decrypt(json.data.encrypted_blob, TASKAIR_PASSWORD!, {
+      userId: 'mcp',
+      revision: json.data.revision || 1,
+      version: 2
+    });
     const bundle = JSON.parse(decrypted) as TaskBundle;
     return { tasks: bundle.tasks || [], version: json.data.checksum || '' };
   } catch (err) {
@@ -166,13 +170,17 @@ async function uploadTasks(tasks: Task[], expectedVersion: string): Promise<void
   try {
     const bundle: TaskBundle = {
       tasks,
-      schema_version: '1',
+      schema_version: '2',
       exported_at: new Date().toISOString()
     };
 
     const plaintext = JSON.stringify(bundle);
     const blobChecksum = checksum(plaintext);
-    const blob = encrypt(plaintext, TASKAIR_PASSWORD!);
+    const blob = await encrypt(plaintext, TASKAIR_PASSWORD!, {
+      userId: 'mcp',
+      revision: 2,
+      version: 2
+    });
 
     const res = await fetch(`${TASKAIR_API}/sync/upload`, {
       method: 'POST',

@@ -1,102 +1,142 @@
 import type { APIRoute } from 'astro';
 import { getDatabaseClient } from '../../lib/supabase';
 import { authenticateRequest } from '../../lib/auth';
-import { checkRateLimit } from '../../lib/rateLimit';
+import { checkRateLimit, extractTrustedIp } from '../../lib/rateLimit';
 
 const ALLOWED_ORIGINS = [
+  'https://taskair.vercel.app',
   'https://api-taskair.vercel.app',
-  'https://task-air.vercel.app',
+  'http://localhost:4321',
+  'http://localhost:3000',
 ];
 
-function getCorsHeaders(request: Request) {
-  const origin = request.headers.get('Origin') || '';
-  const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    'Access-Control-Allow-Origin': allowed,
-    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+function getCorsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get('Origin');
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, Idempotency-Key, X-Device-Id, X-Request-Id',
     'Vary': 'Origin',
   };
+
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+
+  return headers;
 }
 
 export const GET: APIRoute = async ({ request }) => {
+  const requestId = request.headers.get('x-request-id') || `req_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  const corsHeaders = getCorsHeaders(request);
+
   try {
-    const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
-    const withinLimit = await checkRateLimit(ip, 'sync');
+    const clientIp = extractTrustedIp(request);
+    const withinLimit = await checkRateLimit(`ip:${clientIp}`, 'sync');
     if (!withinLimit) {
-      return new Response(JSON.stringify({
-        success: false,
-        error: { code: 'RATE_LIMITED', message: 'Too many requests, try again shortly.' }
-      }), { 
-        status: 429,
-        headers: { 'Content-Type': 'application/json', ...getCorsHeaders(request) }
-      });
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'RATE_LIMITED', message: 'Too many requests, try again shortly.', requestId },
+        }),
+        {
+          status: 429,
+          headers: { 'Content-Type': 'application/json', 'Retry-After': '60', 'X-Request-Id': requestId, ...corsHeaders },
+        }
+      );
     }
 
     const userId = await authenticateRequest(request);
     if (!userId) {
-      return new Response(JSON.stringify({
-        success: false,
-        error: { code: 'UNAUTHORIZED', message: 'Unauthorized' }
-      }), { 
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...getCorsHeaders(request) }
-      });
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'UNAUTHENTICATED', message: 'Unauthorized', requestId },
+        }),
+        {
+          status: 401,
+          headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId, ...corsHeaders },
+        }
+      );
     }
-    
+
     const databaseClient = getDatabaseClient(request.headers.get('Authorization') || '');
     const { data, error } = await databaseClient
       .from('sync_logs')
-      .select('encrypted_blob, checksum, updated_at')
+      .select('user_id, device_id, encrypted_blob, checksum, revision, updated_at')
       .eq('user_id', userId)
       .maybeSingle();
-      
+
     if (error) {
-      return new Response(JSON.stringify({
-        success: false,
-        error: { code: 'DB_ERROR', message: error.message }
-      }), { 
-        status: 400,
-        headers: { 'Content-Type': 'application/json', ...getCorsHeaders(request) }
-      });
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'STORAGE_PROVIDER_ERROR', message: error.message, requestId },
+        }),
+        {
+          status: 400,
+          headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId, ...corsHeaders },
+        }
+      );
     }
-    
+
     if (!data) {
-      return new Response(JSON.stringify({
-        success: false,
-        error: { code: 'NOT_FOUND', message: 'No sync data found' }
-      }), { 
-        status: 404,
-        headers: { 'Content-Type': 'application/json', ...getCorsHeaders(request) }
-      });
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'No sync data found', requestId },
+        }),
+        {
+          status: 404,
+          headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId, ...corsHeaders },
+        }
+      );
     }
-    
-    return new Response(JSON.stringify({
-      success: true,
-      data: {
-        encrypted_blob: data.encrypted_blob,
-        checksum: data.checksum,
-        updated_at: data.updated_at
+
+    const revision = data.revision || 1;
+    const checksum = data.checksum || '';
+    const deviceId = data.device_id || 'web';
+    const updatedAt = data.updated_at || new Date().toISOString();
+    const encryptedBlob = data.encrypted_blob;
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        data: {
+          userId,
+          user_id: userId,
+          revision,
+          deviceId,
+          device_id: deviceId,
+          payloadHash: checksum,
+          checksum,
+          updatedAt,
+          updated_at: updatedAt,
+          encryptedPayload: encryptedBlob,
+          encrypted_blob: encryptedBlob,
+        },
+      }),
+      {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId, ...corsHeaders },
       }
-    }), { 
-      status: 200,
-      headers: { 'Content-Type': 'application/json', ...getCorsHeaders(request) }
-    });
+    );
   } catch (err) {
-    return new Response(JSON.stringify({
-      success: false,
-      error: { code: 'SERVER_ERROR', message: err instanceof Error ? err.message : 'Unknown error' }
-    }), { 
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...getCorsHeaders(request) }
-    });
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: { code: 'INTERNAL', message: err instanceof Error ? err.message : 'Unknown error', requestId },
+      }),
+      {
+        status: 500,
+        headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId, ...corsHeaders },
+      }
+    );
   }
 };
 
-export const POST = GET; // Support POST as fallback
 export const OPTIONS: APIRoute = async ({ request }) => {
   return new Response(null, {
     status: 204,
-    headers: getCorsHeaders(request)
+    headers: getCorsHeaders(request),
   });
 };

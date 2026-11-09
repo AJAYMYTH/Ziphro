@@ -15,7 +15,7 @@ async function request<T>(
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'User-Agent': 'taskair-cli/1.0.0',
+    'User-Agent': 'taskair-cli/2.0.0',
   };
 
   if (options.token) {
@@ -115,18 +115,24 @@ export async function apiUploadSync(
   encryptedBlob: unknown,
   chk: string,
   deviceId: string,
+  expectedRevision?: number,
 ): Promise<ApiResponse<SyncMetadata>> {
   return request(apiUrl, '/sync/upload', {
     method: 'POST',
     token,
-    body: { encrypted_blob: encryptedBlob, checksum: chk, device_id: deviceId },
+    body: {
+      encrypted_blob: encryptedBlob,
+      checksum: chk,
+      device_id: deviceId,
+      expected_revision: expectedRevision,
+    },
   });
 }
 
 export async function apiDownloadSync(
   apiUrl: string,
   token: string,
-): Promise<ApiResponse<{ encrypted_blob: unknown; checksum: string; updated_at: string }>> {
+): Promise<ApiResponse<{ encrypted_blob: unknown; checksum: string; revision?: number; updated_at: string }>> {
   return request(apiUrl, '/sync/download', { token });
 }
 

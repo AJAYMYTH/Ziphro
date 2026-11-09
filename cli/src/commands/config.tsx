@@ -10,6 +10,7 @@ import { apiRegisterDevice } from '../lib/api.js';
 import { StatusBadge } from '../components/StarBurst.js';
 import { Spinner } from '../components/Spinner.js';
 import { AsciiHeader } from '../components/AsciiHeader.js';
+import { BRAND } from '../lib/theme.js';
 
 type Stage = 'input_api_url' | 'waiting_for_browser' | 'registering' | 'success' | 'error';
 
@@ -304,28 +305,28 @@ function ConfigUI(): React.ReactElement {
 
       {stage === 'waiting_for_browser' && (
         <Box flexDirection="column" gap={0.5}>
-          <Text color="cyan">✓ API URL set to: {apiUrl}</Text>
+          <Text color={BRAND.success}>✓ API URL set to: {apiUrl}</Text>
           {port > 0 ? (
             <>
-              <Text color="yellow">✦ Started local server on port {port}</Text>
-              <Spinner label="Opening browser to authenticate…" type="orbit" color="magenta" />
-              <Text color="gray" dimColor>
+              <Text color={BRAND.warning}>✦ Started local server on port {port}</Text>
+              <Spinner label="Opening browser to authenticate…" type="orbit" color={BRAND.orange} />
+              <Text color={BRAND.muted}>
                 If the page does not load, open this URL manually:
               </Text>
-              <Text color="cyan" underline>
+              <Text color={BRAND.orange} underline>
                 {`https://api-taskair.vercel.app/cli-auth?callback=http://localhost:${port}/callback`}
               </Text>
             </>
           ) : (
-            <Spinner label="Starting local server…" type="orbit" color="magenta" />
+            <Spinner label="Starting local server…" type="orbit" color={BRAND.orange} />
           )}
         </Box>
       )}
 
       {stage === 'registering' && (
         <Box flexDirection="column">
-          <Text color="green">✓ Received credentials from browser</Text>
-          <Spinner label="Registering device with backend…" type="orbit" color="magenta" />
+          <Text color={BRAND.success}>✓ Received credentials from browser</Text>
+          <Spinner label="Registering device with backend…" type="orbit" color={BRAND.orange} />
         </Box>
       )}
 

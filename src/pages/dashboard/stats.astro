@@ -9,6 +9,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
 <script>
   import { createRoot } from 'react-dom/client';
   import { createElement, useState, useEffect } from 'react';
+  import { Atom } from 'loading-dev';
   import { supabase } from '../../lib/supabase';
   import { decrypt } from '../../lib/crypto';
   import type { Task, TaskBundle } from '../../lib/types';
@@ -20,26 +21,30 @@ import Dashboard from '../../layouts/Dashboard.astro';
       style: {
         position: 'fixed', inset: 0, zIndex: 200,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'rgba(11, 11, 21, 0.85)',
+        background: 'rgba(38, 37, 30, 0.4)',
         backdropFilter: 'blur(8px)',
       }
     },
       createElement('div', {
         style: {
-          background: 'var(--color-canvas)',
+          background: 'var(--color-surface-card)',
           border: '1px solid var(--color-hairline)',
           borderRadius: 'var(--rounded-lg)',
           padding: '32px',
           width: '100%',
-          maxWidth: '380px',
-          boxShadow: 'var(--shadow-l5)',
+          maxWidth: '400px',
+          boxShadow: 'none',
           textAlign: 'center',
         }
       },
-        createElement('h2', { style: { fontSize: '20px', fontWeight: 600, marginBottom: '8px', color: 'var(--color-ink)' } }, 'Enter Master Password'),
-        createElement('p', { style: { fontSize: '13px', color: 'var(--color-mute)', marginBottom: '20px', lineHeight: '1.5' } }, 
-          'Enter your master password to decrypt analytics data.'
-        ),
+        createElement('h2', {
+          className: 'display-sm',
+          style: { marginBottom: '8px', color: 'var(--color-ink)' }
+        }, 'Enter Master Password'),
+        createElement('p', {
+          className: 'body-sm',
+          style: { color: 'var(--color-body)', marginBottom: '20px', lineHeight: '1.5' }
+        }, 'Enter your master password to decrypt analytics data.'),
         createElement('input', {
           type: 'password',
           className: 'form-input',
@@ -49,13 +54,15 @@ import Dashboard from '../../layouts/Dashboard.astro';
           onKeyDown: (e: any) => { if (e.key === 'Enter') onSubmit(pwd); },
           style: { marginBottom: '16px', textAlign: 'center' }
         }),
-        error && createElement('p', { style: { fontSize: '12px', color: 'var(--color-error)', marginBottom: '12px' } }, error),
+        error && createElement('p', {
+          style: { fontSize: '12px', color: 'var(--color-semantic-error)', marginBottom: '12px', fontWeight: 500 }
+        }, error),
         createElement('button', {
           className: 'btn-primary',
           disabled: loading,
           onClick: () => onSubmit(pwd),
           style: { width: '100%', justifyContent: 'center', height: '40px' }
-        }, loading ? 'Decrypting…' : 'Unlock Board')
+        }, loading ? createElement(Atom, { size: 18, color: '#ffffff', duration: 1200 }) : 'Unlock Board')
       )
     );
   }
@@ -63,23 +70,45 @@ import Dashboard from '../../layouts/Dashboard.astro';
   function StatCard({ label, value, sub, color = 'var(--color-ink)', icon }) {
     return createElement('div', {
       style: {
-        background: 'var(--color-canvas)',
+        background: 'var(--color-surface-card)',
         border: '1px solid var(--color-hairline)',
-        borderRadius: 'var(--rounded-md)',
+        borderRadius: 'var(--rounded-lg)',
         padding: 'var(--space-lg)',
-        boxShadow: 'var(--shadow-l2)',
+        boxShadow: 'none',
         position: 'relative',
         overflow: 'hidden'
       }
     },
       createElement('div', { style: { fontSize: '20px', marginBottom: '8px' } }, icon),
-      createElement('div', { style: { fontSize: '32px', fontWeight: 600, color, fontFamily: 'var(--font-sans)', lineHeight: 1.1, letterSpacing: '-0.96px' } }, value),
-      createElement('div', { style: { fontSize: '13px', color: 'var(--color-ink)', fontWeight: 500, marginTop: '8px' } }, label),
-      sub && createElement('div', { style: { fontSize: '12px', color: 'var(--color-mute)', marginTop: '4px' } }, sub),
+      createElement('div', {
+        style: {
+          fontSize: '32px',
+          fontWeight: 400,
+          color,
+          fontFamily: 'var(--font-sans)',
+          lineHeight: 1.1,
+          letterSpacing: '-0.72px'
+        }
+      }, value),
+      createElement('div', {
+        style: {
+          fontSize: '14px',
+          color: 'var(--color-ink)',
+          fontWeight: 500,
+          marginTop: '8px'
+        }
+      }, label),
+      sub && createElement('div', {
+        style: {
+          fontSize: '12px',
+          color: 'var(--color-muted)',
+          marginTop: '4px'
+        }
+      }, sub),
     );
   }
 
-  function MiniBarChart({ data, valueKey, gradientStart, gradientEnd }) {
+  function MiniBarChart({ data, valueKey, barColor }) {
     const max = Math.max(...data.map(d => d[valueKey]), 1);
     return createElement('div', {
       style: { display: 'flex', alignItems: 'flex-end', gap: '4px', height: '100px', width: '100%' }
@@ -91,7 +120,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
           style: {
             flex: 1,
             height: `${Math.max(4, (d[valueKey] / max) * 100)}px`,
-            background: `linear-gradient(to top, ${gradientStart}, ${gradientEnd})`,
+            background: barColor,
             borderRadius: '2px 2px 0 0',
             transition: 'height 0.3s ease',
             cursor: 'default',
@@ -109,7 +138,6 @@ import Dashboard from '../../layouts/Dashboard.astro';
     const [passwordError, setPasswordError] = useState('');
     const [passwordLoading, setPasswordLoading] = useState(false);
 
-    // Check auth and session password on mount
     useEffect(() => {
       async function checkAuth() {
         const { data: { session } } = await supabase.auth.getSession();
@@ -171,8 +199,21 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
     if (loading) {
       return createElement('div', {
-        style: { display: 'flex', height: '200px', alignItems: 'center', justifyContent: 'center', color: 'var(--color-mute)' }
-      }, 'Calculating metrics…');
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          height: '240px',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '16px',
+        }
+      },
+        createElement(Atom, { size: 40, color: '#f54e00', duration: 1600 }),
+        createElement('span', {
+          className: 'body-sm',
+          style: { color: 'var(--color-muted)' }
+        }, 'Calculating metrics…')
+      );
     }
 
     if (needsPassword) {
@@ -188,11 +229,11 @@ import Dashboard from '../../layouts/Dashboard.astro';
     const completed = tasks.filter(t => t.status === 'completed').length;
     const pending = tasks.filter(t => t.status === 'pending').length;
     const inProgress = tasks.filter(t => t.status === 'in_progress').length;
-    
+
     const high = tasks.filter(t => t.priority === 'high').length;
     const medium = tasks.filter(t => t.priority === 'medium').length;
     const low = tasks.filter(t => t.priority === 'low').length;
-    
+
     const overdue = tasks.filter(t => t.due_date && t.status !== 'completed' && new Date(t.due_date) < new Date()).length;
     const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
     const avgPerDay = (completed / 30).toFixed(1);
@@ -222,12 +263,16 @@ import Dashboard from '../../layouts/Dashboard.astro';
     });
 
     return createElement('div', null,
-      // Header
+      // Header in weight 400 magazine voice
       createElement('div', { style: { marginBottom: 'var(--space-xl)' } },
         createElement('h1', {
-          style: { fontSize: '24px', fontWeight: 600, color: 'var(--color-ink)', letterSpacing: '-0.96px', marginBottom: '4px' }
+          className: 'display-md',
+          style: { color: 'var(--color-ink)', marginBottom: '4px' }
         }, 'Analytics'),
-        createElement('p', { style: { color: 'var(--color-mute)', fontSize: '13px' } }, 'Workspace metrics · Last 30 days')
+        createElement('p', {
+          className: 'body-sm',
+          style: { color: 'var(--color-muted)' }
+        }, 'Workspace metrics · Last 30 days')
       ),
 
       // Stat Cards Grid
@@ -235,11 +280,11 @@ import Dashboard from '../../layouts/Dashboard.astro';
         style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-md)', marginBottom: 'var(--space-xl)' }
       },
         createElement(StatCard, { label: 'Total Tasks', value: stats.total, icon: '📋', color: 'var(--color-ink)' }),
-        createElement(StatCard, { label: 'Completed', value: stats.completed, icon: '✓', color: 'var(--color-link)' }),
-        createElement(StatCard, { label: 'In Progress', value: stats.inProgress, icon: '⟳', color: 'var(--color-warning)' }),
-        createElement(StatCard, { label: 'Completion Rate', value: `${stats.completionRate}%`, icon: '🎯', color: 'var(--color-violet)' }),
-        createElement(StatCard, { label: 'Overdue', value: stats.overdue, sub: 'Requires action', icon: '⚠', color: 'var(--color-error)' }),
-        createElement(StatCard, { label: 'Avg / Day', value: stats.avgPerDay, sub: 'completions', icon: '⚡', color: 'var(--color-cyan)' }),
+        createElement(StatCard, { label: 'Completed', value: stats.completed, icon: '✓', color: 'var(--color-semantic-success)' }),
+        createElement(StatCard, { label: 'In Progress', value: stats.inProgress, icon: '⟳', color: 'var(--color-timeline-edit)' }),
+        createElement(StatCard, { label: 'Completion Rate', value: `${stats.completionRate}%`, icon: '🎯', color: 'var(--color-primary)' }),
+        createElement(StatCard, { label: 'Overdue', value: stats.overdue, sub: 'Requires action', icon: '⚠', color: 'var(--color-semantic-error)' }),
+        createElement(StatCard, { label: 'Avg / Day', value: stats.avgPerDay, sub: 'completions', icon: '⚡', color: 'var(--color-timeline-done)' }),
       ),
 
       // Charts Row
@@ -248,40 +293,44 @@ import Dashboard from '../../layouts/Dashboard.astro';
         // Completions Chart
         createElement('div', {
           style: {
-            background: 'var(--color-canvas)',
+            background: 'var(--color-surface-card)',
             border: '1px solid var(--color-hairline)',
-            borderRadius: 'var(--rounded-md)',
+            borderRadius: 'var(--rounded-lg)',
             padding: 'var(--space-lg)',
-            boxShadow: 'var(--shadow-l2)',
+            boxShadow: 'none',
           }
         },
-          createElement('div', { style: { fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--color-mute)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' } }, 'Performance'),
+          createElement('div', {
+            style: { fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }
+          }, 'Performance'),
           createElement('h3', { style: { color: 'var(--color-ink)', fontWeight: 600, fontSize: '16px', marginBottom: '4px' } }, 'Tasks Completed'),
-          createElement('p', { style: { color: 'var(--color-mute)', fontSize: '13px', marginBottom: '24px' } }, 'Daily completions'),
-          createElement(MiniBarChart, { data: DAILY_DATA, valueKey: 'completed', gradientStart: 'var(--gradient-develop-start)', gradientEnd: 'var(--gradient-develop-end)' }),
+          createElement('p', { style: { color: 'var(--color-muted)', fontSize: '13px', marginBottom: '24px' } }, 'Daily completions'),
+          createElement(MiniBarChart, { data: DAILY_DATA, valueKey: 'completed', barColor: 'var(--color-semantic-success)' }),
           createElement('div', { style: { display: 'flex', justifyContent: 'space-between', marginTop: '12px' } },
-            createElement('span', { style: { fontSize: '11px', color: 'var(--color-mute)', fontFamily: 'var(--font-mono)' } }, DAILY_DATA[0]?.date),
-            createElement('span', { style: { fontSize: '11px', color: 'var(--color-mute)', fontFamily: 'var(--font-mono)' } }, 'Today'),
+            createElement('span', { style: { fontSize: '11px', color: 'var(--color-muted)', fontFamily: 'var(--font-mono)' } }, DAILY_DATA[0]?.date),
+            createElement('span', { style: { fontSize: '11px', color: 'var(--color-muted)', fontFamily: 'var(--font-mono)' } }, 'Today'),
           )
         ),
 
         // Tasks Added Chart
         createElement('div', {
           style: {
-            background: 'var(--color-canvas)',
+            background: 'var(--color-surface-card)',
             border: '1px solid var(--color-hairline)',
-            borderRadius: 'var(--rounded-md)',
+            borderRadius: 'var(--rounded-lg)',
             padding: 'var(--space-lg)',
-            boxShadow: 'var(--shadow-l2)',
+            boxShadow: 'none',
           }
         },
-          createElement('div', { style: { fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--color-mute)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' } }, 'Activity'),
+          createElement('div', {
+            style: { fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }
+          }, 'Activity'),
           createElement('h3', { style: { color: 'var(--color-ink)', fontWeight: 600, fontSize: '16px', marginBottom: '4px' } }, 'Tasks Created'),
-          createElement('p', { style: { color: 'var(--color-mute)', fontSize: '13px', marginBottom: '24px' } }, 'Daily additions'),
-          createElement(MiniBarChart, { data: DAILY_DATA, valueKey: 'added', gradientStart: 'var(--gradient-preview-start)', gradientEnd: 'var(--gradient-preview-end)' }),
+          createElement('p', { style: { color: 'var(--color-muted)', fontSize: '13px', marginBottom: '24px' } }, 'Daily additions'),
+          createElement(MiniBarChart, { data: DAILY_DATA, valueKey: 'added', barColor: 'var(--color-primary)' }),
           createElement('div', { style: { display: 'flex', justifyContent: 'space-between', marginTop: '12px' } },
-            createElement('span', { style: { fontSize: '11px', color: 'var(--color-mute)', fontFamily: 'var(--font-mono)' } }, DAILY_DATA[0]?.date),
-            createElement('span', { style: { fontSize: '11px', color: 'var(--color-mute)', fontFamily: 'var(--font-mono)' } }, 'Today'),
+            createElement('span', { style: { fontSize: '11px', color: 'var(--color-muted)', fontFamily: 'var(--font-mono)' } }, DAILY_DATA[0]?.date),
+            createElement('span', { style: { fontSize: '11px', color: 'var(--color-muted)', fontFamily: 'var(--font-mono)' } }, 'Today'),
           )
         ),
       ),
@@ -289,24 +338,26 @@ import Dashboard from '../../layouts/Dashboard.astro';
       // Priority Distribution
       createElement('div', {
         style: {
-          background: 'var(--color-canvas)',
+          background: 'var(--color-surface-card)',
           border: '1px solid var(--color-hairline)',
-          borderRadius: 'var(--rounded-md)',
+          borderRadius: 'var(--rounded-lg)',
           padding: 'var(--space-lg)',
-          boxShadow: 'var(--shadow-l2)',
+          boxShadow: 'none',
         }
       },
-        createElement('div', { style: { fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--color-mute)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' } }, 'Priority Breakdown'),
+        createElement('div', {
+          style: { fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }
+        }, 'Priority Breakdown'),
         createElement('h3', { style: { color: 'var(--color-ink)', fontWeight: 600, fontSize: '16px', marginBottom: '20px' } }, 'Task Distribution by Priority'),
         [
-          { label: 'High Priority', value: stats.high, total: stats.total, color: 'var(--color-error)' },
-          { label: 'Medium Priority', value: stats.medium, total: stats.total, color: 'var(--color-warning)' },
-          { label: 'Low Priority', value: stats.low, total: stats.total, color: 'var(--color-link)' },
+          { label: 'High Priority', value: stats.high, total: stats.total, color: 'var(--color-timeline-thinking)' },
+          { label: 'Medium Priority', value: stats.medium, total: stats.total, color: 'var(--color-timeline-edit)' },
+          { label: 'Low Priority', value: stats.low, total: stats.total, color: 'var(--color-timeline-read)' },
         ].map(({ label, value, total, color }) => {
           const pct = total > 0 ? Math.round((value / total) * 100) : 0;
           return createElement('div', { key: label, style: { marginBottom: '16px' } },
             createElement('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '6px' } },
-              createElement('span', { style: { fontSize: '13px', color: 'var(--color-ink)' } }, label),
+              createElement('span', { style: { fontSize: '13px', color: 'var(--color-ink)', fontWeight: 500 } }, label),
               createElement('span', { style: { fontSize: '13px', color: 'var(--color-ink)', fontWeight: 600 } }, `${value} (${pct}%)`),
             ),
             createElement('div', {

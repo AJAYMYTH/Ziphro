@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import React from 'react';
+import { render } from 'ink';
 import { program } from 'commander';
 import { registerConfig } from './commands/config.js';
 import { registerLogin } from './commands/login.js';
@@ -13,6 +15,8 @@ import { registerStats } from './commands/stats.js';
 import { registerSync } from './commands/sync.js';
 import { registerExport } from './commands/export.js';
 import { registerUpgrade } from './commands/upgrade.js';
+import { registerDashboard } from './commands/dashboard.js';
+import { InteractiveDashboard } from './components/InteractiveDashboard.js';
 import { CLI_VERSION } from './lib/version.js';
 
 // ─── Program Setup ────────────────────────────────────────────────────────────
@@ -26,6 +30,9 @@ program
   .helpOption('-h, --help', 'Display help information');
 
 // ─── Register All Commands ────────────────────────────────────────────────────
+
+// Interactive TUI
+registerDashboard(program);
 
 // Auth & setup
 registerConfig(program);
@@ -46,7 +53,7 @@ registerStats(program);
 registerSync(program);
 registerExport(program);
 
-// ─── Default: show ASCII banner + help ───────────────────────────────────────
+// ─── Banner for Help Text ─────────────────────────────────────────────────────
 
 program.addHelpText(
   'beforeAll',
@@ -62,7 +69,7 @@ program.addHelpText(
 `,
 );
 
-// ─── Parse ────────────────────────────────────────────────────────────────────
+// ─── Parse / Default Interactive Action ───────────────────────────────────────
 
 const args = [...process.argv];
 const aliasMap: Record<string, string> = {
@@ -77,7 +84,12 @@ if (args[2] && aliasMap[args[2]]) {
   args[2] = aliasMap[args[2]];
 }
 
-program.parseAsync(args).catch((err) => {
-  console.error(`\n✗ ${err.message}`);
-  process.exit(1);
-});
+// If invoked without arguments in an interactive terminal, launch the Interactive Dashboard!
+if (args.length <= 2 && process.stdout.isTTY) {
+  render(React.createElement(InteractiveDashboard));
+} else {
+  program.parseAsync(args).catch((err) => {
+    console.error(`\n✗ ${err.message}`);
+    process.exit(1);
+  });
+}

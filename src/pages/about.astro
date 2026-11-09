@@ -3,35 +3,36 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="About" description="TaskAir — privacy-first task management for developers, built with E2E encryption and AI-native workflows.">
-  <div style="max-width: 720px; margin: 0 auto; padding: var(--space-5xl) var(--space-lg);">
+  <div style="max-width: 760px; margin: 0 auto; padding: var(--space-5xl) var(--space-lg);">
 
     <!-- Back link -->
-    <a href="/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-mute); text-decoration: none; margin-bottom: var(--space-xl);">
+    <a href="/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-mute); text-decoration: none; margin-bottom: var(--space-xl); transition: color 0.15s ease;"
+       onmouseover="this.style.color='var(--color-ink)'" onmouseout="this.style.color='var(--color-mute)'">
       <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><path d="M8 2L4 6l4 4"/></svg>
       Back to home
     </a>
 
     <!-- Hero -->
     <div style="margin-bottom: var(--space-4xl);">
-      <div class="badge badge-blue" style="margin-bottom: var(--space-md);">
-        <span style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">About</span>
+      <div class="badge badge-accent" style="margin-bottom: var(--space-md);">
+        <span class="caption-mono">About</span>
       </div>
       <h1 class="display-lg" style="margin-bottom: var(--space-md); color: var(--color-ink);">
         Built for developers<br/>who take privacy seriously.
       </h1>
       <p class="body-lg" style="color: var(--color-body); line-height: 1.7;">
-        TaskAir is an open-source, end-to-end encrypted task management platform. It combines a terminal CLI, a beautiful web dashboard, and an AI-native MCP server — all built with a zero-knowledge encryption model.
+        TaskAir is an open-source, end-to-end encrypted task management ecosystem. It combines an interactive terminal CLI (TUI), an editorial web dashboard, and an AI-native MCP server — all built around a zero-knowledge cryptographic model.
       </p>
     </div>
 
-    <!-- Mission -->
-    <div style="background: var(--color-primary); border-radius: var(--rounded-lg); padding: var(--space-xl); margin-bottom: var(--space-4xl); color: white;">
-      <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 4px 12px; margin-bottom: 16px;">
-        <span style="font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.06em;">Mission</span>
+    <!-- Mission (Deep Ink Card) -->
+    <div style="background: #181816; border: 1px solid #2e2c26; border-radius: var(--rounded-lg); padding: var(--space-xl); margin-bottom: var(--space-4xl); color: #f7f7f4;">
+      <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--rounded-full); padding: 4px 12px; margin-bottom: 16px;">
+        <span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Our Mission</span>
       </div>
-      <h2 style="font-size: 22px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 12px;">Your data belongs to you. Full stop.</h2>
-      <p style="font-size: 15px; color: rgba(255,255,255,0.75); line-height: 1.7;">
-        Every task you create is encrypted with AES-256-GCM before it ever touches our servers. We derive your encryption key using PBKDF2 with 100,000 iterations — and we never see it, never store it. Mathematically, your data is private by default.
+      <h2 style="font-size: 22px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 12px; color: #ffffff;">Your data belongs to you. Full stop.</h2>
+      <p style="font-size: 15px; color: rgba(255,255,255,0.8); line-height: 1.7;">
+        Every task you create is encrypted with AES-256-GCM and bound with tamper-proof AAD before transmission. Keys are derived locally on your device via PBKDF2 (600,000 iterations) and HKDF-SHA256 — we never see your master password, never store plaintext, and have zero ability to decrypt your tasks.
       </p>
     </div>
 
@@ -40,13 +41,13 @@ import Base from '../layouts/Base.astro';
       <h2 class="display-sm" style="margin-bottom: var(--space-xl); color: var(--color-ink);">What we believe</h2>
       <div style="display: flex; flex-direction: column; gap: 16px;">
         {[
-          { icon: '🔐', title: 'Privacy is a feature, not an afterthought', body: 'Encryption is baked into the architecture from day one. There is no "basic" tier with weak security.' },
-          { icon: '⚡', title: 'Developer tools should feel great', body: 'Terminal-first workflows, keyboard shortcuts, CLI piping, JSON output — designed for how developers actually work.' },
-          { icon: '🤖', title: 'AI should augment, not replace', body: 'The MCP server lets AI agents manage your tasks. You stay in control — agents do the grunt work.' },
-          { icon: '🌍', title: 'Open source is better', body: 'All code is public on GitHub. Audit the encryption, fork it, self-host it. No black boxes.' },
+          { icon: '🔐', title: 'Privacy is a foundation, not a tier', body: 'Zero-knowledge encryption is baked into the architecture from day one. There is no unencrypted default or paid-only security.' },
+          { icon: '⚡', title: 'Developer tools should feel instant', body: 'Interactive terminal TUI, keyboard shortcuts, CRDT non-destructive syncing, and zero UI thread blocking.' },
+          { icon: '🤖', title: 'AI should augment with security', body: 'The MCP server enables Claude, Cursor, and agentic workflows to organize tasks over stdio without exposing plaintext to third-party clouds.' },
+          { icon: '🌍', title: 'Open source for auditability', body: 'All client and server code is public on GitHub. Audit the cryptographic boundary, fork it, or self-host it.' },
         ].map(v => (
-          <div style="display: flex; gap: 16px; padding: var(--space-lg); background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); box-shadow: var(--shadow-l2);">
-            <span style="font-size: 24px; flex-shrink: 0;">{v.icon}</span>
+          <div style="display: flex; gap: 16px; padding: var(--space-lg); background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); transition: border-color 0.15s ease;">
+            <span style="font-size: 24px; flex-shrink: 0; line-height: 1;">{v.icon}</span>
             <div>
               <h3 style="font-size: 15px; font-weight: 600; color: var(--color-ink); margin-bottom: 6px;">{v.title}</h3>
               <p style="font-size: 14px; color: var(--color-body); line-height: 1.6;">{v.body}</p>
@@ -58,20 +59,21 @@ import Base from '../layouts/Base.astro';
 
     <!-- Tech stack -->
     <div style="margin-bottom: var(--space-4xl);">
-      <h2 class="display-sm" style="margin-bottom: var(--space-md); color: var(--color-ink);">Tech stack</h2>
-      <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-lg);">Built with modern, battle-tested tools. Nothing exotic.</p>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+      <h2 class="display-sm" style="margin-bottom: var(--space-md); color: var(--color-ink);">Architecture & Stack</h2>
+      <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-lg);">Engineered with battle-tested standards and minimal runtime dependencies.</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
         {[
-          { layer: 'Frontend', tech: 'Astro.js + React (TSX)' },
-          { layer: 'Styling', tech: 'Vanilla CSS + Design tokens' },
-          { layer: 'Backend', tech: 'Supabase (Auth + PostgreSQL)' },
-          { layer: 'Encryption', tech: 'AES-256-GCM + PBKDF2' },
-          { layer: 'CLI', tech: 'Commander.js + Ink.js' },
-          { layer: 'MCP Server', tech: 'Node.js SSE + stdio' },
-          { layer: 'Deployment', tech: 'Vercel (edge)' },
+          { layer: 'Frontend Dashboard', tech: 'Astro 6.4 + React 19' },
+          { layer: 'Design Tokens', tech: 'Cursor Warm Cream & Hairlines' },
+          { layer: 'Cloud Backend', tech: 'Supabase PostgreSQL + RLS' },
+          { layer: 'Zero-Knowledge Crypto', tech: 'AES-256-GCM + 600k PBKDF2' },
+          { layer: 'Sync Engine', tech: 'Deterministic LWW CRDT' },
+          { layer: 'Terminal Client', tech: 'Commander.js + Ink.js TUI' },
+          { layer: 'Agent Protocol', tech: 'Model Context Protocol (stdio/SSE)' },
+          { layer: 'Edge Infrastructure', tech: 'Vercel Serverless' },
         ].map(s => (
-          <div style="background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: 12px 16px;">
-            <p style="font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 4px;">{s.layer}</p>
+          <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: 14px 16px;">
+            <p class="caption-mono" style="color: var(--color-mute); margin-bottom: 4px; font-size: 10px;">{s.layer}</p>
             <p style="font-size: 13px; font-weight: 500; color: var(--color-ink);">{s.tech}</p>
           </div>
         ))}
@@ -79,8 +81,8 @@ import Base from '../layouts/Base.astro';
     </div>
 
     <!-- CTA -->
-    <div style="text-align: center; padding: var(--space-xl); background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg);">
-      <div style="font-size: 24px; margin-bottom: 12px;">✦</div>
+    <div style="text-align: center; padding: var(--space-xl); background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg);">
+      <div style="font-size: 24px; margin-bottom: 12px; color: var(--color-primary);">✦</div>
       <h3 style="font-size: 20px; font-weight: 600; color: var(--color-ink); margin-bottom: 8px; letter-spacing: -0.4px;">Start building with TaskAir</h3>
       <p style="font-size: 14px; color: var(--color-body); margin-bottom: 20px;">Free forever. Open source. Your keys, your data.</p>
       <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">

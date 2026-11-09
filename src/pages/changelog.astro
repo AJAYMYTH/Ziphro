@@ -3,16 +3,28 @@ import Base from '../layouts/Base.astro';
 
 const releases = [
   {
+    version: 'v2.0.0',
+    date: 'November 2026',
+    tag: 'Latest',
+    changes: [
+      { type: '🔒', label: 'Security', text: 'Audited zero-knowledge boundary with 600k PBKDF2 iterations and HKDF dual subkeys' },
+      { type: '🛡️', label: 'Security', text: 'AES-256-GCM authenticated encryption with tamper-proof AAD envelope binding' },
+      { type: '⚡', label: 'Sync', text: 'Deterministic Element-Wise LWW CRDT merge engine across Web, CLI, and MCP' },
+      { type: '🖥️', label: 'CLI', text: 'New interactive terminal TUI dashboard built with Ink and Commander' },
+      { type: '🎨', label: 'Design', text: 'Complete Cursor Design System overhaul with warm cream floor and hairlines' },
+    ]
+  },
+  {
     version: 'v1.2.0',
     date: 'June 2026',
-    tag: 'Latest',
+    tag: '',
     changes: [
       { type: '✨', label: 'New', text: 'Live demo dashboard at /demo — no login required' },
       { type: '✨', label: 'New', text: 'Skeleton loading UI replacing "Initializing..." spinner' },
       { type: '✨', label: 'New', text: 'Pricing section on landing page' },
       { type: '✨', label: 'New', text: 'Honest social proof replacing fake "Trusted by" logos' },
-      { type: '✨', label: 'New', text: 'Real MCP activity data from Supabase (replaces hardcoded mock)' },
-      { type: '✨', label: 'New', text: 'About, Changelog, Privacy, Terms pages (fixes dead footer links)' },
+      { type: '✨', label: 'New', text: 'Real MCP activity data from Supabase' },
+      { type: '✨', label: 'New', text: 'About, Changelog, Privacy, Terms documentation pages' },
       { type: '🐛', label: 'Fix', text: 'Footer links no longer point to #' },
       { type: '🐛', label: 'Fix', text: 'MCP server status badge shows real tool count' },
     ]
@@ -49,19 +61,20 @@ const releases = [
 ---
 
 <Base title="Changelog" description="TaskAir release history — see what's new in each version.">
-  <div style="max-width: 720px; margin: 0 auto; padding: var(--space-5xl) var(--space-lg);">
+  <div style="max-width: 760px; margin: 0 auto; padding: var(--space-5xl) var(--space-lg);">
 
-    <a href="/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-mute); text-decoration: none; margin-bottom: var(--space-xl);">
+    <a href="/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-mute); text-decoration: none; margin-bottom: var(--space-xl); transition: color 0.15s ease;"
+       onmouseover="this.style.color='var(--color-ink)'" onmouseout="this.style.color='var(--color-mute)'">
       <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><path d="M8 2L4 6l4 4"/></svg>
       Back to home
     </a>
 
     <div style="margin-bottom: var(--space-4xl);">
-      <div class="badge badge-blue" style="margin-bottom: var(--space-md);">
-        <span style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">Changelog</span>
+      <div class="badge badge-accent" style="margin-bottom: var(--space-md);">
+        <span class="caption-mono">Changelog</span>
       </div>
       <h1 class="display-lg" style="margin-bottom: var(--space-sm); color: var(--color-ink);">What's new in TaskAir</h1>
-      <p class="body-lg" style="color: var(--color-body);">Release notes, fixes, and improvements. Latest first.</p>
+      <p class="body-lg" style="color: var(--color-body);">Release notes, security improvements, and feature updates. Latest first.</p>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 0; position: relative;">
@@ -71,17 +84,17 @@ const releases = [
       {releases.map((release, idx) => (
         <div style="padding-left: 28px; margin-bottom: var(--space-4xl); position: relative;">
           <!-- Timeline dot -->
-          <div style={`position: absolute; left: -5px; top: 7px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid ${idx === 0 ? 'var(--color-link)' : 'var(--color-hairline-strong)'}; background: ${idx === 0 ? 'var(--color-link)' : 'var(--color-canvas)'};`}></div>
+          <div style={`position: absolute; left: -5px; top: 7px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid ${idx === 0 ? 'var(--color-primary)' : 'var(--color-hairline-strong)'}; background: ${idx === 0 ? 'var(--color-primary)' : 'var(--color-canvas)'};`}></div>
 
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
-            <h2 style="font-size: 20px; font-weight: 700; color: var(--color-ink); font-family: var(--font-mono); letter-spacing: -0.5px;">{release.version}</h2>
+            <h2 style="font-size: 20px; font-weight: 600; color: var(--color-ink); font-family: var(--font-mono); letter-spacing: -0.5px;">{release.version}</h2>
             {release.tag && (
-              <span style="font-size: 11px; font-weight: 600; background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; border-radius: 999px; padding: 2px 10px; text-transform: uppercase; letter-spacing: 0.04em;">{release.tag}</span>
+              <span class="badge badge-accent" style="font-size: 11px;">{release.tag}</span>
             )}
             <span style="font-size: 13px; color: var(--color-mute); font-family: var(--font-mono);">{release.date}</span>
           </div>
 
-          <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2);">
+          <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden;">
             {release.changes.map((change, i) => (
               <div style={`display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; ${i > 0 ? 'border-top: 1px solid var(--color-hairline);' : ''}`}>
                 <span style="font-size: 14px; flex-shrink: 0; margin-top: 1px;">{change.type}</span>
@@ -96,10 +109,10 @@ const releases = [
       ))}
     </div>
 
-    <div style="text-align: center; padding: var(--space-xl); background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg);">
-      <p style="font-size: 14px; color: var(--color-body); margin-bottom: 12px;">All releases are tagged on GitHub. Star the repo to stay updated.</p>
-      <a href="https://github.com/AJAYMYTH/TaskAir/releases" class="btn-secondary" style="height: 36px; padding: 0 16px; font-size: 14px;" target="_blank" rel="noopener">
-        View on GitHub →
+    <div style="text-align: center; padding: var(--space-xl); background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg);">
+      <p style="font-size: 14px; color: var(--color-body); margin-bottom: 12px;">All releases are tagged on GitHub. Star the repository to track updates.</p>
+      <a href="https://github.com/AJAYMYTH/TaskAir/releases" class="btn-secondary" style="height: 38px; padding: 0 18px; font-size: 14px;" target="_blank" rel="noopener">
+        View GitHub Releases →
       </a>
     </div>
   </div>

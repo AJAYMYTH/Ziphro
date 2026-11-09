@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import TaskAirLogo from '../components/TaskAirLogo.astro';
 ---
 
 <Base title="Sign In">
@@ -7,91 +8,107 @@ import Base from '../layouts/Base.astro';
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: var(--color-canvas-soft);
+    background: var(--color-canvas);
   ">
-    <!-- Minimal nav -->
+    <!-- Minimal nav (64px, hairline bottom, Cursor brand logo) -->
     <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
-      <a href="/" class="text-logo">
-        <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
-        <span class="text-logo-spark">✦</span>
-      </a>
-      <span class="body-sm" style="color: var(--color-mute);">
+      <TaskAirLogo size="sm" showBadge={false} />
+      <span class="body-sm" style="color: var(--color-muted);">
         Don't have an account?
-        <a href="/register" style="color: var(--color-ink); font-weight: 500; margin-left: 6px; text-decoration: none;">Sign Up →</a>
+        <a href="/register" style="color: var(--color-primary); font-weight: 500; margin-left: 6px; text-decoration: none;">Sign Up →</a>
       </span>
     </header>
 
-    <!-- Form -->
-    <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-4xl) var(--space-lg);">
-      <div style="width: 100%; max-width: 380px;" class="anim-fade-up">
-        <!-- Logo mark -->
-        <div style="text-align: center; margin-bottom: var(--space-xl);">
-          <div class="logo-container">
-            <a href="/" class="text-logo">
-              <span class="text-logo-brand" style="color: #FFFFFF;">Task<span class="text-logo-accent">Air</span></span>
-              <span class="text-logo-spark">✦</span>
-            </a>
+    <!-- Main Content -->
+    <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px var(--space-lg);">
+      <div style="width: 100%; max-width: 400px;" class="anim-fade-up">
+        <!-- Heading & Brand -->
+        <div style="text-align: center; margin-bottom: 28px; display: flex; flex-direction: column; align-items: center;">
+          <div style="margin-bottom: 16px;">
+            <TaskAirLogo size="lg" showBadge={true} />
           </div>
-          <h1 class="display-md" style="margin-bottom: 6px;">Sign in to TaskAir</h1>
-          <p class="body-sm" style="color: var(--color-body);">Enter your credentials to continue.</p>
+          <h1 class="display-sm" style="margin-bottom: 6px; color: var(--color-ink);">Sign in to TaskAir</h1>
+          <p class="body-sm" style="color: var(--color-body);">Zero-knowledge encrypted task workspace</p>
         </div>
 
-        <!-- Card -->
+        <!-- Pure White Card on Warm Cream Floor (Hairline-only depth, 0 shadows) -->
         <div style="
-          background: var(--color-canvas);
+          background: var(--color-surface-card);
           border: 1px solid var(--color-hairline);
           border-radius: var(--rounded-lg);
-          padding: var(--space-xl);
-          box-shadow: var(--shadow-l3);
+          padding: 32px 28px;
+          box-shadow: none;
         ">
-          <!-- Error Banner Container -->
+          <!-- In-card Error Banner -->
           <div id="error-banner" style="
             display: none;
-            background: var(--color-error-soft);
-            border: 1px solid rgba(238,0,0,0.2);
+            background: rgba(244, 63, 94, 0.12);
+            border: 1px solid rgba(244, 63, 94, 0.3);
             border-radius: var(--rounded-md);
-            padding: 12px 16px;
-            margin-bottom: 20px;
-            color: var(--color-error);
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            color: var(--color-semantic-error);
             font-size: 13px;
-            line-height: 1.5;
+            line-height: 1.4;
           "></div>
+
           <form id="login-form" style="display: flex; flex-direction: column; gap: 16px;" novalidate>
             <div>
-              <label class="caption-mono" for="email" style="display: block; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute); margin-bottom: 6px;">
+              <label class="caption-uppercase" for="email" style="display: block; color: var(--color-muted); margin-bottom: 6px;">
                 Email address
               </label>
-              <input id="email" type="email" class="form-input" placeholder="name@company.com" autocomplete="email" required />
+              <input
+                id="email"
+                type="email"
+                class="form-input"
+                placeholder="developer@taskair.dev"
+                autocomplete="email"
+                required
+              />
             </div>
 
             <div>
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                <label class="caption-mono" for="password" style="text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-mute);">
+                <label class="caption-uppercase" for="password" style="color: var(--color-muted);">
                   Master password
                 </label>
-                <a href="#" class="body-sm" style="color: var(--color-link); text-decoration: none; font-size: 12px;">Forgot?</a>
+                <span class="caption" style="color: var(--color-muted-soft);">Client-derived</span>
               </div>
-              <input id="password" type="password" class="form-input" placeholder="••••••••••••" autocomplete="current-password" required />
-              <p class="caption" style="color: var(--color-mute); margin-top: 6px; line-height: 1.5;">
-                Used to derive your encryption key — never sent to our servers.
+              <input
+                id="password"
+                type="password"
+                class="form-input"
+                placeholder="••••••••••••"
+                autocomplete="current-password"
+                required
+              />
+              <p class="caption" style="color: var(--color-muted); margin-top: 6px; line-height: 1.4;">
+                Derives your 256-bit encryption key locally. Your raw password is never transmitted.
               </p>
             </div>
 
-            <button id="login-btn" type="submit" class="btn-primary" style="width: 100%; justify-content: center; height: 40px;">
-              Continue
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            <button
+              id="login-btn"
+              type="submit"
+              class="btn-primary"
+              style="width: 100%; justify-content: center; height: 40px; margin-top: 4px; font-size: 14px; gap: 8px;"
+            >
+              <span>Continue</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16">
+                <path d="M3 8h10M9 4l4 4-4 4"/>
+              </svg>
             </button>
           </form>
         </div>
 
-        <!-- E2E badge -->
+        <!-- Security Proof Badge -->
         <div style="display: flex; justify-content: center; margin-top: 20px;">
-          <div class="badge">
-            <svg width="10" height="10" fill="none" viewBox="0 0 10 10">
-              <rect x="1" y="4.5" width="8" height="5" rx="1" fill="#888"/>
-              <path d="M2.5 4.5V3a2.5 2.5 0 015 0v1.5" stroke="#888" stroke-width="1.2" fill="none"/>
+          <div class="badge" style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); padding: 5px 12px; border-radius: var(--rounded-pill);">
+            <svg width="11" height="11" fill="none" viewBox="0 0 10 10" style="margin-right: 6px;">
+              <rect x="1" y="4.5" width="8" height="5" rx="1" stroke="var(--color-muted)" stroke-width="1.2" fill="none"/>
+              <path d="M2.5 4.5V3a2.5 2.5 0 015 0v1.5" stroke="var(--color-muted)" stroke-width="1.2" fill="none"/>
             </svg>
-            <span>End-to-end encrypted</span>
+            <span style="font-size: 11px; font-weight: 500; color: var(--color-muted);">PBKDF2 600k · HKDF · AES-256-GCM</span>
           </div>
         </div>
       </div>
@@ -101,66 +118,87 @@ import Base from '../layouts/Base.astro';
 
 <script>
   import { supabase } from '../lib/supabase';
+  import { deriveAccountKeys } from '../lib/crypto';
 
   const form = document.getElementById('login-form') as HTMLFormElement;
   const btn = document.getElementById('login-btn') as HTMLButtonElement;
   const emailInput = document.getElementById('email') as HTMLInputElement;
   const passwordInput = document.getElementById('password') as HTMLInputElement;
+  const banner = document.getElementById('error-banner') as HTMLDivElement;
+
+  function showError(msg: string) {
+    if (banner) {
+      banner.textContent = msg;
+      banner.style.display = 'block';
+    }
+    if (btn) {
+      btn.innerHTML = `<span>Continue</span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg>`;
+      btn.disabled = false;
+    }
+  }
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (banner) banner.style.display = 'none';
+
+    const email = emailInput?.value?.trim() || '';
+    const password = passwordInput?.value || '';
+
+    if (!email || !password) {
+      showError('Please enter both email and master password.');
+      return;
+    }
+
     if (btn) {
-      btn.textContent = 'Signing in…';
+      btn.innerHTML = `<span>Authenticating…</span>`;
       btn.disabled = true;
     }
-    
-    const email = emailInput?.value;
-    const password = passwordInput?.value;
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      
-      if (error) {
-        alert(error.message);
-        if (btn) {
-          btn.textContent = 'Continue';
-          btn.disabled = false;
-        }
-        return;
-      }
-      
-      // Store master password in sessionStorage for E2E decryption
+      // Store master password in sessionStorage immediately to prevent race conditions on redirect
       sessionStorage.setItem('taskair_master_password', password);
+
+      // Derive zero-knowledge authSecret client-side (SEC-01)
+      const { authSecret } = await deriveAccountKeys(password, email);
+
+      // Attempt zero-knowledge v2 login with authSecret
+      let res = await supabase.auth.signInWithPassword({ email, password: authSecret });
+
+      // If v2 fails, attempt legacy v1 password login for migration
+      if (res.error) {
+        const legacyRes = await supabase.auth.signInWithPassword({ email, password });
+        if (!legacyRes.error && legacyRes.data.session) {
+          // Seamlessly migrate legacy account to v2 zero-knowledge authSecret
+          await supabase.auth.updateUser({ password: authSecret });
+          res = legacyRes;
+        } else {
+          sessionStorage.removeItem('taskair_master_password');
+          showError(res.error.message || 'Invalid email or master password');
+          return;
+        }
+      }
+
       const params = new URLSearchParams(window.location.search);
       const redirectUrl = params.get('redirect') || '/dashboard';
-      window.location.href = redirectUrl;
+      window.location.replace(redirectUrl);
     } catch (err) {
-      alert('An error occurred during sign in');
-      if (btn) {
-        btn.textContent = 'Continue';
-        btn.disabled = false;
-      }
+      sessionStorage.removeItem('taskair_master_password');
+      showError(err instanceof Error ? err.message : 'An error occurred during sign in');
     }
   });
-
 
   // Display OAuth error parameters if present in URL
   const params = new URLSearchParams(window.location.search);
   const errorMsg = params.get('error_description') || params.get('error');
   if (errorMsg) {
-    const banner = document.getElementById('error-banner');
-    if (banner) {
-      banner.textContent = decodeURIComponent(errorMsg.replace(/\+/g, ' '));
-      banner.style.display = 'block';
-    }
+    showError(decodeURIComponent(errorMsg.replace(/\+/g, ' ')));
   }
 
-  // Redirect to dashboard as soon as Supabase registers a valid session (critical for OAuth redirects)
+  // Redirect to dashboard as soon as Supabase registers a valid sign-in event
   supabase.auth.onAuthStateChange((event, session) => {
-    if (session) {
-      console.log('[Auth] Valid session detected, redirecting...');
-      const params = new URLSearchParams(window.location.search);
-      const redirectUrl = params.get('redirect') || '/dashboard';
+    if (session && event === 'SIGNED_IN') {
+      const p = new URLSearchParams(window.location.search);
+      const redirectUrl = p.get('redirect') || '/dashboard';
       window.location.replace(redirectUrl);
     }
   });

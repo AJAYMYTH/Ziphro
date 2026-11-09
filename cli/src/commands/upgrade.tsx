@@ -6,6 +6,7 @@ import { Spinner } from '../components/Spinner.js';
 import { StatusBadge } from '../components/StarBurst.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
 import { CLI_VERSION } from '../lib/version.js';
+import { BRAND } from '../lib/theme.js';
 
 interface UpgradeUIProps {
   target?: string;
@@ -208,12 +209,12 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
   }, []);
 
   return (
-    <Box flexDirection="column" padding={1}>
+    <Box flexDirection="column" paddingX={1} paddingY={0}>
       <MiniHeader />
 
-      <Box flexDirection="column" borderStyle="round" borderColor="#7B61FF" paddingX={2} paddingY={1} marginTop={1}>
+      <Box flexDirection="column" borderStyle="round" borderColor={BRAND.border} paddingX={2} paddingY={1} marginTop={1}>
         <Box marginBottom={1}>
-          <Text color="cyan" bold>✦ TaskAir Upgrade</Text>
+          <Text color={BRAND.orange} bold>✦ TaskAir Upgrade</Text>
         </Box>
 
         {/* CLI status */}

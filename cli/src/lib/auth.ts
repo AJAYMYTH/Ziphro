@@ -211,6 +211,14 @@ export function requireAuth(): AuthInfo {
 /**
  * Check if user is currently logged in.
  */
+export function readAuth(): AuthInfo | null {
+  try {
+    return requireAuth();
+  } catch {
+    return null;
+  }
+}
+
 export function isLoggedIn(): boolean {
   try {
     requireAuth();

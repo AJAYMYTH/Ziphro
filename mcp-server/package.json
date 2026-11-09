@@ -19,7 +19,10 @@
     "postinstall": "node scripts/postinstall.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.1"
+    "@modelcontextprotocol/sdk": "^1.0.1",
+    "@taskair/crdt": "*",
+    "@taskair/crypto": "*",
+    "@taskair/types": "*"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

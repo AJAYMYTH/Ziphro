@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Text, useApp } from 'ink';
+import { Box, Text, useApp, render } from 'ink';
 import type { Command } from 'commander';
 import { filterTasks, type TaskFilter } from '../lib/storage.js';
 import type { Task } from '../lib/types.js';
-import { TaskTable } from '../components/TaskTable.js';
-import { TaskCompact } from '../components/TaskTable.js';
+import { TaskTable, TaskCompact } from '../components/TaskTable.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
+import { InteractiveDashboard } from '../components/InteractiveDashboard.js';
+import { BRAND } from '../lib/theme.js';
 
 interface ListUIProps {
   filter: TaskFilter;
@@ -14,9 +15,7 @@ interface ListUIProps {
 
 function ListUI({ filter, format }: ListUIProps): React.ReactElement {
   const { exit } = useApp();
-  const [tasks, setTasks] = useState<Task[]>([]);
-
-  useEffect(() => {
+  const [tasks] = useState<Task[]>(() => {
     const results = filterTasks(filter);
     // Sort: high priority first, then by updated_at
     results.sort((a, b) => {
@@ -25,48 +24,61 @@ function ListUI({ filter, format }: ListUIProps): React.ReactElement {
       if (pDiff !== 0) return pDiff;
       return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
     });
-    setTasks(results);
+    return results;
+  });
 
+  useEffect(() => {
     if (format === 'json') {
-      console.log(JSON.stringify(results, null, 2));
+      console.log(JSON.stringify(tasks, null, 2));
       exit();
+    } else {
+      const t = setTimeout(() => exit(), 50);
+      return () => clearTimeout(t);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [exit, format, tasks]);
 
   if (format === 'json') {
     return <Box />;
   }
 
   return (
-    <Box flexDirection="column" padding={1}>
+    <Box flexDirection="column" paddingX={1} paddingY={0}>
       <MiniHeader />
 
       {/* Active filters */}
       {(filter.status || filter.priority || filter.tags?.length) && (
-        <Box marginBottom={1}>
-          <Text color="gray" dimColor>
-            Filters:{' '}
+        <Box marginBottom={1} gap={1}>
+          <Text color={BRAND.muted}>
+            Active Filters:
           </Text>
           {filter.status && (
-            <Text color="cyan" dimColor>
-              status={filter.status}{' '}
+            <Text color={BRAND.orange} bold>
+              status={filter.status}
             </Text>
           )}
           {filter.priority && (
-            <Text color="yellow" dimColor>
-              priority={filter.priority}{' '}
+            <Text
+              color={
+                filter.priority === 'high'
+                  ? BRAND.error
+                  : filter.priority === 'medium'
+                  ? BRAND.warning
+                  : BRAND.success
+              }
+              bold
+            >
+              priority={filter.priority}
             </Text>
           )}
           {filter.tags?.map((t) => (
-            <Text key={t} color="#7B61FF" dimColor>
-              #{t}{' '}
+            <Text key={t} color={BRAND.tag}>
+              #{t}
             </Text>
           ))}
         </Box>
       )}
 
-      {format === 'table' && <TaskTable tasks={tasks} />}
+      {format === 'table' && <TaskTable tasks={tasks} maxRows={100} />}
       {format === 'compact' && <TaskCompact tasks={tasks} />}
     </Box>
   );
@@ -76,12 +88,18 @@ export function registerList(program: Command): void {
   program
     .command('list')
     .alias('-l')
-    .description('List tasks with optional filters')
+    .description('List tasks with optional filters or interactive mode')
     .option('-s, --status <status>', 'Filter by status: pending | in_progress | completed | all', 'all')
     .option('-p, --priority <priority>', 'Filter by priority: high | medium | low | all', 'all')
     .option('-t, --tags <tags>', 'Filter by comma-separated tags')
     .option('-f, --format <format>', 'Output format: table | compact | json', 'table')
-    .action(async (options: Record<string, string>) => {
+    .option('-i, --interactive', 'Open in interactive TUI mode with keyboard navigation', false)
+    .action(async (options: { status?: string; priority?: string; tags?: string; format?: string; interactive?: boolean }) => {
+      if (options.interactive) {
+        render(React.createElement(InteractiveDashboard));
+        return;
+      }
+
       const filter: TaskFilter = {};
 
       if (options.status && options.status !== 'all') {
@@ -94,20 +112,10 @@ export function registerList(program: Command): void {
         filter.tags = options.tags.split(',').map((t: string) => t.trim());
       }
 
-      const format = (['table', 'compact', 'json'].includes(options.format)
+      const format = (['table', 'compact', 'json'].includes(options.format || 'table')
         ? options.format
         : 'table') as 'table' | 'compact' | 'json';
 
-      if (format === 'json') {
-        const results = filterTasks(filter);
-        console.log(JSON.stringify(results, null, 2));
-        return;
-      }
-
-      const { render } = await import('ink');
       render(React.createElement(ListUI, { filter, format }));
     });
 }
-
-
-

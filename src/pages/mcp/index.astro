@@ -15,7 +15,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
     <!-- Status card -->
     <div style="
-      background: var(--color-canvas);
+      background: var(--color-surface-card);
       border: 1px solid var(--color-hairline);
       border-radius: var(--rounded-lg);
       padding: var(--space-md) var(--space-lg);
@@ -24,7 +24,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
       box-shadow: var(--shadow-l2);
     ">
       <div style="display: flex; align-items: center; gap: 12px;">
-        <div style="width: 8px; height: 8px; border-radius: 50%; background: #0070f3;"></div>
+        <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-semantic-success);"></div>
         <div>
           <p class="body-sm-strong">MCP server online</p>
           <p class="caption" style="color: var(--color-mute); margin-top: 2px;">SSE + stdio transports · 5 tools · v1.0</p>
@@ -34,20 +34,21 @@ import Dashboard from '../../layouts/Dashboard.astro';
     </div>
 
     <!-- Token generator -->
-    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
+    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
       <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
         <h2 class="body-md-strong" style="margin-bottom: 2px;">Authentication Token</h2>
         <p class="body-sm" style="color: var(--color-mute);">Generate a 30-day token to authenticate AI clients.</p>
       </div>
       <div style="padding: var(--space-lg);">
         <div style="
-          background: var(--color-primary);
+          background: var(--color-canvas-soft);
+          border: 1px solid var(--color-hairline);
           border-radius: var(--rounded-md);
           padding: 12px 16px;
           margin-bottom: 14px;
           min-height: 44px; display: flex; align-items: center;
         ">
-          <code id="token-display" class="code-text" style="color: rgba(255,255,255,0.4); font-size: 12px; word-break: break-all;">
+          <code id="token-display" class="code-text" style="color: var(--color-muted); font-size: 12px; word-break: break-all;">
             Click "Generate token" to create your auth token
           </code>
         </div>
@@ -59,7 +60,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
     </div>
 
     <!-- Run/Install command card -->
-    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md); padding: var(--space-lg);">
+    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md); padding: var(--space-lg);">
       <h2 class="body-md-strong" style="margin-bottom: 6px;">Installation & Run Command</h2>
       <p class="body-sm" style="color: var(--color-mute); margin-bottom: 12px;">You can run the MCP server directly using <code>npx</code> or install it globally via <code>npm</code>.</p>
       <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -79,7 +80,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
     </div>
 
     <!-- Tools table -->
-    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
+    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
       <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
         <h2 class="body-md-strong">Available Tools</h2>
       </div>
@@ -115,7 +116,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
     </div>
 
     <!-- Client config tabs panel -->
-    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
+    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
       <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
         <h2 class="body-md-strong" style="margin-bottom: 6px;">Client Configuration</h2>
         <p class="body-sm" style="color: var(--color-mute);">Select your AI client or IDE to view the configuration details.</p>
@@ -234,7 +235,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
     </div>
 
     <!-- Activity log -->
-    <div style="background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2);">
+    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2);">
       <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline); display: flex; align-items: center; justify-content: space-between;">
         <h2 class="body-md-strong">Recent Activity</h2>
         <button id="refresh-activity-btn" class="btn-secondary-sm" style="font-size: 11px; padding: 2px 8px; display: flex; align-items: center; gap: 4px;">

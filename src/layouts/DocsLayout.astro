@@ -1,5 +1,6 @@
 ---
 import Base from './Base.astro';
+import TaskAirLogo from '../components/TaskAirLogo.astro';
 
 export interface Props {
   title: string;
@@ -22,7 +23,7 @@ const docNavigation = [
     <!-- Header -->
     <header style="
       position: sticky; top: 0; z-index: 50;
-      background: rgba(255,255,255,0.9);
+      background: var(--color-header-bg, rgba(9, 9, 8, 0.92));
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--color-hairline);
@@ -30,10 +31,7 @@ const docNavigation = [
     ">
       <div style="max-width: 1400px; margin: 0 auto; padding: 0 var(--space-lg); height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px;">
         <div style="display: flex; align-items: center; gap: 12px;">
-          <a href="/" class="text-logo">
-            <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
-            <span class="text-logo-spark">✦</span>
-          </a>
+          <TaskAirLogo size="sm" showBadge={false} />
           <span style="color: var(--color-hairline-strong); font-size: 16px;">/</span>
           <span style="font-size: 14px; font-weight: 500; color: var(--color-ink);">docs</span>
         </div>

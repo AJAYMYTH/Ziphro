@@ -1,36 +1,40 @@
 ---
 import Base from '../layouts/Base.astro';
+import TaskAirLogo from '../components/TaskAirLogo.astro';
+import DeveloperHeroDeck from '../components/DeveloperHeroDeck';
+import InteractiveBento from '../components/InteractiveBento';
+import QuickstartHub from '../components/QuickstartHub';
+import FooterAsciiBanner from '../components/FooterAsciiBanner';
 ---
 
-<Base title="Home" description="TaskAir — Build and deploy your tasks on the AI Cloud. Privacy-first, E2E encrypted, developer-native.">
+<Base title="Home" description="TaskAir — The terminal-native, zero-knowledge task engine for developers and AI agents. Local AES-256-GCM crypto, CRDT sync, and Model Context Protocol.">
   <!-- ─── Nav Bar ─────────────────────────────────────────────────────────────── -->
   <header style="
     position: sticky; top: 0; z-index: 50;
-    background: rgba(255,255,255,0.85);
+    background: var(--color-header-bg, rgba(9, 9, 8, 0.92));
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--color-hairline);
     height: 64px;
   ">
-    <div class="container" style="height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
-      <!-- Logo -->
-      <a href="/" class="text-logo" style="font-size: 18px;">
-        <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
-        <span class="text-logo-spark">✦</span>
+    <div class="container" style="height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; position: relative;">
+      <!-- Brand Logo -->
+      <a href="/" style="text-decoration: none;">
+        <TaskAirLogo size="md" showBadge={true} />
       </a>
 
       <!-- Nav links (desktop) -->
-      <nav style="display: flex; align-items: center; gap: 2px; flex: 1; justify-content: center;" class="desktop-nav">
+      <nav style="display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center;" class="desktop-nav">
         <a href="/dashboard" class="nav-link">Dashboard</a>
         <a href="/dashboard/stats" class="nav-link">Analytics</a>
-        <a href="/mcp" class="nav-link">MCP</a>
+        <a href="/mcp" class="nav-link">MCP Protocol</a>
         <a href="/settings" class="nav-link">Settings</a>
         <a href="/docs/getting-started" class="nav-link">Docs</a>
       </nav>
 
-      <!-- CTAs -->
+      <!-- CTAs & Mobile toggle -->
       <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-        <a href="/demo" class="nav-link" style="display: flex; align-items: center; gap: 6px; border: 1px solid var(--color-hairline); border-radius: var(--rounded-sm); height: 28px; padding: 0 8px;">
+        <a href="/demo" class="nav-link" style="display: flex; align-items: center; gap: 6px; border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); height: 32px; padding: 0 10px; font-size: 13px;">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M9 1H3a1 1 0 00-1 1v8a1 1 0 001 1h6a1 1 0 001-1V2a1 1 0 00-1-1zM3 4h6M3 7h4"/>
           </svg>
@@ -40,134 +44,122 @@ import Base from '../layouts/Base.astro';
           <a href="/login" class="nav-cta-login">Log In</a>
           <a href="/register" class="nav-cta-signup">Sign Up</a>
         </div>
+
+        <!-- Mobile hamburger toggle -->
+        <button id="mobile-menu-btn" class="mobile-nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Collapsible Mobile Drawer -->
+      <div id="mobile-drawer" class="mobile-nav-drawer">
+        <a href="/dashboard" class="nav-link" style="padding: 8px 12px; font-size: 14px;">Dashboard</a>
+        <a href="/dashboard/stats" class="nav-link" style="padding: 8px 12px; font-size: 14px;">Analytics</a>
+        <a href="/mcp" class="nav-link" style="padding: 8px 12px; font-size: 14px;">MCP Server</a>
+        <a href="/settings" class="nav-link" style="padding: 8px 12px; font-size: 14px;">Settings</a>
+        <a href="/docs/getting-started" class="nav-link" style="padding: 8px 12px; font-size: 14px;">Documentation</a>
+        <hr class="hairline" style="margin: 4px 0;" />
+        <div id="mobile-auth-group" style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px;">
+          <a href="/login" class="btn-secondary" style="height: 38px; width: 100%; justify-content: center;">Log In</a>
+          <a href="/register" class="btn-primary" style="height: 38px; width: 100%; justify-content: center;">Sign Up Free</a>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- ─── Hero Band ─────────────────────────────────────────────────────────────── -->
+  <!-- ─── Hero Band (Developer Hook & High-Energy Typography) ────────────────── -->
   <section class="mesh-gradient" style="padding: var(--space-section) var(--space-lg); text-align: center; position: relative; overflow: hidden;">
-    <!-- Announcement pill -->
-    <div style="display: flex; justify-content: center; margin-bottom: 28px;" class="anim-fade-up">
-      <a href="#" style="
-        display: inline-flex; align-items: center; gap: 8px;
-        background: var(--color-canvas-soft);
-        border: 1px solid var(--color-hairline);
-        border-radius: var(--rounded-full);
-        padding: 6px 12px;
-        text-decoration: none; color: var(--color-body);
-        font-size: 12px;
-        transition: border-color 0.15s;
-      " class="badge-blue">
-        <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--color-link);">NEW</span>
-        Introducing TaskAir MCP — AI agents for your tasks
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M2 6h8M6 2l4 4-4 4"/>
-        </svg>
-      </a>
-    </div>
-
-    <!-- Headline -->
-    <h1 class="display-xl anim-fade-up anim-delay-1" style="
-      max-width: 720px; margin: 0 auto 20px;
-      color: var(--color-ink);
-    ">
-      Build and deploy tasks<br />on the AI Cloud.
-    </h1>
-
-    <!-- Body lead -->
-    <p class="body-lg anim-fade-up anim-delay-2" style="
-      max-width: 480px; margin: 0 auto 40px;
-      color: var(--color-body);
-    ">
-      TaskAir is an end-to-end encrypted task platform for developers — terminal CLI, beautiful web dashboard, and an AI-native MCP server.
-    </p>
-
-    <!-- CTA row -->
-    <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;" class="anim-fade-up anim-delay-3">
-      <a href="/register" class="btn-primary" style="height: 48px; padding: 0 24px; font-size: 16px;">
-        Start Deploying
-      </a>
-      <a href="/dashboard" class="btn-secondary" style="height: 48px; padding: 0 24px; font-size: 16px;">
-        Open Dashboard
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
-      </a>
-    </div>
-
-    <!-- Installation Command -->
-    <div style="display: flex; justify-content: center; margin-top: 32px;" class="anim-fade-up anim-delay-3">
-      <div style="
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid var(--color-hairline);
-        border-radius: var(--rounded-md);
-        padding: 10px 18px;
-        font-family: var(--font-mono);
-        font-size: 13px;
-        color: var(--color-ink);
-        box-shadow: var(--shadow-l1);
-      ">
-        <span style="color: var(--color-mute); user-select: none;">$</span>
-        <span>npm install -g taskair-cli</span>
-        <button id="copy-install-btn" style="
-          background: none;
-          border: none;
-          color: var(--color-mute);
-          cursor: pointer;
-          padding: 2px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: color 0.15s;
-        " title="Copy command" onclick="navigator.clipboard.writeText('npm install -g taskair-cli'); const btn = this; btn.style.color='#10B981'; setTimeout(() => btn.style.color='', 2000);">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+    <div class="container">
+      <!-- Announcement Pill -->
+      <div style="display: flex; justify-content: center; margin-bottom: 24px;" class="anim-fade-up">
+        <a href="/mcp" style="
+          display: inline-flex; align-items: center; gap: 8px;
+          background: var(--color-surface-card);
+          border: 1px solid var(--color-hairline);
+          border-radius: var(--rounded-full);
+          padding: 6px 14px;
+          text-decoration: none; color: var(--color-body);
+          font-size: 12px;
+          transition: border-color 0.15s ease, background-color 0.15s ease;
+        " class="badge-accent">
+          <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--color-primary);">v2.0 AUDITED</span>
+          <span>Zero-Knowledge Engine + Interactive Ink TUI & Model Context Protocol</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M2 6h8M6 2l4 4-4 4"/>
           </svg>
-        </button>
+        </a>
       </div>
-    </div>
 
-    <!-- Terminal preview -->
-    <div class="anim-fade-up anim-delay-4" style="max-width: 600px; margin: 64px auto 0; text-align: left;">
-      <div class="code-mockup" style="box-shadow: var(--shadow-l4);">
-        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 16px;">
-          <div style="width: 10px; height: 10px; border-radius: 50%; background: #ee0000; opacity: 0.7;"></div>
-          <div style="width: 10px; height: 10px; border-radius: 50%; background: #f5a623; opacity: 0.7;"></div>
-          <div style="width: 10px; height: 10px; border-radius: 50%; background: #50e3c2; opacity: 0.7;"></div>
-          <span style="margin-left: 8px; font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.3);">taskair</span>
-        </div>
-        <pre id="terminal-pre" style="margin: 0; white-space: pre-wrap; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; min-height: 160px;">
-<span class="term-line" style="display: none;"><span style="color: rgba(255,255,255,0.35);">$</span> <span style="color: #fff;" class="term-type" data-text="taskair add &quot;Ship v1 to production&quot; --priority high"></span><span class="term-cursor">█</span></span>
-<span class="term-line" style="display: none; color: #50e3c2;">✓ <span style="color: rgba(255,255,255,0.8);">Task created  </span><span style="color: rgba(255,255,255,0.3);">id: 1a2b3c4d</span></span>
-<span class="term-line" style="display: none; color: rgba(255,255,255,0.4);">  priority   <span style="color: #f9cb28;">HIGH</span>   encrypted · queued for sync</span>
-<span class="term-line" style="display: none;"></span>
-<span class="term-line" style="display: none;"><span style="color: rgba(255,255,255,0.35);">$</span> <span style="color: #fff;" class="term-type" data-text="taskair list"></span><span class="term-cursor">█</span></span>
-<span class="term-line" style="display: none; color: rgba(255,255,255,0.3);">  ID        DESCRIPTION              PRIORITY  STATUS</span>
-<span class="term-line" style="display: none; color: #00dfd8;">  1a2b3c4d  <span style="color: #fff;">Ship v1 to production    </span><span style="color: #f9cb28;">HIGH      </span><span style="color: rgba(255,255,255,0.4);">pending</span></span>
-<span class="term-line" style="display: none; color: #00dfd8;">  5e6f7g8h  <span style="color: #fff;">Write MCP integration    </span><span style="color: #007cf0;">MEDIUM    </span><span style="color: rgba(255,255,255,0.4);">in_progress</span></span></pre>
+      <!-- Developer Headline -->
+      <h1 class="display-xl anim-fade-up anim-delay-1" style="
+        max-width: 840px; margin: 0 auto 20px;
+        color: var(--color-ink);
+      ">
+        The terminal-native,<br />
+        zero-knowledge task engine.
+      </h1>
+
+      <!-- Developer Subhead / Value Hook -->
+      <p class="body-lg anim-fade-up anim-delay-2" style="
+        max-width: 580px; margin: 0 auto 36px;
+        color: var(--color-body);
+      ">
+        Built for developers and AI agents who refuse to leak plaintext tasks to third-party LLMs. Interactive terminal TUI (Ink), local AES-256-GCM crypto, deterministic CRDT sync, and native Model Context Protocol.
+      </p>
+
+      <!-- Action Row -->
+      <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 32px;" class="anim-fade-up anim-delay-3">
+        <a href="/register" class="btn-primary" style="height: 48px; padding: 0 28px; font-size: 15px;">
+          Create Free Vault →
+        </a>
+        <a href="/demo" class="btn-secondary" style="height: 48px; padding: 0 24px; font-size: 15px;">
+          Try Live Demo
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </a>
+        <a href="https://github.com/AJAYMYTH/TaskAir" target="_blank" rel="noopener" class="btn-secondary" style="height: 48px; padding: 0 20px; font-size: 15px; gap: 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          <span>Star on GitHub</span>
+        </a>
+      </div>
+
+      <!-- Quickstart Package Manager Switcher Hub -->
+      <div style="display: flex; justify-content: center; margin-bottom: 48px;" class="anim-fade-up anim-delay-3">
+        <QuickstartHub client:load />
+      </div>
+
+      <!-- ─── Interactive Hero Deck (Terminal TUI / MCP Stdio / Live Crypto Sandbox) ─── -->
+      <div style="max-width: 780px; margin: 0 auto;" class="anim-fade-up anim-delay-4">
+        <DeveloperHeroDeck client:load />
       </div>
     </div>
   </section>
 
-  <!-- ─── Social Proof Strip ──────────────────────────────────────────────────── -->
-  <section style="
+  <!-- ─── Social Proof Strip (Cryptographic Principles) ─────────────────────── -->
+  <section class="social-proof-strip" style="
     background: var(--color-canvas);
     border-top: 1px solid var(--color-hairline);
     border-bottom: 1px solid var(--color-hairline);
     padding: var(--space-lg) var(--space-xl);
   ">
-    <div class="container" style="display: flex; align-items: center; gap: 40px; justify-content: center; flex-wrap: wrap;">
-      <span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-mute); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;">Built for engineers who take privacy seriously</span>
+    <div class="container" style="display: flex; align-items: center; gap: 32px; justify-content: center; flex-wrap: wrap;">
+      <span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;">
+        Architectural Guarantees:
+      </span>
       {[
-        { icon: '🔒', text: 'Zero-knowledge' },
-        { icon: '⚡', text: 'Open source' },
-        { icon: '🖥️', text: 'Self-hostable' },
-        { icon: '🤖', text: 'AI-native MCP' },
-        { icon: '🔑', text: 'You hold the keys' },
+        { icon: '🔒', text: 'Zero-Knowledge Crypto' },
+        { icon: '⚡', text: 'Deterministic CRDT' },
+        { icon: '🖥️', text: 'Interactive Ink TUI' },
+        { icon: '🤖', text: 'Native Stdio MCP' },
+        { icon: '🛡️', text: '600k PBKDF2 + AAD' },
+        { icon: '🔑', text: 'Client-Held Keys' },
       ].map(item => (
-        <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--color-hairline-strong);">
+        <span class="proof-item" style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--color-body); transition: color 0.15s ease;">
           <span>{item.icon}</span>
           <span>{item.text}</span>
         </span>
@@ -175,216 +167,144 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <!-- ─── Feature Mesh Band ─────────────────────────────────────────────────────── -->
+  <!-- ─── Interactive Bento Feature Section ─────────────────────────────────── -->
   <section id="features" style="background: var(--color-canvas); padding: var(--space-5xl) var(--space-lg);">
     <div class="container">
       <div style="text-align: center; margin-bottom: var(--space-4xl);">
-        <div class="badge badge-blue" style="margin: 0 auto var(--space-sm);">
-          <span style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">Platform</span>
+        <div class="badge badge-accent" style="margin: 0 auto var(--space-sm);">
+          <span class="caption-mono">Engineering Blueprint</span>
         </div>
         <h2 class="display-lg" style="margin-bottom: var(--space-sm); color: var(--color-ink);">
-          Your tasks. Your infrastructure.
+          Everything developers need.<br />Zero compromises on privacy.
         </h2>
-        <p class="body-lg" style="color: var(--color-body); max-width: 520px; margin: 0 auto;">
-          From terminal to cloud, every component is encrypted at the source. You hold the keys.
+        <p class="body-lg" style="color: var(--color-body); max-width: 540px; margin: 0 auto;">
+          From raw terminal strokes to autonomous Claude agents, tasks remain encrypted and deterministically reconciled.
         </p>
       </div>
 
-      <!-- 3-up feature grid -->
-      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;" class="feature-grid">
-        {[
-          {
-            icon: `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8l3 3-3 3M13 14h4"/></svg>`,
-            gradient: 'linear-gradient(135deg, #007cf0, #00dfd8)',
-            label: 'Develop',
-            title: 'Terminal-first CLI.',
-            body: 'Commander.js + Ink.js for a pixel-perfect terminal UI. Add, list, filter, and sync tasks without leaving your editor.',
-            tag: 'taskair add "task"',
-          },
-          {
-            icon: `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>`,
-            gradient: 'linear-gradient(135deg, #7928ca, #ff0080)',
-            label: 'Preview',
-            title: 'Kanban dashboard.',
-            body: 'Drag-and-drop Kanban board, inline task creation, and priority management — all in a beautiful web interface.',
-            tag: 'Astro + React',
-          },
-          {
-            icon: `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
-            gradient: 'linear-gradient(135deg, #ff4d4d, #f9cb28)',
-            label: 'Ship',
-            title: 'AI-native MCP server.',
-            body: 'Expose your task queue to Claude, Cursor, or any MCP client. Agents can autonomously create, complete, and prioritize tasks.',
-            tag: 'Model Context Protocol',
-          },
-        ].map(f => (
-          <div class="card-marketing" style="border: 1px solid var(--color-hairline);">
-            <div style="
-              width: 36px; height: 36px; border-radius: var(--rounded-md);
-              background: ${f.gradient};
-              display: flex; align-items: center; justify-content: center;
-              margin-bottom: var(--space-md); color: white;
-            " set:html={f.icon}></div>
-            <div class="caption-mono" style="
-              color: transparent;
-              background: ${f.gradient}; -webkit-background-clip: text; background-clip: text;
-              margin-bottom: 6px;
-            ">{f.label}</div>
-            <h3 class="display-sm" style="margin-bottom: var(--space-xs); color: var(--color-ink);">{f.title}</h3>
-            <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-md); line-height: 1.6;">{f.body}</p>
-            <div class="badge">
-              <span class="code-text" style="color: var(--color-mute);">{f.tag}</span>
-            </div>
-          </div>
-        ))}
-      </div>
+      <!-- React Interactive Bento Grid -->
+      <InteractiveBento client:load />
     </div>
   </section>
 
-  <!-- ─── Dark Showcase Band ────────────────────────────────────────────────────── -->
-  <section style="background: var(--color-primary); padding: var(--space-5xl) var(--space-lg);">
+  <!-- ─── Dark Showcase Band (Deep Ink, Cryptographic Boundary) ──────────────── -->
+  <section style="background: #181816; border-top: 1px solid #2e2c26; border-bottom: 1px solid #2e2c26; padding: var(--space-5xl) var(--space-lg); color: #f7f7f4;">
     <div class="container">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center;" class="dark-band-grid">
+      <div class="dark-band-grid">
         <div>
-          <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: var(--rounded-full); padding: 4px 12px; margin-bottom: 24px;">
+          <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--rounded-full); padding: 4px 12px; margin-bottom: 24px;">
             <span style="width: 6px; height: 6px; border-radius: 50%; background: #50e3c2; display: inline-block;"></span>
-            <span style="font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em;">E2E Encrypted</span>
+            <span style="font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.8); text-transform: uppercase; letter-spacing: 0.06em;">Cryptographic Boundary</span>
           </div>
-          <h2 class="display-lg" style="color: #fff; margin-bottom: var(--space-md);">
-            Zero-knowledge encryption. Always.
+          <h2 class="display-lg" style="color: #ffffff; margin-bottom: var(--space-md);">
+            Zero-knowledge encryption.<br />Mathematically private.
           </h2>
-          <p class="body-md" style="color: rgba(255,255,255,0.6); margin-bottom: var(--space-xl); line-height: 1.7;">
-            Every task is encrypted with AES-256-GCM before it leaves your device. Your master password derives a 256-bit key via PBKDF2 — we never see it, never store it. Your data is mathematically private.
+          <p class="body-md" style="color: rgba(255,255,255,0.7); margin-bottom: var(--space-xl); line-height: 1.7;">
+            Every task is encrypted with AES-256-GCM before leaving your device. Master passwords derive dual auth & encryption keys via 600,000 PBKDF2 iterations and HKDF-SHA256 — we never see your keys, never store plaintext, and cannot decrypt your data under any circumstance.
           </p>
-          <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; flex-direction: column; gap: 14px;">
             {[
-              'AES-256-GCM encryption at rest and in transit',
-              'PBKDF2 key derivation — 100,000 iterations',
-              'Client-side only — zero server-side key access',
-              'Google Drive appdata scope — your files, your account',
+              'AES-256-GCM encryption with AAD tamper-proof envelope binding',
+              'PBKDF2 key derivation — 600,000 iterations + HKDF-SHA256',
+              'Client-side execution only — zero server-side key access',
+              'Deterministic CRDT sync across CLI, Web, and AI agents',
             ].map(item => (
               <div style="display: flex; align-items: center; gap: 10px;">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#50e3c2" stroke-width="2">
                   <path d="M3 8l3 3 7-6"/>
                 </svg>
-                <span class="body-sm" style="color: rgba(255,255,255,0.7);">{item}</span>
+                <span class="body-sm" style="color: rgba(255,255,255,0.85);">{item}</span>
               </div>
             ))}
           </div>
         </div>
-        <div class="code-mockup" style="box-shadow: 0 24px 48px rgba(0,0,0,0.4);">
-          <div style="font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;">crypto.ts</div>
-          <pre style="margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.8; color: rgba(255,255,255,0.75);"><span style="color: #7928ca;">export function</span> <span style="color: #00dfd8;">encrypt</span>(
-  plaintext: <span style="color: #ff4d4d;">string</span>,
-  password: <span style="color: #ff4d4d;">string</span>
-): <span style="color: #ff4d4d;">EncryptedBlob</span> {"{"}
-  <span style="color: rgba(255,255,255,0.3);">// Derive key via PBKDF2</span>
-  const key = pbkdf2Sync(
-    password, salt,
-    <span style="color: #f9cb28;">100_000</span>, <span style="color: #f9cb28;">32</span>, <span style="color: #50e3c2;">'sha256'</span>
+        <div class="code-mockup" style="box-shadow: 0 20px 40px rgba(0,0,0,0.4); border-color: #383630;">
+          <div style="font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px; display: flex; justify-content: space-between;">
+            <span>packages/crypto/src/crypto.ts</span>
+            <span style="color: #50e3c2;">AAD bound v2</span>
+          </div>
+          <pre style="margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.8; color: rgba(255,255,255,0.85);"><span style="color: #c0a8dd;">export async function</span> <span style="color: #50e3c2;">encryptPayload</span>(
+  plaintext: <span style="color: #dfa88f;">string</span>,
+  encKey: <span style="color: #dfa88f;">CryptoKey</span>,
+  envelope: <span style="color: #dfa88f;">&#123; userId: string; revision: number &#125;</span>
+): <span style="color: #dfa88f;">Promise&lt;EncryptedBlob&gt;</span> &#123;
+  <span style="color: rgba(255,255,255,0.35);">// 12-byte cryptographic random IV</span>
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  <span style="color: rgba(255,255,255,0.35);">// Additional Authenticated Data (AAD) prevents blob-swapping</span>
+  const aad = new TextEncoder().encode(JSON.stringify(envelope));
+  <span style="color: rgba(255,255,255,0.35);">// AES-256-GCM authenticated encryption</span>
+  const ciphertext = await subtle.encrypt(
+    &#123; name: <span style="color: #9fc9a2;">'AES-GCM'</span>, iv, additionalData: aad &#125;,
+    encKey,
+    new TextEncoder().encode(plaintext)
   );
-  <span style="color: rgba(255,255,255,0.3);">// AES-256-GCM encrypt</span>
-  const cipher = createCipheriv(
-    <span style="color: #50e3c2;">'aes-256-gcm'</span>, key, iv
-  );
-  <span style="color: #7928ca;">return</span> {"{"} ciphertext, iv, tag {"}"};
-{"}"}</pre>
+  <span style="color: #c0a8dd;">return</span> &#123; ciphertext, iv, tag &#125;;
+&#125;</pre>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ─── Soft Showcase Band ────────────────────────────────────────────────────── -->
-  <section style="background: var(--color-canvas-soft); padding: var(--space-5xl) var(--space-lg);">
-    <div class="container" style="text-align: center;">
-      <div class="badge" style="margin: 0 auto var(--space-md);">
-        <span style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">Integrations</span>
-      </div>
-      <h2 class="display-lg" style="margin-bottom: var(--space-md);">Connect your AI workflow.</h2>
-      <p class="body-lg" style="color: var(--color-body); max-width: 480px; margin: 0 auto var(--space-4xl);">
-        TaskAir exposes a full MCP server. Any Claude, Cursor, or custom MCP client can manage your tasks autonomously.
-      </p>
-      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; max-width: 700px; margin: 0 auto;" class="tools-grid">
-        {[
-          { name: 'list_tasks', color: '#007cf0' },
-          { name: 'add_task', color: '#7928ca' },
-          { name: 'complete_task', color: '#50e3c2' },
-          { name: 'get_stats', color: '#ff4d4d' },
-          { name: 'suggest_next', color: '#f9cb28' },
-        ].map(t => (
-          <div class="card-marketing" style="text-align: center; padding: 20px 12px; border: 1px solid var(--color-hairline);">
-            <div style="
-              width: 8px; height: 8px; border-radius: 50%;
-              background: ${t.color}; margin: 0 auto 10px;
-            "></div>
-            <code class="code-text" style="color: var(--color-mute); font-size: 11px; display: block;">{t.name}</code>
-          </div>
-        ))}
-      </div>
-      <a href="/mcp" class="btn-secondary" style="margin-top: 32px; height: 40px; padding: 0 20px;">
-        View MCP Docs →
-      </a>
-    </div>
-  </section>
-
-
-  <!-- ─── Pricing Section ──────────────────────────────────────────────────────── -->
+  <!-- ─── Pricing Section (Open Source & Free Forever) ───────────────────────── -->
   <section id="pricing" style="background: var(--color-canvas); padding: var(--space-5xl) var(--space-lg); border-top: 1px solid var(--color-hairline);">
     <div class="container" style="text-align: center;">
-      <div class="badge badge-blue" style="margin: 0 auto var(--space-md);">
-        <span style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">Pricing</span>
+      <div class="badge badge-accent" style="margin: 0 auto var(--space-md);">
+        <span class="caption-mono">Open Source</span>
       </div>
-      <h2 class="display-lg" style="margin-bottom: var(--space-sm);">Free. Forever. Open source.</h2>
+      <h2 class="display-lg" style="margin-bottom: var(--space-sm);">Free. Forever. You hold the keys.</h2>
       <p class="body-lg" style="color: var(--color-body); max-width: 480px; margin: 0 auto var(--space-4xl);">
-        TaskAir is open-source and free to use. Self-host it or use our cloud — no credit card required.
+        TaskAir is AGPL-3.0 open source. Use our zero-knowledge cloud or self-host your own backend — no credit card required.
       </p>
-      <div style="display: inline-block; text-align: left; background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-xl); max-width: 380px; width: 100%; box-shadow: var(--shadow-l3);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-lg);">
+      <div class="pricing-card" style="display: inline-block; text-align: left; background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-xl); max-width: 420px; width: 100%;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-lg); padding-bottom: var(--space-base); border-bottom: 1px solid var(--color-hairline);">
           <div>
-            <h3 style="font-size: 20px; font-weight: 600; color: var(--color-ink); letter-spacing: -0.5px;">Free</h3>
-            <p style="font-size: 13px; color: var(--color-mute); margin-top: 4px;">Always & forever</p>
+            <h3 style="font-size: 22px; font-weight: 600; color: var(--color-ink); letter-spacing: -0.5px;">Community</h3>
+            <p style="font-size: 13px; color: var(--color-mute); margin-top: 4px;">Zero-knowledge cloud & CLI</p>
           </div>
           <div style="font-size: 32px; font-weight: 700; color: var(--color-ink);">$0</div>
         </div>
-        <ul style="list-style: none; margin-bottom: var(--space-xl); display: flex; flex-direction: column; gap: 10px;">
+        <ul style="list-style: none; margin-bottom: var(--space-xl); display: flex; flex-direction: column; gap: 12px;">
           {[
-            'Unlimited tasks',
-            'AES-256-GCM E2E encryption',
-            'Web dashboard + Kanban board',
-            'Terminal CLI (Commander.js + Ink.js)',
-            'MCP server (5 AI tools)',
-            'Google Drive backup',
-            'Analytics & productivity stats',
+            'Unlimited encrypted tasks & subtasks',
+            'AES-256-GCM + 600k PBKDF2 local crypto',
+            'Web dashboard + interactive Kanban board',
+            'Terminal CLI with interactive TUI (Ink)',
+            'Native Model Context Protocol (MCP) server',
+            'Deterministic CRDT sync across all devices',
+            'Optional Google Drive appdata backup',
           ].map(item => (
             <li style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--color-body);">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#0070f3" stroke-width="2">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--color-semantic-success)" stroke-width="2" style="flex-shrink: 0;">
                 <path d="M2 7l3 3 7-6"/>
               </svg>
-              {item}
+              <span>{item}</span>
             </li>
           ))}
         </ul>
         <a href="/register" class="btn-primary" style="width: 100%; justify-content: center; height: 44px; font-size: 15px;">Get Started Free →</a>
-        <p style="font-size: 12px; color: var(--color-mute); text-align: center; margin-top: 12px;">No credit card · No account limits</p>
+        <p style="font-size: 12px; color: var(--color-mute); text-align: center; margin-top: 12px;">No credit card · Open source · AGPL-3.0</p>
       </div>
     </div>
   </section>
 
+  <!-- ─── Full-Page ASCII Footer Hero Section (Enlarged to Full Viewport Edge-to-Edge) ─── -->
+  <section class="footer-ascii-section" style="position: relative; width: 100%; min-height: 85vh; background: #070706; border-top: 1px solid var(--color-hairline); overflow: hidden; display: flex; align-items: center; justify-content: center;">
+    <FooterAsciiBanner client:visible />
+  </section>
 
-  <!-- ─── Footer ────────────────────────────────────────────────────────────────── -->
-  <footer style="background: var(--color-canvas); border-top: 1px solid var(--color-hairline); padding: var(--space-4xl) var(--space-lg);">
+  <!-- ─── Footer Links & Meta ────────────────────────────────────────────────── -->
+  <footer style="background: var(--color-canvas); border-top: 1px solid var(--color-hairline); padding: var(--space-4xl) var(--space-lg) var(--space-2xl);">
     <div class="container">
-      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 40px; margin-bottom: var(--space-4xl);" class="footer-grid">
+      <div class="footer-grid" style="margin-bottom: var(--space-4xl);">
         <!-- Brand -->
         <div>
           <div style="display: flex; align-items: center; margin-bottom: 16px;">
-            <a href="/" class="text-logo">
-              <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
-              <span class="text-logo-spark">✦</span>
+            <a href="/" style="text-decoration: none;">
+              <TaskAirLogo size="md" showBadge={false} />
             </a>
           </div>
-          <p class="body-sm" style="color: var(--color-body); line-height: 1.6; max-width: 240px;">
-            Privacy-first task management for developers, teams, and AI workflows.
+          <p class="body-sm" style="color: var(--color-body); line-height: 1.6; max-width: 260px;">
+            Privacy-first task management for developers, teams, and autonomous AI agents.
           </p>
         </div>
 
@@ -395,7 +315,7 @@ import Base from '../layouts/Base.astro';
               { label: 'Dashboard', href: '/dashboard' },
               { label: 'Analytics', href: '/dashboard/stats' },
               { label: 'MCP Server', href: '/mcp' },
-              { label: 'CLI', href: '/docs/cli-reference' },
+              { label: 'CLI Reference', href: '/docs/cli-reference' },
               { label: 'Live Demo', href: '/demo' },
             ]
           },
@@ -406,7 +326,7 @@ import Base from '../layouts/Base.astro';
               { label: 'CLI Reference', href: '/docs/cli-reference' },
               { label: 'API Reference', href: '/docs/api-reference' },
               { label: 'MCP Protocol', href: '/docs/mcp-protocol' },
-              { label: 'Encryption', href: '/docs/encryption' },
+              { label: 'Encryption Spec', href: '/docs/encryption' },
             ]
           },
           {
@@ -415,7 +335,7 @@ import Base from '../layouts/Base.astro';
               { label: 'About', href: '/about' },
               { label: 'Changelog', href: '/changelog' },
               { label: 'GitHub', href: 'https://github.com/AJAYMYTH/TaskAir' },
-              { label: 'Security', href: '/docs/encryption' },
+              { label: 'Security Whitepaper', href: '/docs/encryption' },
             ]
           },
           {
@@ -423,15 +343,15 @@ import Base from '../layouts/Base.astro';
             links: [
               { label: 'Privacy Policy', href: '/legal/privacy' },
               { label: 'Terms of Service', href: '/legal/terms' },
-              { label: 'Security', href: '/docs/encryption' },
+              { label: 'Security Audit', href: '/docs/encryption' },
             ]
           },
         ].map(col => (
           <div>
-            <p class="caption-mono" style="text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-ink); margin-bottom: 12px;">{col.label}</p>
+            <p class="caption-mono" style="color: var(--color-ink); margin-bottom: 12px;">{col.label}</p>
             {col.links.map(link => (
-              <a href={link.href} class="body-sm" style="display: block; color: var(--color-body); text-decoration: none; margin-bottom: 8px; transition: color 0.15s;"
-                 onmouseover="this.style.color='var(--color-ink)'" onmouseout="this.style.color='var(--color-body)'">{link.label}</a>
+              <a href={link.href} class="body-sm" style="display: block; color: var(--color-body); text-decoration: none; margin-bottom: 8px; transition: color 0.15s ease;"
+                 onmouseover="this.style.color='var(--color-primary)'" onmouseout="this.style.color='var(--color-body)'">{link.label}</a>
             ))}
           </div>
         ))}
@@ -439,46 +359,50 @@ import Base from '../layouts/Base.astro';
 
       <hr class="hairline" style="margin-bottom: var(--space-lg);" />
       <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-        <p class="caption" style="color: var(--color-mute);">© 2026 TaskAir. All rights reserved.</p>
+        <p class="caption" style="color: var(--color-mute);">© 2026 TaskAir. Zero-knowledge cryptographic privacy.</p>
         <div style="display: flex; align-items: center; gap: 16px;">
           <div style="display: flex; align-items: center; gap: 6px;">
-            <div style="width: 8px; height: 8px; border-radius: 50%; background: #0070f3;"></div>
+            <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-semantic-success);"></div>
             <span class="caption" style="color: var(--color-mute);">All systems operational</span>
           </div>
-          <span class="caption" style="color: var(--color-mute);">E2E encrypted · Privacy-first</span>
+          <span class="caption" style="color: var(--color-mute);">E2E encrypted · AES-256-GCM</span>
         </div>
       </div>
     </div>
   </footer>
 </Base>
 
-<style>
-  @media (max-width: 768px) {
-    .desktop-nav { display: none !important; }
-    .feature-grid, .dark-band-grid, .tools-grid, .footer-grid {
-      grid-template-columns: 1fr !important;
-    }
-  }
-  @media (max-width: 640px) {
-    .tools-grid { grid-template-columns: repeat(2, 1fr) !important; }
-  }
-
-  .term-cursor {
-    animation: blink 0.8s step-end infinite;
-    margin-left: 2px;
-  }
-  @keyframes blink {
-    50% { opacity: 0; }
-  }
-</style>
-
 <script>
   import { supabase } from '../lib/supabase';
   import '../scripts/landing-animations.js';
 
+  // Mobile menu toggle
+  const mobileBtn = document.getElementById('mobile-menu-btn');
+  const mobileDrawer = document.getElementById('mobile-drawer');
+
+  if (mobileBtn && mobileDrawer) {
+    mobileBtn.addEventListener('click', () => {
+      const isExpanded = mobileBtn.getAttribute('aria-expanded') === 'true';
+      mobileBtn.setAttribute('aria-expanded', String(!isExpanded));
+      mobileDrawer.classList.toggle('is-open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (
+        mobileDrawer.classList.contains('is-open') &&
+        !mobileDrawer.contains(e.target as Node) &&
+        !mobileBtn.contains(e.target as Node)
+      ) {
+        mobileDrawer.classList.remove('is-open');
+        mobileBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
   async function updateAuthUI() {
     const { data: { session } } = await supabase.auth.getSession();
     const authGroup = document.getElementById('nav-auth-group');
+    const mobileAuth = document.getElementById('mobile-auth-group');
     if (authGroup) {
       if (session) {
         authGroup.innerHTML = `
@@ -488,6 +412,18 @@ import Base from '../layouts/Base.astro';
         authGroup.innerHTML = `
           <a href="/login" class="nav-cta-login">Log In</a>
           <a href="/register" class="nav-cta-signup">Sign Up</a>
+        `;
+      }
+    }
+    if (mobileAuth) {
+      if (session) {
+        mobileAuth.innerHTML = `
+          <a href="/dashboard" class="btn-primary" style="height: 38px; width: 100%; justify-content: center;">Open Dashboard</a>
+        `;
+      } else {
+        mobileAuth.innerHTML = `
+          <a href="/login" class="btn-secondary" style="height: 38px; width: 100%; justify-content: center;">Log In</a>
+          <a href="/register" class="btn-primary" style="height: 38px; width: 100%; justify-content: center;">Sign Up Free</a>
         `;
       }
     }

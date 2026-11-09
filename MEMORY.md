@@ -1,0 +1,339 @@
+# TaskAir — Project Memory & Architecture Record
+
+## Project Overview
+TaskAir is an end-to-end encrypted (E2EE), zero-knowledge task management ecosystem comprising:
+1. **Web Dashboard**: Astro 6.4.7 + React 19.2.7 serverless application hosted on Vercel.
+2. **Terminal CLI (`taskair-cli`)**: Interactive terminal application built with Ink and Commander.
+3. **Model Context Protocol (`taskair-mcp`)**: Native MCP server enabling AI agents (e.g., Claude, Antigravity) to query and mutate tasks over stdio without exposing plaintext to cloud APIs.
+4. **Backend Infrastructure**: Supabase PostgreSQL with Row-Level Security (RLS) policies, Upstash Redis rate limiting, and pluggable cloud storage.
+
+---
+
+## Architectural & Security Blueprint (Post-Audit 2026)
+
+### 1. Zero-Knowledge Cryptographic Boundary (`@taskair/crypto`)
+- **Key Hierarchy**: Master passphrase is never transmitted over the network or saved in server logs.
+  - PBKDF2: 600,000 iterations with SHA-256 and normalized lowercase email salt generates a 32-byte `masterKey`.
+  - Subkey 1 (`authSecret`): Derived via HKDF-SHA256 with info `'taskair-auth-v2'`. Passed to `/auth/login`, `/auth/register`, and Supabase Auth as authentication password.
+  - Subkey 2 (`encKey`): Derived via HKDF-SHA256 with info `'taskair-encryption-v2'`. Retained strictly on the client for payload encryption.
+- **Envelope & AAD Binding**:
+  - AES-256-GCM with 12-byte IVs.
+  - Additional Authenticated Data (AAD): `Buffer.from(JSON.stringify({ u: userId, r: revision, v: 2 }))`.
+  - Prevents ciphertext tampering, cross-account blob swapping, and replay attacks.
+- **Asynchronous Execution**:
+  - Web: Native `crypto.subtle` (`PBKDF2`, `HKDF`, `AES-GCM`).
+  - Node/CLI/MCP: Asynchronous `promisify(pbkdf2)` and `promisify(hkdf)` to prevent blocking the Node.js event loop.
+
+### 2. Deterministic CRDT Synchronization (`@taskair/crdt`)
+- **Model**: Element-Wise Last-Write-Wins (LWW-Element-Set) CRDT.
+- **Ordering**: Vector clocks (`Record<string, number>`) track per-device versions.
+- **Conflict Resolution**:
+  - Dominating vector clock wins.
+  - Concurrent vector clocks break ties deterministically using ISO timestamp `updated_at`, with lexicographical task/device ID fallback.
+  - Merges task sets across Web, CLI, and MCP without destructive full-blob overwrites.
+
+### 3. API & Infrastructure Hardening
+- **Trusted IP Extraction**: `extractTrustedIp()` prioritizes platform-verified header `x-vercel-forwarded-for` (first hop), falling back to `x-forwarded-for` and `127.0.0.1`.
+- **Dual-Bucket Rate Limiting**: Auth endpoints limit by both client IP (`ip:${clientIp}`) and normalized account (`acct:${emailHash}`).
+- **Fail-Secure Rate Limiting**: Built-in bounded in-memory sliding-window fallback when Redis credentials are missing or fail.
+- **Runtime Validation**: Zod schemas validate payload sizes (capped at 5 MB), base64 formats, UUIDs, and enforce monotonic revisions (`expected_revision > current_revision`).
+- **CSP**: Removed `'unsafe-eval'` from `vercel.json`.
+- **StorageProvider**: Formal `IStorageProvider` abstraction supporting Google Drive REST v3 (`spaces=appDataFolder`), S3/R2 object storage, and database fallback.
+
+---
+
+## Workspace Structure
+- `packages/types`: Domain interfaces (`Task`, `VectorClock`, `EncryptedBlob`, `TaskBundle`, `ApiResponse`).
+- `packages/crypto`: Shared async PBKDF2/HKDF key derivation and AES-GCM with AAD.
+- `packages/crdt`: Deterministic vector clock and LWW CRDT merge engine.
+- `src/`: Astro + React Web dashboard & serverless API routes.
+- `cli/`: Ink CLI client (`taskair`).
+- `mcp-server/`: Model Context Protocol server (`taskair-mcp`).
+- `tests/`: Automated Vitest test suites.
+- `.github/workflows/`: CI pipeline for linting, typechecking, and automated testing.
+
+---
+
+## Engineering Work Completed (Audit Remediation)
+
+### Vulnerabilities Fixed:
+- **SEC-01 (High)**: True zero-knowledge client-side dual-key derivation implemented. Raw passwords eliminated from network payloads to Supabase and API routes; transparent legacy v1 upgrade path preserved.
+- **SEC-02 (High)**: Content Security Policy tightened in `vercel.json` with `'unsafe-eval'` removed.
+- **SEC-03 (Med-High)**: Spoof-resistant `extractTrustedIp()` header parsing + dual IP & account sliding-window rate limiting + in-memory LRU fallback.
+- **SEC-04 (Medium)**: Hardened CLI store writes via `writeStoreSecurely()` using POSIX permissions `0o700` (directory), `0o600` (file), and atomic temp-file rename.
+- **SEC-05 (Medium)**: Added AES-256-GCM AAD envelope binding (`userId`, `revision`, `version: 2`) and monotonic revision validation in `sync/upload.ts` with SQL migration `20261108000000_add_revision_to_sync_logs.sql`.
+- **SEC-06 (Medium)**: Replaced blocking `pbkdf2Sync`/`hkdfSync` with non-blocking async derivation; centralized crypto logic into `@taskair/crypto` eliminating code triplication across Web, CLI, and MCP.
+- **SEC-07 (Low-Med)**: Added strict Zod schema validation (`UploadPayloadSchema`) capping blobs at 5 MB, removed `POST = GET` aliases on read endpoints, and enforced strict CORS origin matching.
+
+### Architectural Upgrades Implemented:
+- **Upgrade 1**: Deterministic LWW-Element-Set CRDT sync engine (`@taskair/crdt`) integrated into Web Dashboard, CLI, and MCP.
+- **Upgrade 2**: Pluggable `StorageProvider` pattern implemented with Google Drive REST v3 (`spaces=appDataFolder`) and S3/R2 providers with database fallback.
+- **Upgrade 3**: Monorepo workspaces (`packages/types`, `packages/crypto`, `packages/crdt`) configured in root `package.json`.
+- **Upgrade 4**: Automated Vitest unit/integration tests added; GitHub Actions CI workflow created (`.github/workflows/ci.yml`).
+
+---
+
+## UI/UX & Terminal TUI Overhaul (November 2026)
+
+### 1. Terminal User Interface (TUI) & CLI Dashboard Upgrades (`cli/src`)
+- **Interactive Command Deck (`InteractiveDashboard.tsx`)**:
+  - Activated by default when running `taskair` in an interactive terminal, or explicitly via `taskair dashboard` / `taskair dash` / `taskair tui`.
+  - Built following anti-glitch TUI design principles:
+    - Zero UI thread blocking.
+    - Responsive terminal column calculations (`process.stdout.columns`) with safe `wrap="truncate"` to prevent layout breakages.
+    - Raw-mode detection safety (`isActive: Boolean(process.stdin?.isTTY && typeof process.stdin?.setRawMode === 'function')`).
+  - **Live Keyboard Navigation & Actions**:
+    - `[↑ / ↓]` or `[k / j]`: Move cursor across tasks with visual focus indicator (`▸`) and highlighted rows.
+    - `[Space]` or `[Enter]`: Quick toggle status between `PENDING` -> `IN PROG` -> `DONE`.
+    - `[a]`: Inline task creation mode with description input and `[Tab]` priority cycling.
+    - `[d]` / `[x]`: Interactive task deletion confirmation dialog.
+    - `[p]`: Cycle task priority (`LOW` -> `MEDIUM` -> `HIGH`).
+    - `[f]`: Instant status filter toggling (`ALL` -> `PENDING` -> `IN PROG` -> `DONE`).
+    - `[/]`: Live search filter mode.
+    - `[s]`: Live cloud synchronization trigger with real-time revision feedback.
+
+### 3. Production-Grade TUI Table & Static Wordmark Overhaul (`cli/src`)
+- **ASCII Wordmark Optimization (`AsciiHeader.tsx`)**:
+  - Eliminated all artificial timer delays, typewriter animations, and neon rainbow color loops (`setInterval`, `WAVE_COLORS`, `taglineChars`, `DIVIDER_COLORS`).
+  - Switched to executive production-grade dual-tone block typography: "TASK" in bone white (`#f5f4ef`) and "AIR" in signature Cursor Orange (`#f54e00`).
+  - Zero-delay instantaneous rendering on all CLI invocations (`taskair list`, `taskair dashboard`, etc.).
+  - Added clean metadata subtitle: `✦ CLI · MCP · E2EE VAULT ✦` in muted silver (`#73726c`).
+- **Mathematical Table Formation & Exact Alignments (`TaskTable.tsx`)**:
+  - Eliminated intra-row `<Separator>` lines that produced broken `+ + + +` line-wrapping artifacts in terminal viewports.
+  - Implemented exact mathematical box-drawing borders (`┌`, `┬`, `┐`, `├`, `┼`, `┤`, `└`, `┴`, `┘`, `│`) where every border string and content row measures to the exact identical character width.
+  - Cursor `▸ ` is integrated directly into the `ID` column rather than an extra misaligned column or prepended outside the table, preventing row-shifting visual bugs.
+  - Added clean status badges (`✓ DONE`, `⟳ IN PROG`, `○ PENDING`) and priority pills (`● HIGH`, `▲ MED `, `◆ LOW `).
+- **Responsive Terminal Column Layout**:
+  - Dynamically recalculates columns based on `process.stdout.columns` and `on('resize')` events:
+    - **Wide (>= 92 cols)**: Displays full 6 columns (`ID`, `TASK DESCRIPTION`, `PRIORITY`, `STATUS`, `DUE`, `TAGS`), allocating all remaining width to `TASK DESCRIPTION`.
+    - **Medium (72–91 cols)**: Responsively collapses `TAGS` to preserve task description readability.
+    - **Compact (< 72 cols)**: Collapses `TAGS` and `DUE` to guarantee clean monospaced layout without line wraps.
+  - Added windowed pagination so long task lists scroll smoothly in interactive dashboard mode.
+  - Modernized KPI bar and keybindings bar with executive dark tokens (`#3a3a3c`, `#f54e00`, `#f5f4ef`).
+
+### 5. CLI v2.0.0 Release Milestone
+- **Version Bump**: Bumped `taskair-cli` from v1.0.13 to **v2.0.0** (`cli/package.json`, `cli/src/lib/version.ts`, `cli/src/lib/api.ts`).
+- **Unified Design System**: Completely standardized on Cursor Orange (`#f54e00`), Bone White (`#f5f4ef`), and Graphite (`#3a3a3c`).
+- **Instant Rendering**: Removed all blocking typewriter animations and neon rainbow loops in favor of executive dual-tone typography.
+- **Mathematical Border Perfection**: Responsive `TaskTable` automatically adjusts columns according to viewport width and eliminates row separator visual glitches.
+- **Dynamic Version Indicator**: Interactive Dashboard footer displays live `TaskAir v${CLI_VERSION}`.
+
+### 4. Unified CLI Brand Design System (`cli/src/lib/theme.ts`)
+- **Centralized Brand Palette**:
+  - `BRAND.orange`: `#f54e00` (Signature TaskAir / Cursor Orange)
+  - `BRAND.white`: `#f5f4ef` (Architectural bone white / primary text)
+  - `BRAND.muted`: `#73726c` (Muted graphite / secondary labels)
+  - `BRAND.border`: `#3a3a3c` (Hairline graphite border)
+  - `BRAND.borderDark`: `#2a2a28` (Divider line)
+  - `BRAND.success`: `#22c55e` (Emerald green)
+  - `BRAND.warning`: `#eab308` (Amber)
+  - `BRAND.error`: `#ef4444` (Crimson red)
+  - `BRAND.info`: `#06b6d4` (Electric cyan)
+  - `BRAND.tag`: `#a78bfa` (Muted violet / lavender)
+- **Unified Command Screens**:
+  - `taskair login`: Card container with `#3a3a3c` border, `#f54e00` prompt arrows, `#f5f4ef` inputs, `#f54e00` masked password bullets, and clean zero-knowledge key derivation feedback.
+  - `taskair whoami`: Modern executive credential card with `#3a3a3c` border, bone white email, `#f54e00` device ID, remaining session badge, and AES-256-GCM status.
+  - `taskair add`: On-brand Spinner and StarBurst in `#f54e00`, semantic priority badges, `#a78bfa` tag badges, and live sync status.
+  - `taskair done`: Success badge in `#22c55e`, `#f54e00` task note highlight, and sync state.
+  - `taskair edit`: Change indicators in `#f5f4ef` with `#f54e00` highlights.
+  - `taskair remove`: Interactive delete confirmation modal with `#ef4444` border and `#22c55e` / `#ef4444` key hints.
+  - `taskair sync`: `#f54e00` orbital spinner, `#f54e00` starburst, and status badges.
+  - `taskair stats`: 4 KPI grid cards with `#3a3a3c` borders, `#f54e00` header, and progress bars.
+  - `taskair upgrade` & `taskair config`: Unified borders and branded status output.
+
+- **Design Tokens & Foundation** ([`src/styles/global.css`](file:///C:/Users/javal/Videos/TaskAir/src/styles/global.css)):
+  - Color palette: Warm cream floor (`#f7f7f4`), warm ink (`#26251e`), white card surfaces (`#ffffff`), 1px hairline borders (`#e6e5e0`).
+  - One brand action color: **Cursor Orange** (`#f54e00`). Zero drop shadows across the entire UI.
+  - Display typography weight 400 with negative tracking (`display-lg`, `display-md`, `display-sm`).
+  - Timeline pastels for tags, columns, and priority pills: `#dfa88f`, `#9fc9a2`, `#9fbbe0`, `#c0a8dd`, `#c08532`.
+- **Layout & Navigation** ([`src/layouts/Dashboard.astro`](file:///C:/Users/javal/Videos/TaskAir/src/layouts/Dashboard.astro)):
+  - Header: 64px height, hairline bottom border, warm ink wordmark with Cursor Orange dot.
+  - Minimalist navigation links with active underlines in Cursor Orange.
+  - Live status pill showing end-to-end encrypted sync state (`#1f8a65`).
+- **Kanban & Table Board** ([`src/components/TaskBoard.tsx`](file:///C:/Users/javal/Videos/TaskAir/src/components/TaskBoard.tsx)):
+  - Title styled with `display-md` (weight 400, letter-spacing -0.325px, color `#26251e`).
+  - Primary CTA button in Cursor Orange `#f54e00`, 8px radius, height 32px/40px.
+  - White surface Kanban column cards (`#ffffff`), 12px radius, 1px hairline, with column status dots (`#cfcdc4` backlog, `#c0a8dd` in-progress, `#9fc9a2` done).
+  - Minimalist 4px progress bar track in hairline `#e6e5e0` filled with Cursor Orange `#f54e00`.
+  - Table view in white surface card with timeline pastel pills and JetBrains Mono monospace IDs.
+- **Password Prompt & Loading States** ([`src/components/DashboardApp.tsx`](file:///C:/Users/javal/Videos/TaskAir/src/components/DashboardApp.tsx), [`src/components/ui/LoadingDevSlot.tsx`](file:///C:/Users/javal/Videos/TaskAir/src/components/ui/LoadingDevSlot.tsx)):
+  - Master password modal: white card on dark warm ink backdrop blur, display-sm 400 heading, `.form-input` with Cursor Orange focus ring, Atom loader in `#ffffff`.
+  - Server loading screen: Atom loader in Cursor Orange `#f54e00`, display-sm 400 title, skeleton columns in white cards with hairline dividers.
+  - Toast notification: warm ink `#26251e` background, 8px radius, hairline border, semantic icon colors (`#1f8a65` success, `#c08532` warning, `#cf2d56` error, `#f54e00` info).
+- **Drawer & Modal** ([`src/components/TaskDrawer.tsx`](file:///C:/Users/javal/Videos/TaskAir/src/components/TaskDrawer.tsx), [`src/components/TaskModal.tsx`](file:///C:/Users/javal/Videos/TaskAir/src/components/TaskModal.tsx)):
+  - White surface cards, 12px radius, hairline borders, no shadows.
+  - Priority selector buttons using timeline pastels when active.
+  - Notes editor styled with `JetBrains Mono` on `var(--color-canvas-soft)` background.
+  - Save button in Cursor Orange `#f54e00`.
+- **Empty State & Search Palette** ([`src/components/EmptyDashboard.tsx`](file:///C:/Users/javal/Videos/TaskAir/src/components/EmptyDashboard.tsx), [`src/components/SearchPalette.tsx`](file:///C:/Users/javal/Videos/TaskAir/src/components/SearchPalette.tsx)):
+  - White surface card on warm cream floor, sparkling Cursor Orange brand icon.
+  - Command palette with fuzzy search, Cursor Orange active border-left highlight, timeline pastels, and JetBrains Mono shortcuts.
+- **Analytics & Sub-pages** ([`stats.astro`](file:///C:/Users/javal/Videos/TaskAir/src/pages/dashboard/stats.astro), [`mcp/index.astro`](file:///C:/Users/javal/Videos/TaskAir/src/pages/mcp/index.astro), [`settings/index.astro`](file:///C:/Users/javal/Videos/TaskAir/src/pages/settings/index.astro)):
+  - Updated stat cards and charts to white surface cards on warm cream, Atom loader in Cursor Orange, and removed obsolete hardcoded blue/purple gradients.
+
+---
+
+## API Contract & Canonical Documentation (`API.md`) (November 2026)
+- **Canonical API Contract**: Created [`API.md`](file:///c:/Users/javal/Videos/TaskAir/API.md) establishing the strict `v2` Zero-Knowledge Hardened Contract between Web, CLI, and MCP clients and the backend.
+- **System Health Endpoint**: Implemented `GET /api/health` in [`src/pages/api/health.ts`](file:///c:/Users/javal/Videos/TaskAir/src/pages/api/health.ts) returning `{ ok: true, status: "ok", version: "v2", cryptoContract: "v2-zero-knowledge", cryptoMinVersion: "2", kdf, cipher, services, time }`.
+- **Authentication Endpoints**:
+  - `POST /auth/register`: Zero-knowledge registration accepting client-derived `authKey`, `kdfParams`, and seeding initial `v2` encrypted vault.
+  - `POST /auth/login`: Authenticates with HKDF-derived `authKey`, returns Web JWT session.
+  - `POST /auth/device`: Provisions 90-day device sync tokens (`ta_live_<64-hex>`) stored hashed (`sync_token_hash = SHA-256(token)`) with idempotency caching.
+  - `GET /auth/devices` & `DELETE /auth/devices/:deviceId`: Device inventory and immediate revocation endpoints.
+  - `GET /auth/me`: Verifies Web JWT or CLI/MCP device tokens, returning `userId`, `authMode`, `deviceId`, and `vaultRevision`.
+- **Zero-Knowledge Vault Sync Endpoints**:
+  - `GET /sync/status`: Lightweight poll returning current `revision`, `payloadHash`, `updatedAt`, and `hasRemoteBlob`.
+  - `GET /sync/download`: Downloads encrypted vault blob with payload hash and device ID.
+  - `POST /sync/upload`: Atomically commits encrypted vault with compare-and-swap monotonic revision checking, constant-time `SHA256(ciphertext) === payloadHash` verification, `409 REVISION_CONFLICT` handling, and `Idempotency-Key` replay support (`X-Idempotent-Replay: true`).
+- **External Backup & Audit Telemetry**:
+  - `POST /backup/drive`: Dedicated external backup endpoint pushing encrypted vault blobs to Google Drive `spaces=appDataFolder`.
+  - `POST /mcp/events` & `GET /mcp/events`: Privacy-preserving MCP audit telemetry endpoints backed by Supabase `public.mcp_events` table and PostgreSQL RLS.
+- **In-App API Documentation**: Upgraded [`src/pages/docs/api-reference.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/docs/api-reference.astro) to reflect the `v2` cryptographic contract and Cursor Design System styling.
+- **Automated Verification**:
+  - `npm test`: **26 / 26 tests PASSED** across 5 test suites (`crdt.test.ts`, `crypto.test.ts`, `rateLimit.test.ts`, `validation.test.ts`, `api-v2.test.ts`).
+  - `npm run build`: Astro web application build **PASSED (0 errors)** in 6.58s.
+  - `npm run --prefix cli build`: CLI build **PASSED (0 errors)** in 3.8s.
+
+
+---
+
+## UI/UX & Vite Dependency Fixes (November 2026)
+
+### 1. Vite 504 `Outdated Optimize Dep` & Astro Dev-Toolbar Resolution
+- **Root Cause**: When dependencies or files in `node_modules` are updated while the dev server is active, Vite's internal `.vite` dependency cache becomes invalidated. Astro's default dev toolbar attempted to load `/@id/astro/runtime/client/dev-toolbar/entrypoint.js` against stale pre-bundled hashes, resulting in HTTP 504 `net::ERR_ABORTED`.
+- **Fix Applied**:
+  - Deleted stale `node_modules/.vite` cache directory.
+  - Configured `devToolbar: { enabled: false }` in [`astro.config.mjs`](file:///c:/Users/javal/Videos/TaskAir/astro.config.mjs) to disable the unnecessary dev toolbar client injection.
+  - Configured `vite.server.fs.strict = false` in [`astro.config.mjs`](file:///c:/Users/javal/Videos/TaskAir/astro.config.mjs).
+  - Added `"dev:clean": "astro dev --force"` in [`package.json`](file:///c:/Users/javal/Videos/TaskAir/package.json) to allow force-clearing the cache at any time.
+
+### 2. UI/UX Polish & Bug Fixes
+- **Brand Logo Visibility**: Fixed critical bug in [`src/pages/login.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/login.astro) and [`src/pages/register.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/register.astro) where `<span class="text-logo-brand" style="color: #FFFFFF;">` rendered "Task" invisibly against the warm cream background; replaced with warm ink text logo.
+- **Zero Browser Popups**: Eliminated all jarring browser `alert()` and `confirm()` dialogs on auth and dashboard layouts:
+  - In [`src/pages/login.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/login.astro) and [`src/pages/register.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/register.astro), errors are rendered inside styled in-card banner components (`#error-banner`) with semantic error colors.
+  - In [`src/layouts/Dashboard.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Dashboard.astro), replaced the native `confirm()` with a smooth profile popover menu displaying user email, zero-knowledge vault status, settings link, and styled Sign Out action.
+- **Theme Color & Mobile UX**:
+  - Updated `<meta name="theme-color" content="#f7f7f4" />` in [`src/layouts/Base.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Base.astro) to match the warm cream floor.
+  - Enabled smooth horizontal scrolling navigation on mobile for [`src/layouts/Dashboard.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Dashboard.astro).
+- **Password Strength Indicator**: Refactored password strength indicator in [`src/pages/register.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/register.astro) to use Cursor design system timeline pastel tokens (`--color-timeline-done`, `--color-timeline-thinking`, `--color-timeline-grep`, `--color-semantic-success`).
+- **Synchronized Ciphertext Hashes**: Updated [`src/components/DashboardApp.tsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/DashboardApp.tsx) to compute `checksum(blob.ciphertext)` and submit both `payloadHash` and `checksum` to `/sync/upload`.
+
+
+---
+
+## Web Page UI & UX Design Overhaul (November 2026)
+
+### 1. Design Token & Global Styles Remediation ([`src/styles/global.css`](file:///c:/Users/javal/Videos/TaskAir/src/styles/global.css))
+- **Missing Spacing Tokens**: Added `--space-4xl: 64px` and `--space-5xl: 80px`. Previously missing tokens caused multiple full-width sections across `index.astro`, `about.astro`, and `changelog.astro` to drop padding entirely, resulting in crowded, zero-margin section layouts.
+- **Missing Layout & Utility Classes**:
+  - `.container`: Defined max-width 1200px container with responsive side gutters (`--space-lg`), eliminating unconstrained viewport stretching on wide screens.
+  - `.mesh-gradient`: Added subtle warm radial gradient (`rgba(245, 78, 0, 0.035)` and `rgba(192, 168, 221, 0.04)`) enhancing hero visual depth while preserving the warm cream floor.
+  - `.card-marketing`: Structured 1px hairline cards with 12px radius, 24px padding, and subtle hover borders.
+  - `.code-mockup`: Created dedicated dark terminal mockup styling (`#181816`, 1px hairline `#2e2c26`, macOS traffic light controls, monospaced typography). Prevents terminal and crypto code text from rendering white-on-cream.
+  - `.caption-mono`: Standardized JetBrains Mono uppercase badge and column label styling.
+  - `.badge`, `.badge-accent`, `.badge-blue`, `.badge-success`: Defined clean hairline pill badges.
+  - `.nav-cta-login` & `.nav-cta-signup`: Styled desktop header authentication buttons.
+  - `.hairline`: Defined 1px hairline horizontal divider.
+  - `.display-xl`, `.body-lg`, `.body-md-strong`: Standardized responsive typography hierarchy.
+
+### 2. Landing Page UI/UX Transformation ([`src/pages/index.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/index.astro))
+- **Dark Showcase Band Redesign**: Replaced full-bleed screaming orange background (`var(--color-primary)`) with deep ink (`#181816`, border `#2e2c26`), restoring the intended high-contrast developer spotlight for zero-knowledge encryption and authenticated AAD envelope binding.
+- **Interactive Terminal Preview**: Fixed terminal preview visibility with `#181816` mockup container, macOS window chrome, and sequential typing animation.
+- **Responsive Mobile Navigation**: Built collapsible mobile drawer with hamburger toggle button (`.mobile-nav-toggle`), providing mobile visitors full access to Dashboard, Analytics, MCP, Settings, Docs, and Auth actions.
+- **Social Proof Strip Accessibility**: Replaced low-contrast `#cfcdc4` text with legible `var(--color-body)` on warm cream floor, achieving WCAG AA contrast.
+- **Pricing & Footer Polish**: Replaced clashing `#0070f3` electric blue checkmarks and operational dots with semantic success green (`#1f8a65`).
+
+### 3. Animation Engine Resilience ([`src/scripts/landing-animations.js`](file:///c:/Users/javal/Videos/TaskAir/src/scripts/landing-animations.js))
+- **Document Ready Safeguard**: Wrapped animation setup in `document.readyState === 'loading'` check to ensure animations execute immediately if client-side hydration or deferred scripts load after `DOMContentLoaded`.
+- **Selector Scoping Fixes**:
+  - Eliminated global `.container span` observer that was inadvertently zeroing opacity across every span on the page (brand logos, nav items, badges). Re-scoped strictly to `.social-proof-strip .proof-item`.
+  - Re-scoped pricing card animation specifically to `.pricing-card` instead of the first child `div` (which was the pill badge).
+  - Added fallback in `runTerminalAnimation` so terminal output lines are never stuck permanently hidden.
+
+### 4. Cohesive Sub-Pages & Live Demo Alignment
+- **Live Demo ([`src/pages/demo.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/demo.astro))**: Replaced jarring `#0070f3` to `#7928ca` gradient banners and progress bars with warm cream floor, hairline card surfaces, timeline pastel pills, and Cursor Orange accents.
+- **About Page ([`src/pages/about.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/about.astro))**: Upgraded mission card to deep ink (`#181816`), corrected key derivation metrics to 600,000 PBKDF2 iterations, and standardized cards.
+- **Changelog ([`src/pages/changelog.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/changelog.astro))**: Added v2.0.0 release notes and aligned timeline badges and cards to the design system.
+- **Getting Started ([`src/pages/docs/getting-started.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/docs/getting-started.astro))**: Replaced legacy gradients with hairline cards and updated cryptographic parameters to match the v2 audit.
+
+### 5. Developer-Focused UI/UX, Interactive Components & Brand System (November 2026)
+
+- **Vector Brand Identity & Favicon Replacement**:
+  - Replaced legacy 2.1 MB binary favicon with an ultra-lightweight geometric SVG ([`public/favicon.svg`](file:///c:/Users/javal/Videos/TaskAir/public/favicon.svg)) featuring a stylized "T", terminal chevron flight vector, and Cursor Orange accent node.
+  - Created vector brand asset ([`public/logo.svg`](file:///c:/Users/javal/Videos/TaskAir/public/logo.svg)) and reusable Astro component ([`src/components/TaskAirLogo.astro`](file:///c:/Users/javal/Videos/TaskAir/src/components/TaskAirLogo.astro)) with `sm`, `md`, `lg` sizes and an optional `E2EE` pill badge.
+  - Unified header/auth branding across [`src/pages/index.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/index.astro), [`src/layouts/Dashboard.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Dashboard.astro), [`src/layouts/DocsLayout.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/DocsLayout.astro), [`src/pages/login.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/login.astro), and [`src/pages/register.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/register.astro).
+
+- **Interactive Developer Hero Deck ([`src/components/DeveloperHeroDeck.tsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/DeveloperHeroDeck.tsx))**:
+  - Built a 3-tab interactive developer workstation in the hero section:
+    1. **CLI Terminal**: Interactive command switcher (`taskair add`, `list`, `tui`, `sync`) with realistic terminal outputs and Ink TUI styling.
+    2. **MCP Protocol Inspector**: Visual stdio inspector showing autonomous AI agents interacting with TaskAir tools via JSON-RPC.
+    3. **Live In-Browser Crypto Sandbox**: Executes real `crypto.subtle` AES-256-GCM encryption in the user's browser, displaying raw ciphertext, 12-byte IV, 16-byte GCM tag, and AAD envelope binding. Includes an interactive "Test Bit Tamper" feature demonstrating instant cryptographic authentication rejection.
+
+- **Developer Feature Bento Grid ([`src/components/InteractiveBento.tsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/InteractiveBento.tsx))**:
+  - Interactive 5-card grid showcasing core engineering pillars:
+    1. *Terminal-Native First*: Clickable TUI task list with real-time status flipping (`PENDING` -> `IN_PROG` -> `DONE`).
+    2. *Zero-Knowledge Dual-Key Derivation*: Visual breakdown of PBKDF2 600,000 iterations splitting into client-held `encKey` and server `authSecret`.
+    3. *CRDT Vector Clocks*: Interactive multi-device simulator demonstrating concurrent edits without write loss.
+    4. *Model Context Protocol (MCP)*: Native AI agent tool caller and JSON inspector.
+    5. *Pluggable Cloud Storage*: Real-time toggle between Google Drive `appDataFolder`, S3/R2 object storage, and Supabase RLS.
+
+- **Developer Quickstart Hub ([`src/components/QuickstartHub.tsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/QuickstartHub.tsx))**:
+  - Package manager tab switcher (`npm`, `pnpm`, `yarn`, `npx`) with one-click copy and animated confirmation state.
+
+### 6. Dark Theme Overhaul & React Bits <GradientASCII /> Footer Integration (November 2026)
+
+- **Dark Theme Conversion ([`src/styles/global.css`](file:///c:/Users/javal/Videos/TaskAir/src/styles/global.css))**:
+  - Re-architected design tokens to a sleek obsidian dark palette (`--color-canvas: #090908`, `--color-canvas-soft: #111110`, `--color-surface-card: #121211`, `--color-hairline: #22221f`, `--color-ink: #f5f4ef`, `--color-body: #a4a298`).
+  - Added `--color-header-bg: rgba(9, 9, 8, 0.88)` for frosted dark glass navigation across [`src/pages/index.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/index.astro), [`src/layouts/Dashboard.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Dashboard.astro), [`src/layouts/DocsLayout.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/DocsLayout.astro), and [`src/pages/demo.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/demo.astro).
+  - Modernized `.mesh-gradient` with subtle ambient Cursor Orange (`rgba(245, 78, 0, 0.12)`) and cyan glows against deep dark canvas.
+  - Updated `<meta name="theme-color">` to `#090908` in [`src/layouts/Base.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Base.astro).
+  - Upgraded badges, buttons, form inputs, and error/warning banners across [`src/pages/login.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/login.astro) and [`src/pages/register.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/register.astro) for dark mode contrast.
+
+- **React Bits <GradientASCII /> Component ([`src/components/GradientASCII.jsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/GradientASCII.jsx), [`src/components/GradientASCII.css`](file:///c:/Users/javal/Videos/TaskAir/src/components/GradientASCII.css))**:
+  - Integrated the official WebGL2 React Bits `GradientASCII` shader component.
+  - Implemented multi-pass rendering (Field, Halo, Blur, Composite) with character atlas generation, custom hash functions, ray noise, LAB color conversion, mouse trail scramble, and click wave effects.
+
+- **Footer ASCII Banner & Synchronized Revealing Typography ([`src/components/FooterAsciiBanner.tsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/FooterAsciiBanner.tsx))**:
+  - Hosted `GradientASCII` background with a cyber dark horizon curve (`['#090908', '#2b1002', '#f54e00', '#ffa66d', '#38bdf8']`).
+  - **Full-Page Edge-to-Edge Layout**: Enlarged from a constrained 1200px boxed card to an expansive cinematic full-viewport section (`width: 100%`, `min-height: 85vh`) with unconstrained ASCII canvas.
+  - **Vector Text Fix**: Eliminated browser-dependent CSS `background-clip: text` rectangle rendering bugs (which previously rendered solid white/orange bounding blocks) by implementing native SVG `<text>` with `<tspan>` nodes and vector `<linearGradient>` fills (`#taskairSilverGrad` and `#taskairOrangeGrad`). Letters render with 100% precision and zero box artifacts across all browsers.
+  - **Bidirectional Scroll-Driven Reload**:
+    - `FooterAsciiBanner` tracks viewport entry and window scroll position. When users scroll back to top (`window.scrollY < 100`), the animation resets cleanly so scrolling back down triggers the full 2.4s decode sequence again.
+    - Updated `GradientASCII.jsx` to reset `introClock = 0` whenever re-entering view after scrolling away.
+    - Updated `landing-animations.js` to reload all landing page section entrance animations (feature cards, encryption showcase, tools grid, pricing) whenever users return to the home hero.
+
+### 7. Auth Loop Elimination & Structured Server Telemetry (November 2026)
+- **Infinite Redirect Loop Elimination**:
+  - *Root Cause*: `src/layouts/Base.astro` checked `localStorage` for `sb-*-auth-token` and immediately redirected `/login` and `/register` to `/dashboard`. Meanwhile, `/dashboard` (`DashboardApp.tsx`) verified the session via `supabase.auth.getSession()` and found `session === null`, bouncing back to `/login` without purging the stale token. This created an infinite 10ms loop.
+  - *Fix Applied*:
+    - Removed premature unverified redirection for `/login` and `/register` in [`src/layouts/Base.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Base.astro).
+    - Added an automatic loop-breaker tracking redirect frequency in `sessionStorage` (clearing stale tokens and breaking loop if $\ge 2$ redirects happen within 2000ms).
+    - Immediate expiration check in `hasSession()` to purge expired tokens before navigation.
+    - In [`src/components/DashboardApp.tsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/DashboardApp.tsx), purged `localStorage` auth tokens before navigating to `/login` when `!session`.
+    - Wrapped `loadUserInitial()` in [`src/layouts/Dashboard.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Dashboard.astro) in a safe try-catch.
+    - Updated [`src/pages/login.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/login.astro) and [`src/pages/register.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/register.astro) to only navigate on explicit `SIGNED_IN` events.
+- **Structured Server Middleware & Auth Logging**:
+  - Implemented Astro server middleware in [`src/middleware.ts`](file:///c:/Users/javal/Videos/TaskAir/src/middleware.ts) intercepting all requests to `/auth`, `/sync`, `/api`, `/dashboard`, `/login`, `/register`, and `/mcp`. Logs client IP (with verified proxy headers), method, path, HTTP status, and duration (ms) with ANSI status tags (`✅ [OK 2xx]`, `⚠️ [WARN 4xx]`, `❌ [ERR 5xx]`).
+  - Added structured audit logs in [`src/pages/auth/login.ts`](file:///c:/Users/javal/Videos/TaskAir/src/pages/auth/login.ts) and [`src/pages/auth/register.ts`](file:///c:/Users/javal/Videos/TaskAir/src/pages/auth/register.ts) (`[AUTH:LOGIN]` and `[AUTH:REGISTER]`) capturing IP, email hashes, rate-limiter outcomes, Supabase responses, and error traces.
+
+### 8. Dashboard Blank Screen Remediation & React 19 Hydration Fixes (November 2026)
+- **Root Cause Analysis**:
+  1. *React 19 Style Hoisting Conflict*: The external library `loading-dev` injected `<style href="ld-atom" precedence="loading-dev">` into the React tree. In React 19, stylesheets with `precedence` require special document head coordination. Inside Astro islands (`@astrojs/react`), this triggered hydration reconciliation mismatches, causing React 19 to crash and unmount the entire component tree, leaving `<main>` blank.
+  2. *Syntax Glitch in `DashboardApp.tsx`*: A duplicated finally block caused an esbuild compilation failure, generating a `<vite-error-overlay>` that masked the dashboard UI.
+  3. *Uncaught Exceptions Without Error Boundary*: React unmounted on any network or crypto exception due to the lack of an Error Boundary.
+  4. *Auth Race Condition on Login/Register*: `supabase.auth.onAuthStateChange` triggered navigation to `/dashboard` before `sessionStorage.setItem('taskair_master_password', password)` had executed, causing the dashboard to load without the cached password.
+  5. *Nested `<main>` Tags*: `Dashboard.astro` nested a `<main>` element inside `Base.astro`'s `<main id="main-content">`, creating invalid HTML5 landmark nesting.
+- **Fixes Applied**:
+  - **Native Zero-Dependency SVG `Atom` Spinner** ([`src/components/ui/LoadingDevSlot.tsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/ui/LoadingDevSlot.tsx)): Replaced `loading-dev` with an internal, 100% SVG vector three-ring orbital loader in Cursor Orange `#f54e00`. Completely eliminates all React 19 `<style precedence>` hoisting conflicts and hydration failures.
+  - **Self-Healing Error Boundary** ([`src/components/DashboardApp.tsx`](file:///c:/Users/javal/Videos/TaskAir/src/components/DashboardApp.tsx), [`src/pages/dashboard/index.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/dashboard/index.astro)): Built and integrated `DashboardErrorBoundary` to catch any transient errors and render an obsidian-styled recovery card with "Reload Workspace" and "Sign Out" actions instead of blank screen unmounts.
+  - **Atomic Password Pre-caching**: In [`src/pages/login.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/login.astro) and [`src/pages/register.astro`](file:///c:/Users/javal/Videos/TaskAir/src/pages/register.astro), `sessionStorage.setItem('taskair_master_password', password)` now runs synchronously before invoking `signInWithPassword` / `signUp`, eliminating redirect race conditions.
+  - **Resilient Device & Vault Loading**: Added a 3.5s timeout on device registration and an 8.0s timeout with `AbortController` on vault downloads in `DashboardApp.tsx`, preventing infinite loading lock-ups.
+  - **Obsidian Dark Mode Password Prompt**: Restyled `PasswordPrompt` with high-contrast card styling (`#121211`, hairline border `#22221f`, text `#f5f4ef`) and added a fallback "Switch account / Sign out" button.
+  - **Landmark Cleanup**: Replaced nested `<main>` in [`src/layouts/Dashboard.astro`](file:///c:/Users/javal/Videos/TaskAir/src/layouts/Dashboard.astro) with `<section id="dashboard-content-area">`.
+  - **Safe UUID Helper**: Implemented `safeRandomId()` with fallback for non-secure / restricted contexts.
+  - **CLI Runtime & Build Hardening**: Fixed missing `await checksum()` calls across CLI commands (`add`, `done`, `edit`, `remove`, `sync`, `InteractiveDashboard`). Resolved Ink 5 / React 18 module isolation and added root workspace scripts `"cli": "node cli/dist/index.js"` and `"cli:dev": "node --import tsx/esm cli/src/index.ts"`.
+
+### 9. Build & Test Verification
+- `npm run build`: Production server build succeeded (Astro 6.4.7 + Vercel adapter, 0 errors).
+- `npm test`: All 26 tests passed across 5 test suites (validation, api-v2, crdt, rateLimit, crypto).

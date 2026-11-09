@@ -8,6 +8,7 @@ import type { Task, Priority, TaskBundle } from '../lib/types.js';
 import { Spinner } from '../components/Spinner.js';
 import { StarBurst, StatusBadge } from '../components/StarBurst.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
+import { BRAND } from '../lib/theme.js';
 import { encrypt, checksum } from '../lib/crypto.js';
 import { apiUploadSync } from '../lib/api.js';
 
@@ -63,7 +64,7 @@ function AddUI({
         };
 
         const plaintext = JSON.stringify(bundle);
-        const blobChecksum = checksum(plaintext);
+        const blobChecksum = await checksum(plaintext);
         const syncPassword = auth.password;
 
         if (!syncPassword) {
@@ -109,26 +110,26 @@ function AddUI({
       <MiniHeader />
 
       {status === 'working' && (
-        <Spinner label="Creating task…" type="star" color="magenta" />
+        <Spinner label="Creating task…" type="star" color={BRAND.orange} />
       )}
 
       {status === 'success' && (
         <Box flexDirection="column">
-          <StarBurst label={`Task created! ID: ${taskId}`} color="cyan" />
+          <StarBurst label={`Task created! ID: ${taskId}`} color={BRAND.orange} />
           <Box marginTop={1} flexDirection="column">
             <Box>
-              <Text color="gray">  Description: </Text>
-              <Text color="white">{description}</Text>
+              <Text color={BRAND.muted}>  Description: </Text>
+              <Text color={BRAND.white} bold>{description}</Text>
             </Box>
             <Box>
-              <Text color="gray">  Priority:    </Text>
+              <Text color={BRAND.muted}>  Priority:    </Text>
               <Text
                 color={
                   priority === 'high'
-                    ? 'red'
+                    ? BRAND.error
                     : priority === 'medium'
-                    ? 'yellow'
-                    : 'green'
+                      ? BRAND.warning
+                      : BRAND.success
                 }
                 bold
               >
@@ -137,29 +138,29 @@ function AddUI({
             </Box>
             {due && (
               <Box>
-                <Text color="gray">  Due date:    </Text>
-                <Text color="cyan">{due}</Text>
+                <Text color={BRAND.muted}>  Due date:    </Text>
+                <Text color={BRAND.orange}>{due}</Text>
               </Box>
             )}
             {tags.length > 0 && (
               <Box>
-                <Text color="gray">  Tags:        </Text>
-                <Text color="#7B61FF">{tags.join(', ')}</Text>
+                <Text color={BRAND.muted}>  Tags:        </Text>
+                <Text color={BRAND.tag}>{tags.map(t => `#${t}`).join(' ')}</Text>
               </Box>
             )}
             <Box marginTop={1}>
-              <Text color="gray">  Sync:        </Text>
+              <Text color={BRAND.muted}>  Sync:        </Text>
               {syncStatus === 'syncing' && (
-                <Text color="magenta">Syncing to cloud (E2E encrypted)...</Text>
+                <Text color={BRAND.orange}>Syncing to cloud (E2E encrypted)...</Text>
               )}
               {syncStatus === 'synced' && (
-                <Text color="green">✓ Synced to cloud</Text>
+                <Text color={BRAND.success}>✓ Synced to cloud</Text>
               )}
               {syncStatus === 'offline' && (
-                <Text color="yellow">☁ Offline (queued locally)</Text>
+                <Text color={BRAND.warning}>☁ Offline (queued locally)</Text>
               )}
               {syncStatus === 'failed' && (
-                <Text color="red">✗ {syncMessage}</Text>
+                <Text color={BRAND.error}>✗ {syncMessage}</Text>
               )}
             </Box>
           </Box>

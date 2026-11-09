@@ -41,24 +41,82 @@ if (redisUrl && redisToken) {
   } catch (err) {
     console.warn('Failed to initialize Upstash Redis rate limiter:', err);
   }
-} else {
-  console.warn('Upstash Redis env vars missing (UPSTASH_REDIS_REST_URL/TOKEN). Rate limiting is disabled.');
+}
+
+// ─── Bounded In-Memory Sliding-Window Fallback Limiter (SEC-03) ───────────────
+// Ensures fail-secure behavior when Redis credentials are not configured or Redis is down.
+
+interface MemoryLimitEntry {
+  count: number;
+  resetAt: number;
+}
+
+const MAX_MEMORY_ENTRIES = 10_000;
+const memoryStore = new Map<string, MemoryLimitEntry>();
+
+function checkMemoryRateLimit(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+
+  // Periodic pruning if cache exceeds max entries
+  if (memoryStore.size > MAX_MEMORY_ENTRIES) {
+    for (const [k, v] of memoryStore.entries()) {
+      if (now > v.resetAt) {
+        memoryStore.delete(k);
+      }
+    }
+  }
+
+  const entry = memoryStore.get(key);
+  if (!entry || now > entry.resetAt) {
+    memoryStore.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+
+  if (entry.count >= limit) {
+    return false;
+  }
+
+  entry.count += 1;
+  return true;
 }
 
 /**
- * Checks the rate limit for a given IP.
- * Fails open (returns true) if Upstash is not configured or fails.
+ * Extracts the trusted client IP address, prioritizing platform-verified headers (Vercel).
+ * Prevents client-spoofed X-Forwarded-For bypasses.
  */
-export async function checkRateLimit(ip: string, type: 'auth' | 'sync'): Promise<boolean> {
+export function extractTrustedIp(request: Request, fallbackAddress?: string): string {
+  // Prefer platform-verified header on Vercel, taking only the first client hop
+  const vercelIp = request.headers.get('x-vercel-forwarded-for');
+  if (vercelIp) {
+    return vercelIp.split(',')[0].trim();
+  }
+
+  const xff = request.headers.get('x-forwarded-for');
+  if (xff) {
+    return xff.split(',')[0].trim();
+  }
+
+  return fallbackAddress || '127.0.0.1';
+}
+
+/**
+ * Checks rate limit for a given key (e.g., `ip:${clientIp}` or `acct:${emailHash}`).
+ * Uses Upstash Redis if available, or falls back to the in-memory bounded limiter.
+ */
+export async function checkRateLimit(key: string, type: 'auth' | 'sync'): Promise<boolean> {
   const limiter = type === 'auth' ? authLimiter : syncLimiter;
-  if (!limiter) {
-    return true; // Bypass rate limit if not configured/initialized
+  const limitCount = type === 'auth' ? 5 : 30;
+  const windowMs = 60_000; // 1 minute
+
+  if (limiter) {
+    try {
+      const { success } = await limiter.limit(key);
+      return success;
+    } catch (err) {
+      console.warn(`Upstash limiter error for ${key}, using memory fallback:`, err);
+    }
   }
-  try {
-    const { success } = await limiter.limit(ip);
-    return success;
-  } catch (err) {
-    console.error(`Rate limiter error for ${type}:`, err);
-    return true; // Bypass on error so we don't block users
-  }
+
+  // Fail-secure: use bounded in-memory rate limiter instead of completely bypassing
+  return checkMemoryRateLimit(`${type}:${key}`, limitCount, windowMs);
 }

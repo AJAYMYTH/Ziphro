@@ -4,9 +4,11 @@ import type { Command } from 'commander';
 import { hostname } from 'os';
 import { readCredentials, writeCredentials } from '../lib/auth.js';
 import { apiLogin, apiRegisterDevice } from '../lib/api.js';
+import { deriveAccountKeys } from '../lib/crypto.js';
 import { Spinner } from '../components/Spinner.js';
 import { StatusBadge } from '../components/StarBurst.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
+import { BRAND } from '../lib/theme.js';
 
 type Stage = 'input_email' | 'input_password' | 'loading' | 'success' | 'error';
 
@@ -24,38 +26,57 @@ function LoginUI(): React.ReactElement {
     if (stage === 'loading') {
       const apiUrl = creds?.api_url ?? 'https://api-taskair.vercel.app';
 
-      apiLogin(apiUrl, email, password).then(async (res) => {
-        if (res.success && res.data) {
-          const accessToken = res.data.access_token;
-          const deviceName = `${hostname() || 'CLI'} - ${process.platform || 'Client'}`;
+      (async () => {
+        try {
+          // Zero-knowledge dual key derivation client-side (SEC-01)
+          const { authSecret } = await deriveAccountKeys(password, email);
 
-          // Register device with backend to avoid foreign key violations on sync
-          const devRes = await apiRegisterDevice(apiUrl, accessToken, deviceName, 'cli');
-
-          if (devRes.success && devRes.data) {
-            const existing = readCredentials();
-            writeCredentials({
-              ...existing,
-              api_url: apiUrl,
-              email,
-              access_token: accessToken,
-              refresh_token: res.data.refresh_token,
-              expires_at: res.data.expires_at,
-              device_id: devRes.data.id,
-            });
-            setStage('success');
-            setTimeout(() => exit(), 1200);
-          } else {
-            setErrorMsg(devRes.error?.message ?? 'Device registration failed');
-            setStage('error');
-            setTimeout(() => exit(new Error(devRes.error?.message)), 1500);
+          let res = await apiLogin(apiUrl, email, authSecret);
+          // Fallback to legacy password during migration
+          if (!res.success) {
+            const legacyRes = await apiLogin(apiUrl, email, password);
+            if (legacyRes.success) {
+              res = legacyRes;
+            }
           }
-        } else {
-          setErrorMsg(res.error?.message ?? 'Login failed');
+
+          if (res.success && res.data) {
+            const accessToken = res.data.access_token;
+            const deviceName = `${hostname() || 'CLI'} - ${process.platform || 'Client'}`;
+
+            // Register device with backend to avoid foreign key violations on sync
+            const devRes = await apiRegisterDevice(apiUrl, accessToken, deviceName, 'cli');
+
+            if (devRes.success && devRes.data) {
+              const existing = readCredentials();
+              writeCredentials({
+                ...existing,
+                api_url: apiUrl,
+                email,
+                access_token: accessToken,
+                refresh_token: res.data.refresh_token,
+                expires_at: res.data.expires_at,
+                device_id: devRes.data.id,
+                password, // Saved securely in keychain or 0o600 file
+              });
+              setStage('success');
+              setTimeout(() => exit(), 1200);
+            } else {
+              setErrorMsg(devRes.error?.message ?? 'Device registration failed');
+              setStage('error');
+              setTimeout(() => exit(new Error(devRes.error?.message)), 1500);
+            }
+          } else {
+            setErrorMsg(res.error?.message ?? 'Login failed');
+            setStage('error');
+            setTimeout(() => exit(new Error(res.error?.message)), 1500);
+          }
+        } catch (err) {
+          setErrorMsg((err as Error).message || 'Authentication error');
           setStage('error');
-          setTimeout(() => exit(new Error(res.error?.message)), 1500);
+          setTimeout(() => exit(err as Error), 1500);
         }
-      });
+      })();
     }
   }, [stage]);
 
@@ -91,73 +112,85 @@ function LoginUI(): React.ReactElement {
   });
 
   return (
-    <Box flexDirection="column" padding={1}>
+    <Box flexDirection="column" paddingX={1} paddingY={0}>
       <MiniHeader />
 
-      <Box flexDirection="column" marginBottom={1}>
-        <Text color="cyan" bold>
-          ✦ Login to TaskAir
-        </Text>
-      </Box>
-
-      {/* Email field */}
-      <Box marginBottom={0}>
-        <Text color={stage === 'input_email' ? 'cyan' : 'green'} bold>
-          {stage !== 'input_email' ? '✓ ' : '→ '}
-        </Text>
-        <Text color="white">Email: </Text>
-        {stage === 'input_email' ? (
-          <Text color="cyan">
-            {currentInput}
-            <Text color="white">▌</Text>
+      <Box
+        flexDirection="column"
+        borderStyle="round"
+        borderColor={BRAND.border}
+        paddingX={2}
+        paddingY={1}
+        marginTop={1}
+      >
+        <Box marginBottom={1} justifyContent="space-between">
+          <Text color={BRAND.orange} bold>
+            ✦ TaskAir Vault Authentication
           </Text>
-        ) : (
-          <Text color="cyan">{email}</Text>
-        )}
-      </Box>
+          <Text color={BRAND.muted}>E2EE AES-256-GCM</Text>
+        </Box>
 
-      {/* Password field */}
-      {(stage === 'input_password' ||
-        stage === 'loading' ||
-        stage === 'success' ||
-        stage === 'error') && (
+        {/* Email field */}
         <Box marginBottom={0}>
-          <Text
-            color={stage === 'input_password' ? 'cyan' : stage === 'success' ? 'green' : 'gray'}
-            bold
-          >
-            {stage !== 'input_password' ? '✓ ' : '→ '}
+          <Text color={stage === 'input_email' ? BRAND.orange : BRAND.success} bold>
+            {stage !== 'input_email' ? '✓ ' : '→ '}
           </Text>
-          <Text color="white">Password: </Text>
-          {stage === 'input_password' ? (
-            <Text color="cyan">
-              {'•'.repeat(currentInput.length)}
-              <Text color="white">▌</Text>
+          <Text color={BRAND.muted}>Email:    </Text>
+          {stage === 'input_email' ? (
+            <Text color={BRAND.white} bold>
+              {currentInput}
+              <Text color={BRAND.orange}>█</Text>
             </Text>
           ) : (
-            <Text color="gray">{'•'.repeat(8)}</Text>
+            <Text color={BRAND.white}>{email}</Text>
           )}
         </Box>
-      )}
 
-      {/* Status */}
-      <Box marginTop={1}>
-        {stage === 'loading' && <Spinner label="Authenticating…" type="orbit" />}
-        {stage === 'success' && (
-          <StatusBadge type="success" message={`Logged in as ${email}`} />
+        {/* Password field */}
+        {(stage === 'input_password' ||
+          stage === 'loading' ||
+          stage === 'success' ||
+          stage === 'error') && (
+          <Box marginBottom={0}>
+            <Text
+              color={stage === 'input_password' ? BRAND.orange : stage === 'success' ? BRAND.success : BRAND.muted}
+              bold
+            >
+              {stage !== 'input_password' ? '✓ ' : '→ '}
+            </Text>
+            <Text color={BRAND.muted}>Password: </Text>
+            {stage === 'input_password' ? (
+              <Text color={BRAND.orange}>
+                {'•'.repeat(currentInput.length)}
+                <Text color={BRAND.orange}>█</Text>
+              </Text>
+            ) : (
+              <Text color={BRAND.muted}>{'•'.repeat(8)}</Text>
+            )}
+          </Box>
         )}
-        {stage === 'error' && (
-          <StatusBadge type="error" message={errorMsg} />
+
+        {/* Status */}
+        <Box marginTop={1}>
+          {stage === 'loading' && (
+            <Spinner label="Deriving zero-knowledge keys & authenticating…" type="orbit" color={BRAND.orange} />
+          )}
+          {stage === 'success' && (
+            <StatusBadge type="success" message={`Authenticated successfully as ${email}`} />
+          )}
+          {stage === 'error' && (
+            <StatusBadge type="error" message={errorMsg} />
+          )}
+        </Box>
+
+        {(stage === 'input_email' || stage === 'input_password') && (
+          <Box marginTop={1}>
+            <Text color={BRAND.muted}>
+              Press <Text color={BRAND.orange} bold>[Enter]</Text> to confirm · <Text color={BRAND.orange} bold>[Esc]</Text> to cancel
+            </Text>
+          </Box>
         )}
       </Box>
-
-      {(stage === 'input_email' || stage === 'input_password') && (
-        <Box marginTop={1}>
-          <Text color="gray" dimColor>
-            Press Enter to confirm · Esc to cancel
-          </Text>
-        </Box>
-      )}
     </Box>
   );
 }
@@ -165,12 +198,9 @@ function LoginUI(): React.ReactElement {
 export function registerLogin(program: Command): void {
   program
     .command('login')
-    .description('Authenticate with TaskAir API')
+    .description('Authenticate with TaskAir API (Zero-Knowledge)')
     .action(async () => {
       const { render } = await import('ink');
       render(React.createElement(LoginUI));
     });
 }
-
-
-

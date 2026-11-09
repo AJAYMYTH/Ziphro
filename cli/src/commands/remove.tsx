@@ -7,6 +7,7 @@ import type { TaskBundle } from '../lib/types.js';
 import { Spinner } from '../components/Spinner.js';
 import { StarBurst, StatusBadge } from '../components/StarBurst.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
+import { BRAND } from '../lib/theme.js';
 import { encrypt, checksum } from '../lib/crypto.js';
 import { apiUploadSync } from '../lib/api.js';
 
@@ -43,7 +44,7 @@ function RemoveUI({ id, force }: RemoveUIProps): React.ReactElement {
         };
 
         const plaintext = JSON.stringify(bundle);
-        const blobChecksum = checksum(plaintext);
+        const blobChecksum = await checksum(plaintext);
         const syncPassword = auth.password;
 
         if (!syncPassword) {
@@ -122,64 +123,75 @@ function RemoveUI({ id, force }: RemoveUIProps): React.ReactElement {
   });
 
   return (
-    <Box flexDirection="column" padding={1}>
+    <Box flexDirection="column" paddingX={1} paddingY={0}>
       <MiniHeader />
 
       {!task && stage !== 'error' && (
-        <StatusBadge type="error" message={`No task found with ID "${id}"`} />
+        <Box marginTop={1}>
+          <StatusBadge type="error" message={`No task found with ID "${id}"`} />
+        </Box>
       )}
 
       {task && stage === 'confirm' && (
-        <Box flexDirection="column">
+        <Box
+          flexDirection="column"
+          borderStyle="round"
+          borderColor={BRAND.border}
+          paddingX={2}
+          paddingY={1}
+          marginTop={1}
+        >
           <Box marginBottom={1}>
-            <Text color="yellow" bold>⚠ </Text>
-            <Text color="white">Delete this task?</Text>
+            <Text color={BRAND.warning} bold>⚠ </Text>
+            <Text color={BRAND.white} bold>Delete this task?</Text>
           </Box>
-          <Box marginBottom={1} paddingX={2} flexDirection="column">
+          <Box marginBottom={1} paddingX={1} flexDirection="column">
             <Box>
-              <Text color="gray">ID:          </Text>
-              <Text color="cyan">{task.id.slice(0, 8)}</Text>
+              <Text color={BRAND.muted}>ID:          </Text>
+              <Text color={BRAND.orange} bold>{task.id.slice(0, 8)}</Text>
             </Box>
             <Box>
-              <Text color="gray">Description: </Text>
-              <Text color="white">{task.description}</Text>
+              <Text color={BRAND.muted}>Description: </Text>
+              <Text color={BRAND.white}>{task.description}</Text>
             </Box>
             <Box>
-              <Text color="gray">Status:      </Text>
-              <Text color="yellow">{task.status}</Text>
+              <Text color={BRAND.muted}>Status:      </Text>
+              <Text color={task.status === 'completed' ? BRAND.success : BRAND.warning}>{task.status}</Text>
             </Box>
           </Box>
           <Box>
-            <Text color="gray">Type </Text>
-            <Text color="green" bold>y</Text>
-            <Text color="gray"> to confirm or </Text>
-            <Text color="red" bold>n</Text>
-            <Text color="gray"> to cancel: </Text>
+            <Text color={BRAND.muted}>Type </Text>
+            <Text color={BRAND.success} bold>[y]</Text>
+            <Text color={BRAND.muted}> to confirm or </Text>
+            <Text color={BRAND.error} bold>[n / Esc]</Text>
+            <Text color={BRAND.muted}> to cancel</Text>
           </Box>
         </Box>
       )}
 
       {stage === 'deleting' && (
-        <Spinner label="Removing task…" type="star" color="cyan" />
+        <Box marginTop={1}>
+          <Spinner label="Removing task…" type="star" color={BRAND.orange} />
+        </Box>
       )}
 
       {stage === 'success' && (
-        <Box flexDirection="column">
-          <StarBurst label={message} color="cyan" />
+        <Box flexDirection="column" marginTop={1}>
+          <StarBurst label={message} color={BRAND.orange} />
           <Box marginTop={1} flexDirection="column">
             <Box>
-              <Text color="gray">  Sync: </Text>
+              <Text color={BRAND.muted}>  Sync: </Text>
               {syncStatus === 'syncing' && (
-                <Text color="magenta">Syncing to cloud (E2E encrypted)...</Text>
+                <Text color={BRAND.orange}>Syncing to cloud (E2E encrypted)...</Text>
               )}
               {syncStatus === 'synced' && (
-                <Text color="green">✓ Synced to cloud</Text>
+                <Text color={BRAND.success}>✓ Synced to cloud</Text>
               )}
               {syncStatus === 'offline' && (
-                <Text color="yellow">☁ Offline (queued locally)</Text>
+                <Text color={BRAND.warning}>☁ Offline (queued locally)</Text>
               )}
               {syncStatus === 'failed' && (
-                <Text color="red">✗ {syncMessage}</Text>
+                <Text color={BRAND.error}>✗ {syncMessage}</Text>
               )}
             </Box>
           </Box>
