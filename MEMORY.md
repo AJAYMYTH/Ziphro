@@ -117,6 +117,7 @@ TaskAir is an end-to-end encrypted (E2EE), zero-knowledge task management ecosys
 - **Instant Rendering**: Removed all blocking typewriter animations and neon rainbow loops in favor of executive dual-tone typography.
 - **Mathematical Border Perfection**: Responsive `TaskTable` automatically adjusts columns according to viewport width and eliminates row separator visual glitches.
 - **Dynamic Version Indicator**: Interactive Dashboard footer displays live `TaskAir v${CLI_VERSION}`.
+- **Streamlined Documentation (`README.md`)**: Rewrote project documentation with architectural diagrams, CLI v2.0 command deck reference, zero-knowledge vault overview, and strictly sanitized environment configuration without exposed secrets.
 
 ### 4. Unified CLI Brand Design System (`cli/src/lib/theme.ts`)
 - **Centralized Brand Palette**:
