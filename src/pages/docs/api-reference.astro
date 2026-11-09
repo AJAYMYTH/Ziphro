@@ -2,155 +2,244 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 ---
 
-<DocsLayout title="API Reference" activeTab="api-reference">
-  <div class="prose">
-    <h1 class="display-lg" style="margin-bottom: var(--space-sm); font-size: 36px; font-weight: 600; tracking: -0.03em;">API Reference</h1>
-    <p class="body-lg" style="color: var(--color-body); margin-bottom: var(--space-lg); line-height: 1.7; font-size: 18px;">
-      Use the TaskAir HTTP API to integrate with custom applications, build automation pipelines, or interact directly with the synchronization layer.
-    </p>
-
-    <div style="background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: var(--space-md); margin-bottom: var(--space-xl); display: flex; align-items: center; gap: 8px;">
-      <span class="badge badge-blue">Base URL</span>
-      <code class="code-text" style="font-family: var(--font-mono); font-size: 13px; color: var(--color-ink);">https://api.taskair.dev</code>
+<DocsLayout title="API Reference (v2)" activeTab="api-reference">
+  <div class="prose" style="max-width: 840px;">
+    <!-- Page Header (Cursor display font weight 400) -->
+    <div style="margin-bottom: var(--space-xl);">
+      <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+        <span class="badge-pill">v2 Hardened Contract</span>
+        <span class="caption" style="color: var(--color-muted);">Zero-Knowledge · AES-256-GCM + AAD</span>
+      </div>
+      <h1 class="display-lg" style="margin-bottom: 8px; color: var(--color-ink);">API Reference</h1>
+      <p class="body-md" style="color: var(--color-body); line-height: 1.6;">
+        The TaskAir HTTP API acts as an <strong>untrusted encrypted-blob relay and revision coordinator</strong>. Task titles, descriptions, tags, priorities, and statuses never cross the network in plaintext.
+      </p>
     </div>
 
-    <!-- Security Header -->
-    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Authentication</h2>
-    <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-md); line-height: 1.5;">
-      All protected endpoints require your JWT token inside the <code>Authorization</code> header:
-    </p>
-    <div style="background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: var(--space-sm) var(--space-md); margin-bottom: var(--space-lg);">
-      <code style="font-family: var(--font-mono); font-size: 13px; color: var(--color-mute);">Authorization: Bearer &lt;your_jwt_access_token&gt;</code>
+    <!-- Base URLs banner -->
+    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 16px 20px; margin-bottom: var(--space-xl); display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+        <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted); font-family: var(--font-mono);">Production Base URL</span>
+        <code class="code-text" style="color: var(--color-primary); font-size: 13px;">https://taskair.vercel.app</code>
+      </div>
+      <div style="height: 1px; background: var(--color-hairline-soft);"></div>
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+        <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted); font-family: var(--font-mono);">Local Development</span>
+        <code class="code-text" style="color: var(--color-ink); font-size: 13px;">http://localhost:4321</code>
+      </div>
     </div>
 
-    <!-- API Sections -->
-    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Endpoints</h2>
+    <!-- Zero-Knowledge Key Hierarchy Callout -->
+    <div style="background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 20px; margin-bottom: var(--space-xl);">
+      <h3 style="font-size: 15px; font-weight: 600; color: var(--color-ink); margin-bottom: 6px;">Zero-Knowledge Key Hierarchy (Client-Side Only)</h3>
+      <p class="body-sm" style="color: var(--color-body); line-height: 1.6; margin-bottom: 12px;">
+        To prevent the server from seeing raw user passwords, clients derive two separate subkeys prior to any network call:
+      </p>
+      <ol class="body-sm" style="color: var(--color-body); padding-left: 20px; line-height: 1.6; margin: 0;">
+        <li><strong>masterKey</strong>: 256-bit key via <code>PBKDF2-HMAC-SHA256</code> (600,000 iterations over passphrase + lowercase email salt).</li>
+        <li><strong>authKey</strong>: <code>HKDF-SHA256(masterKey, info="taskair-auth-v2")</code> — Base64 verifier sent in place of passwords.</li>
+        <li><strong>encKey</strong>: <code>HKDF-SHA256(masterKey, info="taskair-encryption-v2")</code> — Kept in client RAM only to encrypt/decrypt task arrays with AES-256-GCM.</li>
+      </ol>
+    </div>
 
-    <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
-      
-      <!-- auth endpoints -->
-      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-          <span style="background: #10b981; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">POST</span>
-          <span style="font-family: var(--font-mono);">/auth/login</span>
-        </h3>
-        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px;">Authenticates user credentials and issues JWT and Refresh tokens.</p>
-        <p class="caption-mono" style="color: var(--color-mute); margin-bottom: 4px;"><strong>Body (JSON):</strong></p>
-        <pre style="background: var(--color-canvas-soft); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono); border: 1px solid var(--color-hairline); color: var(--color-body); margin-bottom: 8px;">{`{
-  "email": "user@example.com",
-  "password": "yourpassword"
+    <!-- Authentication Header section -->
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); color: var(--color-ink);">Authentication</h2>
+    <p class="body-sm" style="color: var(--color-body); margin-bottom: var(--space-md); line-height: 1.6;">
+      All protected endpoints require <code>Authorization: Bearer &lt;token&gt;</code> supporting dual token modes:
+    </p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: var(--space-xl);">
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: 14px;">
+        <span class="timeline-pill-read" style="margin-bottom: 8px;">Web JWT Session</span>
+        <p class="body-sm" style="color: var(--color-body); margin: 0;">Short-lived Supabase Auth access token or <code>sb-access-token</code> cookie.</p>
+      </div>
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: 14px;">
+        <span class="timeline-pill-edit" style="margin-bottom: 8px;">Device Sync Token</span>
+        <p class="body-sm" style="color: var(--color-body); margin: 0;">90-day <code>ta_live_...</code> high-entropy token stored server-side as SHA-256 hash.</p>
+      </div>
+    </div>
+
+    <!-- API Endpoints -->
+    <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-md); color: var(--color-ink);">Endpoints</h2>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+
+      <!-- GET /api/health -->
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <h3 style="font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <span style="background: var(--color-canvas-soft-2); color: var(--color-ink); border: 1px solid var(--color-hairline); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">GET</span>
+            <span style="font-family: var(--font-mono);">/api/health</span>
+          </h3>
+          <span class="badge-pill">Public</span>
+        </div>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">System heartbeat, runtime version, and minimum crypto protocol version.</p>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Response (200 OK):</strong></p>
+        <pre class="ide-pane" style="margin: 0; padding: 12px;">{`{
+  "ok": true,
+  "version": "2.0.0",
+  "cryptoMinVersion": "2",
+  "time": "2026-11-08T16:24:00Z"
 }`}</pre>
-        <p class="caption-mono" style="color: var(--color-mute);"><strong>Response (200 OK):</strong></p>
-        <pre style="background: var(--color-canvas-soft); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono); border: 1px solid var(--color-hairline); color: var(--color-body);">{`{
+      </div>
+
+      <!-- POST /auth/register -->
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <h3 style="font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <span style="background: var(--color-primary); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">POST</span>
+            <span style="font-family: var(--font-mono);">/auth/register</span>
+          </h3>
+          <span class="badge-pill">Public</span>
+        </div>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">Creates account with client-derived HKDF <code>authKey</code> and seeds revision 1 of vault.</p>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Body (JSON):</strong></p>
+        <pre class="ide-pane" style="margin-bottom: 10px; padding: 12px;">{`{
+  "email": "user@example.com",
+  "authKey": "7mK9pL2vR4tW8yZ0aB3cD5eF6gH8jK0lM2nP4qR6sT8="
+}`}</pre>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Response (200 OK):</strong></p>
+        <pre class="ide-pane" style="margin: 0; padding: 12px;">{`{
   "success": true,
   "data": {
     "access_token": "ey...",
-    "refresh_token": "..."
+    "refresh_token": "...",
+    "user": { "id": "0f1d37b7...", "email": "user@example.com" }
   }
 }`}</pre>
       </div>
 
-      <!-- device registration -->
-      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-          <span style="background: #10b981; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">POST</span>
-          <span style="font-family: var(--font-mono);">/auth/device</span>
-        </h3>
-        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px;">Register a new device or integration agent under your account (CLI, Web session, or MCP client).</p>
-        <p class="caption-mono" style="color: var(--color-mute); margin-bottom: 4px;"><strong>Body (JSON):</strong></p>
-        <pre style="background: var(--color-canvas-soft); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono); border: 1px solid var(--color-hairline); color: var(--color-body); margin-bottom: 8px;">{`{
-  "device_name": "Claude Desktop",
-  "platform": "mcp"
+      <!-- POST /auth/login -->
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <h3 style="font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <span style="background: var(--color-primary); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">POST</span>
+            <span style="font-family: var(--font-mono);">/auth/login</span>
+          </h3>
+          <span class="badge-pill">Public · Dual Rate-Limited</span>
+        </div>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">Authenticates user credentials using client-derived <code>authKey</code>.</p>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Body (JSON):</strong></p>
+        <pre class="ide-pane" style="margin-bottom: 10px; padding: 12px;">{`{
+  "email": "user@example.com",
+  "authKey": "7mK9pL2vR4tW8yZ0aB3cD5eF6gH8jK0lM2nP4qR6sT8="
 }`}</pre>
-        <p class="caption-mono" style="color: var(--color-mute);"><strong>Response (200 OK):</strong></p>
-        <pre style="background: var(--color-canvas-soft); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono); border: 1px solid var(--color-hairline); color: var(--color-body);">{`{
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Response (200 OK):</strong></p>
+        <pre class="ide-pane" style="margin: 0; padding: 12px;">{`{
   "success": true,
   "data": {
-    "id": "device-uuid-here",
-    "sync_token": "tok_abcdef123456"
+    "access_token": "ey...",
+    "expires_at": 1794162445,
+    "user": { "id": "0f1d37b7...", "email": "user@example.com" }
   }
 }`}</pre>
       </div>
 
-      <!-- device listing -->
-      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-          <span style="background: #3b82f6; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">GET</span>
-          <span style="font-family: var(--font-mono);">/auth/device</span>
-        </h3>
-        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px;">Retrieve list of all authorized devices and agents.</p>
-        <p class="caption-mono" style="color: var(--color-mute);"><strong>Response (200 OK):</strong></p>
-        <pre style="background: var(--color-canvas-soft); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono); border: 1px solid var(--color-hairline); color: var(--color-body);">{`{
-  "success": true,
-  "data": [
-    {
-      "id": "device-uuid-1",
-      "device_name": "My MacBook Pro",
-      "platform": "cli",
-      "created_at": "2026-06-18T10:00:00Z"
-    }
-  ]
-}`}</pre>
-      </div>
-
-      <!-- device revoking -->
-      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-          <span style="background: #ef4444; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">DELETE</span>
-          <span style="font-family: var(--font-mono);">/auth/device</span>
-        </h3>
-        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px;">
-          Revoke device access. Requires query parameter <code>id=DEVICE_ID</code> or <code>all=true</code>.
-        </p>
-      </div>
-
-      <!-- sync upload -->
-      <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-          <span style="background: #10b981; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">POST</span>
-          <span style="font-family: var(--font-mono);">/sync/upload</span>
-        </h3>
-        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px;">
-          Upload encrypted JSON bundle. The bundle contains AES-256-GCM ciphertext, IV, Salt, and Auth Tag.
-        </p>
-        <p class="caption-mono" style="color: var(--color-mute); margin-bottom: 4px;"><strong>Body (JSON):</strong></p>
-        <pre style="background: var(--color-canvas-soft); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono); border: 1px solid var(--color-hairline); color: var(--color-body); margin-bottom: 8px;">{`{
-  "encrypted_blob": {
-    "version": "1",
-    "salt": "base64-salt...",
-    "iv": "base64-iv...",
-    "ciphertext": "base64-ciphertext...",
-    "authTag": "base64-authtag..."
-  },
-  "checksum": "sha256-hex-checksum",
-  "device_id": "cli-device-id"
-}`}</pre>
-      </div>
-
-      <!-- sync download -->
-      <div>
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-          <span style="background: #3b82f6; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">GET</span>
-          <span style="font-family: var(--font-mono);">/sync/download</span>
-        </h3>
-        <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px;">Download the current E2E encrypted task bundle from the cloud.</p>
-        <p class="caption-mono" style="color: var(--color-mute);"><strong>Response (200 OK):</strong></p>
-        <pre style="background: var(--color-canvas-soft); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono); border: 1px solid var(--color-hairline); color: var(--color-body);">{`{
+      <!-- POST /auth/device -->
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <h3 style="font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <span style="background: var(--color-primary); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">POST</span>
+            <span style="font-family: var(--font-mono);">/auth/device</span>
+          </h3>
+          <span class="badge-pill">Idempotent 🔁</span>
+        </div>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">Provisions a dedicated 90-day <code>ta_live_</code> sync token for CLI or MCP server (stored server-side as SHA-256).</p>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Response (200 OK):</strong></p>
+        <pre class="ide-pane" style="margin: 0; padding: 12px;">{`{
   "success": true,
   "data": {
+    "id": "c39a4b10-91e2-4c60-8114-56789abcdef0",
+    "sync_token": "ta_live_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a",
+    "expires_at": "2027-02-06T16:24:00Z"
+  }
+}`}</pre>
+      </div>
+
+      <!-- GET /sync/status -->
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <h3 style="font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <span style="background: var(--color-canvas-soft-2); color: var(--color-ink); border: 1px solid var(--color-hairline); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">GET</span>
+            <span style="font-family: var(--font-mono);">/sync/status</span>
+          </h3>
+          <span class="badge-pill">Bearer Auth</span>
+        </div>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">Lightweight metadata polling to inspect current vault revision and checksum prior to downloading blob.</p>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Response (200 OK):</strong></p>
+        <pre class="ide-pane" style="margin: 0; padding: 12px;">{`{
+  "success": true,
+  "data": {
+    "revision": 14,
+    "checksum": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "device_id": "c39a4b10-91e2-4c60-8114-56789abcdef0",
+    "updated_at": "2026-11-08T16:20:11Z"
+  }
+}`}</pre>
+      </div>
+
+      <!-- GET /sync/download -->
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <h3 style="font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <span style="background: var(--color-canvas-soft-2); color: var(--color-ink); border: 1px solid var(--color-hairline); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">GET</span>
+            <span style="font-family: var(--font-mono);">/sync/download</span>
+          </h3>
+          <span class="badge-pill">Bearer Auth</span>
+        </div>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">Downloads the encrypted task bundle. Authenticate the AES-GCM tag with AAD <code>{`{ "u": userId, "r": revision, "v": 2 }`}</code> before decrypting in memory.</p>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Response (200 OK):</strong></p>
+        <pre class="ide-pane" style="margin: 0; padding: 12px;">{`{
+  "success": true,
+  "data": {
+    "revision": 14,
+    "checksum": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
     "encrypted_blob": {
-      "version": "1",
-      "salt": "...",
-      "iv": "...",
-      "ciphertext": "...",
-      "authTag": "..."
-    },
-    "checksum": "sha256-hex-checksum",
-    "updated_at": "2026-06-18T10:30:00Z"
+      "version": "2",
+      "iterations": 600000,
+      "salt": "q9fL2mP8xK1vR4tW7yZ0aA==",
+      "iv": "b8E1nM4pQ7sV9xZ2",
+      "ciphertext": "8fK2mN9pQ4rT7vW0yZ3bC6dF...",
+      "authTag": "d4F6gH8jK0lM2nP4qR6sT8=="
+    }
+  }
+}`}</pre>
+      </div>
+
+      <!-- POST /sync/upload -->
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <h3 style="font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <span style="background: var(--color-primary); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono);">POST</span>
+            <span style="font-family: var(--font-mono);">/sync/upload</span>
+          </h3>
+          <span class="badge-pill">CAS ExpectedRevision 🔁</span>
+        </div>
+        <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">Atomically commits a new encrypted blob using compare-and-swap on <code>expected_revision</code>.</p>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Body (JSON):</strong></p>
+        <pre class="ide-pane" style="margin-bottom: 10px; padding: 12px;">{`{
+  "device_id": "c39a4b10-91e2-4c60-8114-56789abcdef0",
+  "expected_revision": 14,
+  "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "encrypted_blob": {
+    "version": "2",
+    "iterations": 600000,
+    "salt": "q9fL2mP8xK1vR4tW7yZ0aA==",
+    "iv": "x9A2cE5gH8jK1mN4",
+    "ciphertext": "2dG5jM8pR1tV4wY7zB0cE3fH...",
+    "authTag": "k7M9pR2tV5wY8zB1cE4fH7=="
+  }
+}`}</pre>
+        <p class="caption-mono" style="color: var(--color-muted); margin-bottom: 4px;"><strong>Conflict Response (409 Conflict):</strong></p>
+        <pre class="ide-pane" style="margin: 0; padding: 12px;">{`{
+  "success": false,
+  "error": {
+    "code": "REVISION_CONFLICT",
+    "message": "Server holds revision 15; client expected 14. Download and merge vector clocks."
   }
 }`}</pre>
       </div>
 
     </div>
+
   </div>
 </DocsLayout>

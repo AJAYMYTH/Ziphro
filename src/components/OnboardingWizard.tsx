@@ -90,13 +90,17 @@ export default function OnboardingWizard() {
 
       const bundle: TaskBundle = {
         tasks: [newTask],
-        schema_version: '1',
+        schema_version: '2',
         exported_at: new Date().toISOString()
       };
 
       const plaintext = JSON.stringify(bundle);
       const blobChecksum = await checksum(plaintext);
-      const blob = await encrypt(plaintext, pwd);
+      const blob = await encrypt(plaintext, pwd, {
+        userId: session.user.id,
+        revision: 1,
+        version: 2
+      });
 
       // Ensure device is registered
       let deviceId = localStorage.getItem(`taskair_web_device_id_${session.user.id}`);
@@ -105,7 +109,7 @@ export default function OnboardingWizard() {
         localStorage.setItem(`taskair_web_device_id_${session.user.id}`, deviceId);
       }
 
-      const res = await fetch('/sync/upload', {
+      const res = await fetch('/api/v1/tasks', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

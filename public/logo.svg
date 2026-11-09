@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60" fill="none">
+  <defs>
+    <linearGradient id="logo-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f54e00"/>
+      <stop offset="100%" stop-color="#ff7b39"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Icon Mark (40x40 at x=10, y=10) -->
+  <g transform="translate(8, 10)">
+    <rect width="40" height="40" rx="10" fill="#181816"/>
+    <rect x="0.5" y="0.5" width="39" height="39" rx="9.5" stroke="#33312b" stroke-width="1"/>
+    
+    <!-- Crossbar -->
+    <path d="M10 12.5h20" stroke="#f7f7f4" stroke-width="3" stroke-linecap="round"/>
+    <!-- Stem -->
+    <path d="M20 12.5v17.5" stroke="#f7f7f4" stroke-width="3" stroke-linecap="round"/>
+    <!-- Aerodynamic Chevron -->
+    <path d="M12.5 20.5l7.5 7.5 7.5-7.5" stroke="url(#logo-glow)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Nodes -->
+    <circle cx="20" cy="20.5" r="1.8" fill="#ffffff"/>
+    <circle cx="30" cy="12.5" r="1.8" fill="#f54e00"/>
+  </g>
+  
+  <!-- Wordmark Text -->
+  <text x="60" y="38" font-family="'Inter', -apple-system, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.8" fill="#26251e">
+    Task<tspan fill="#f54e00">Air</tspan>
+  </text>
+  
+  <!-- Spark symbol -->
+  <path d="M152 23l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#f54e00"/>
+  
+  <!-- Subtitle Badge -->
+  <rect x="166" y="22" width="46" height="18" rx="4" fill="#fafaf7" stroke="#e6e5e0"/>
+  <text x="171" y="34.5" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="600" letter-spacing="0.5" fill="#807d72">
+    E2EE
+  </text>
+</svg>

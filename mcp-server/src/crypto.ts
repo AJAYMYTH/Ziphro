@@ -1,75 +1,127 @@
 import {
-  pbkdf2Sync,
-  createCipheriv,
-  createDecipheriv,
-  randomBytes,
-  createHash,
-} from 'crypto';
+  deriveAccountKeys,
+  encryptWithAAD,
+  decryptWithAAD,
+  checksum,
+  legacyDecrypt,
+} from '@taskair/crypto';
+import type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@taskair/types';
 
-const PBKDF2_ITERATIONS = 100_000;
-const KEY_LENGTH = 32; // 256 bits
-const SALT_LENGTH = 16;
-const IV_LENGTH = 16;
+export type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys };
+export { deriveAccountKeys, encryptWithAAD, decryptWithAAD, checksum, legacyDecrypt };
 
-export interface EncryptedBlob {
-  version: '1';
-  salt: string;       // Base64
-  iv: string;         // Base64
-  ciphertext: string; // Base64
-  authTag: string;    // Base64
+/**
+ * Normalizes an API secret or passphrase into a 32-byte encryption key (Uint8Array)
+ * or returns the string passphrase if it needs PBKDF2/HKDF derivation.
+ */
+export function normalizeKeyOrSecret(secretOrPass: string | Uint8Array): Uint8Array | string {
+  if (secretOrPass instanceof Uint8Array) return secretOrPass;
+  if (!secretOrPass || typeof secretOrPass !== 'string') return new Uint8Array(32);
+
+  const trimmed = secretOrPass.trim();
+
+  // If prefixed with ts_live_
+  if (trimmed.startsWith('ts_live_')) {
+    const hex = trimmed.slice('ts_live_'.length);
+    if (hex.length === 64) {
+      return new Uint8Array(Buffer.from(hex, 'hex'));
+    }
+  }
+
+  // If 64 hex characters (32 bytes)
+  if (/^[0-9a-fA-F]{64}$/.test(trimmed)) {
+    return new Uint8Array(Buffer.from(trimmed, 'hex'));
+  }
+
+  // If base64 32 bytes (43-44 chars)
+  if (/^[A-Za-z0-9+/]{43}=?$/.test(trimmed) || /^[A-Za-z0-9+/]{44}$/.test(trimmed)) {
+    const buf = Buffer.from(trimmed, 'base64');
+    if (buf.length === 32) {
+      return new Uint8Array(buf);
+    }
+  }
+
+  // Otherwise, treat as passphrase string that requires deriveAccountKeys
+  return trimmed;
 }
 
-function deriveMasterKey(password: string, salt: Buffer): Buffer {
-  return pbkdf2Sync(password, salt, PBKDF2_ITERATIONS, KEY_LENGTH, 'sha256');
-}
+/**
+ * Async MCP encryption helper with AAD (SEC-05, SEC-06).
+ * Accepts raw 32-byte Uint8Array, ts_live_ hex secret, base64 key, or passphrase.
+ */
+export async function encrypt(
+  plaintext: string,
+  secretOrPass: string | Uint8Array,
+  meta?: EnvelopeMetadata
+): Promise<EncryptedBlob> {
+  const normalized = normalizeKeyOrSecret(secretOrPass);
+  let encKey: Uint8Array;
 
-function deriveEncryptionKey(masterKey: Buffer): Buffer {
-  const hash = createHash('sha256');
-  hash.update(masterKey);
-  hash.update('taskair-encryption');
-  return hash.digest();
-}
+  if (typeof normalized === 'string') {
+    const salt = meta?.userId || 'taskair-mcp-user';
+    const keys = await deriveAccountKeys(normalized, salt);
+    encKey = keys.encKey;
+  } else {
+    encKey = normalized;
+  }
 
-export function encrypt(plaintext: string, password: string): EncryptedBlob {
-  const salt = randomBytes(SALT_LENGTH);
-  const iv = randomBytes(IV_LENGTH);
-  const masterKey = deriveMasterKey(password, salt);
-  const encKey = deriveEncryptionKey(masterKey);
-
-  const cipher = createCipheriv('aes-256-gcm', encKey, iv);
-  const encrypted = Buffer.concat([
-    cipher.update(plaintext, 'utf8'),
-    cipher.final(),
-  ]);
-  const authTag = cipher.getAuthTag();
-
-  return {
-    version: '1',
-    salt: salt.toString('base64'),
-    iv: iv.toString('base64'),
-    ciphertext: encrypted.toString('base64'),
-    authTag: authTag.toString('base64'),
+  const envelope: EnvelopeMetadata = meta || {
+    userId: 'mcp',
+    revision: 1,
+    version: 2,
   };
+
+  return encryptWithAAD(plaintext, encKey, envelope);
 }
 
-export function decrypt(blob: EncryptedBlob, password: string): string {
-  const salt = Buffer.from(blob.salt, 'base64');
-  const iv = Buffer.from(blob.iv, 'base64');
-  const ciphertext = Buffer.from(blob.ciphertext, 'base64');
-  const authTag = Buffer.from(blob.authTag, 'base64');
+/**
+ * Async MCP decryption helper with AAD verification (SEC-05, SEC-06).
+ * Tries the primary userId, and falls back to alternate candidate identities
+ * (such as 'mcp', 'default', or unauthenticated legacy) in case the vault was encrypted
+ * by CLI (email), Web (UUID), or an earlier MCP session.
+ */
+export async function decrypt(
+  blob: EncryptedBlob,
+  secretOrPass: string | Uint8Array,
+  meta?: EnvelopeMetadata
+): Promise<string> {
+  const normalized = normalizeKeyOrSecret(secretOrPass);
 
-  const masterKey = deriveMasterKey(password, salt);
-  const encKey = deriveEncryptionKey(masterKey);
+  if (normalized instanceof Uint8Array) {
+    const candidateUserIds = [
+      meta?.userId,
+      'mcp',
+      'default',
+      'cli',
+    ].filter((u): u is string => Boolean(u));
 
-  const decipher = createDecipheriv('aes-256-gcm', encKey, iv);
-  decipher.setAuthTag(authTag);
+    let lastErr: unknown;
+    for (const uid of candidateUserIds) {
+      try {
+        return await decryptWithAAD(blob, normalized, {
+          userId: uid,
+          revision: meta?.revision ?? 1,
+          version: meta?.version ?? 2,
+        });
+      } catch (err) {
+        lastErr = err;
+      }
+    }
 
-  return Buffer.concat([
-    decipher.update(ciphertext),
-    decipher.final(),
-  ]).toString('utf8');
-}
+    // Try without AAD just in case v1
+    try {
+      return await decryptWithAAD(blob, normalized, undefined);
+    } catch {
+      throw lastErr || new Error('Decryption failed with provided secret.');
+    }
+  }
 
-export function checksum(plaintext: string): string {
-  return createHash('sha256').update(plaintext).digest('hex');
+  // Fallback for passphrase string
+  try {
+    const salt = meta?.userId || 'taskair-mcp-user';
+    const keys = await deriveAccountKeys(normalized, salt);
+    return await decryptWithAAD(blob, keys.encKey, meta);
+  } catch {
+    return legacyDecrypt(blob, normalized, meta);
+  }
 }

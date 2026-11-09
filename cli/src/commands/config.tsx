@@ -10,6 +10,7 @@ import { apiRegisterDevice } from '../lib/api.js';
 import { StatusBadge } from '../components/StarBurst.js';
 import { Spinner } from '../components/Spinner.js';
 import { AsciiHeader } from '../components/AsciiHeader.js';
+import { BRAND } from '../lib/theme.js';
 
 type Stage = 'input_api_url' | 'waiting_for_browser' | 'registering' | 'success' | 'error';
 
@@ -24,36 +25,17 @@ function openBrowser(url: string): void {
   exec(cmd);
 }
 
-function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElement {
+function ConfigUI(): React.ReactElement {
   const { exit } = useApp();
-  const [stage, setStage] = useState<Stage>('input_api_url');
-  const [apiUrl, setApiUrl] = useState(initialApiUrl);
-  const [currentInput, setCurrentInput] = useState(initialApiUrl);
+  const [stage, setStage] = useState<Stage>('waiting_for_browser');
+  const apiUrl = 'https://api-taskair.vercel.app';
   const [port, setPort] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [authDetails, setAuthDetails] = useState<any>(null);
 
   useInput((input, key) => {
-    if (stage === 'input_api_url') {
-      if (key.return) {
-        if (!currentInput.trim()) {
-          setErrorMsg('API URL cannot be empty');
-          return;
-        }
-        setErrorMsg('');
-        setApiUrl(currentInput.trim());
-        setStage('waiting_for_browser');
-      } else if (key.backspace || key.delete) {
-        setCurrentInput((v) => v.slice(0, -1));
-      } else if (key.escape) {
-        exit();
-      } else {
-        setCurrentInput((v) => v + input);
-      }
-    } else {
-      if (key.escape) {
-        exit();
-      }
+    if (key.escape) {
+      exit();
     }
   });
 
@@ -252,7 +234,7 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
           const p = typeof addr === 'string' ? 0 : addr?.port || 0;
           setPort(p);
 
-          const authUrl = `${apiUrl.replace(/\/$/, '')}/cli-auth?callback=http://localhost:${p}/callback`;
+          const authUrl = `https://api-taskair.vercel.app/cli-auth?callback=http://localhost:${p}/callback`;
           openBrowser(authUrl);
         });
       } catch (err: any) {
@@ -319,48 +301,32 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
         <Text color="cyan" bold>
           ✦ Configure TaskAir
         </Text>
-        {stage === 'input_api_url' && (
-          <Text color="gray">
-            Enter the API URL of your TaskAir instance. Press Enter to confirm.
-          </Text>
-        )}
       </Box>
-
-      {stage === 'input_api_url' && (
-        <Box>
-          <Text color="cyan" bold>→ </Text>
-          <Text color="white">API URL: </Text>
-          <Text color="cyan">
-            {currentInput}
-            <Text color="white">▌</Text>
-          </Text>
-        </Box>
-      )}
 
       {stage === 'waiting_for_browser' && (
         <Box flexDirection="column" gap={0.5}>
-          <Text color="cyan">✓ API URL set to: {apiUrl}</Text>
+          <Text color={BRAND.success}>✓ API URL set to: {apiUrl}</Text>
           {port > 0 ? (
             <>
-              <Text color="yellow">✦ Started local server on port {port}</Text>
-              <Spinner label="Opening browser to authenticate…" type="orbit" color="magenta" />
-              <Text color="gray" dimColor>
+              <Text color={BRAND.warning}>✦ Started local server on port {port}</Text>
+              <Spinner label="Opening browser to authenticate…" type="orbit" color={BRAND.orange} />
+              <Text color={BRAND.muted}>
                 If the page does not load, open this URL manually:
               </Text>
-              <Text color="cyan" underline>
-                {`${apiUrl.replace(/\/$/, '')}/cli-auth?callback=http://localhost:${port}/callback`}
+              <Text color={BRAND.orange} underline>
+                {`https://api-taskair.vercel.app/cli-auth?callback=http://localhost:${port}/callback`}
               </Text>
             </>
           ) : (
-            <Spinner label="Starting local server…" type="orbit" color="magenta" />
+            <Spinner label="Starting local server…" type="orbit" color={BRAND.orange} />
           )}
         </Box>
       )}
 
       {stage === 'registering' && (
         <Box flexDirection="column">
-          <Text color="green">✓ Received credentials from browser</Text>
-          <Spinner label="Registering device with backend…" type="orbit" color="magenta" />
+          <Text color={BRAND.success}>✓ Received credentials from browser</Text>
+          <Spinner label="Registering device with backend…" type="orbit" color={BRAND.orange} />
         </Box>
       )}
 
@@ -376,7 +342,7 @@ function ConfigUI({ initialApiUrl }: { initialApiUrl: string }): React.ReactElem
         </Box>
       )}
 
-      {(stage === 'input_api_url' || stage === 'waiting_for_browser') && (
+      {stage === 'waiting_for_browser' && (
         <Box marginTop={1}>
           <Text color="gray" dimColor>
             Press Esc to cancel
@@ -393,12 +359,9 @@ export function registerConfig(program: Command): void {
     .alias('configure')
     .description('Authenticate and configure CLI via browser')
     .action(async () => {
-      const existing = readCredentials();
       const { render } = await import('ink');
       render(
-        React.createElement(ConfigUI, {
-          initialApiUrl: existing?.api_url ?? 'http://localhost:3001',
-        }),
+        React.createElement(ConfigUI),
       );
     });
 }

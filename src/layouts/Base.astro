@@ -18,10 +18,28 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
     <script is:inline>
       (function() {
         const path = window.location.pathname;
-        
+
+        // Loop breaker: prevent rapid bounce loops between /dashboard and /login
+        const now = Date.now();
+        const lastRedirect = parseInt(sessionStorage.getItem('__taskair_last_redir') || '0', 10);
+        const redirCount = parseInt(sessionStorage.getItem('__taskair_redir_count') || '0', 10);
+
+        if (now - lastRedirect < 2000 && redirCount >= 2) {
+          console.warn('[TaskAir Auth] Redirect loop detected. Purging stale auth tokens.');
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && (k.startsWith('sb-') || k.includes('auth-token') || k.includes('taskair_web_device'))) {
+              localStorage.removeItem(k);
+            }
+          }
+          sessionStorage.removeItem('__taskair_redir_count');
+          sessionStorage.removeItem('__taskair_last_redir');
+          return;
+        }
+
         function hasSession() {
           try {
-            for (let i = 0; i < localStorage.length; i++) {
+            for (let i = localStorage.length - 1; i >= 0; i--) {
               const key = localStorage.key(i);
               if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
                 const data = localStorage.getItem(key);
@@ -29,6 +47,7 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
                   const parsed = JSON.parse(data);
                   if (parsed && parsed.access_token) {
                     if (parsed.expires_at && Date.now() / 1000 > parsed.expires_at) {
+                      localStorage.removeItem(key); // purge expired token immediately
                       return false;
                     }
                     return true;
@@ -44,20 +63,21 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
 
         const isLoggedIn = hasSession();
         const protectedPaths = ['/dashboard', '/mcp', '/settings'];
-        const authPaths = ['/login', '/register'];
 
         const isProtected = protectedPaths.some(p => path === p || path.startsWith(p + '/'));
-        const isAuth = authPaths.some(p => path === p || path.startsWith(p + '/'));
 
         if (isProtected && !isLoggedIn) {
+          sessionStorage.setItem('__taskair_last_redir', String(now));
+          sessionStorage.setItem('__taskair_redir_count', String(redirCount + 1));
           window.location.replace('/login' + window.location.search + window.location.hash);
-        } else if (isAuth && isLoggedIn) {
-          window.location.replace('/dashboard' + window.location.search + window.location.hash);
+        } else if (!isProtected) {
+          // Reset count on non-protected pages so future intentional navigations are clean
+          sessionStorage.removeItem('__taskair_redir_count');
         }
       })();
     </script>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#171717" />
+    <meta name="theme-color" content="#090908" />
     <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="shortcut icon" href="/favicon.ico" />
@@ -73,6 +93,10 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
     <SpeedInsights />
   </head>
   <body>
-    <slot />
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <main id="main-content">
+      <slot />
+    </main>
+    <SpeedInsights />
   </body>
 </html>

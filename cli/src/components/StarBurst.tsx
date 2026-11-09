@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Text } from 'ink';
+import { BRAND } from '../lib/theme.js';
 
 const STARS = ['✦', '✧', '★', '☆', '✸', '✹', '✺', '✻', '✼', '✽'];
 
@@ -18,7 +19,7 @@ function randomStars(count: number): string {
 
 export function StarBurst({
   label,
-  color = 'cyan',
+  color = BRAND.orange,
 }: StarBurstProps): React.ReactElement {
   const [frame, setFrame] = useState(0);
   const [done, setDone] = useState(false);
@@ -40,10 +41,10 @@ export function StarBurst({
   if (done) {
     return (
       <Box>
-        <Text color="green" bold>
+        <Text color={BRAND.success} bold>
           ✓{' '}
         </Text>
-        <Text color="white" bold>
+        <Text color={BRAND.white} bold>
           {label}
         </Text>
       </Box>
@@ -55,7 +56,7 @@ export function StarBurst({
     <Box flexDirection="column">
       <Box>
         <Text color={color as any}>{randomStars(count)} </Text>
-        <Text color="white" bold>
+        <Text color={BRAND.white} bold>
           {label}
         </Text>
         <Text color={color as any}> {randomStars(count)}</Text>
@@ -76,10 +77,10 @@ export function StatusBadge({
   message,
 }: StatusBadgeProps): React.ReactElement {
   const config = {
-    success: { icon: '✓', color: 'green' as const },
-    error: { icon: '✗', color: 'red' as const },
-    info: { icon: '→', color: 'cyan' as const },
-    warn: { icon: '⚠', color: 'yellow' as const },
+    success: { icon: '✓', color: BRAND.success },
+    error: { icon: '✗', color: BRAND.error },
+    info: { icon: '→', color: BRAND.info },
+    warn: { icon: '⚠', color: BRAND.warning },
   }[type];
 
   return (
@@ -87,7 +88,7 @@ export function StatusBadge({
       <Text color={config.color} bold>
         {config.icon}{' '}
       </Text>
-      <Text color={type === 'error' ? 'red' : 'white'}>{message}</Text>
+      <Text color={type === 'error' ? BRAND.error : BRAND.white}>{message}</Text>
     </Box>
   );
 }

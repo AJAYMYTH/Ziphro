@@ -5,11 +5,21 @@
   "engines": {
     "node": ">=22.12.0"
   },
+  "workspaces": [
+    "packages/*",
+    "cli",
+    "mcp-server"
+  ],
   "scripts": {
     "dev": "astro dev",
+    "dev:clean": "astro dev --force",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "cli": "node cli/dist/index.js",
+    "cli:dev": "node --import tsx/esm cli/src/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@astrojs/node": "^10.1.4",
@@ -23,8 +33,15 @@
     "animejs": "^3.2.2",
     "astro": "^6.4.7",
     "fuse.js": "^7.4.2",
+    "loading-dev": "^0.3.7",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "tailwindcss": "^4.3.1"
+    "tailwindcss": "^4.3.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
   }
 }

@@ -7,6 +7,7 @@ import type { Task, Priority, TaskStatus, TaskBundle } from '../lib/types.js';
 import { Spinner } from '../components/Spinner.js';
 import { StarBurst, StatusBadge } from '../components/StarBurst.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
+import { BRAND } from '../lib/theme.js';
 import { encrypt, checksum } from '../lib/crypto.js';
 import { apiUploadSync } from '../lib/api.js';
 
@@ -97,7 +98,7 @@ function EditUI({ id, updates }: EditUIProps): React.ReactElement {
           };
 
           const plaintext = JSON.stringify(bundle);
-          const blobChecksum = checksum(plaintext);
+          const blobChecksum = await checksum(plaintext);
           const syncPassword = auth.password;
 
           if (!syncPassword) {
@@ -140,36 +141,36 @@ function EditUI({ id, updates }: EditUIProps): React.ReactElement {
   }, []);
 
   return (
-    <Box flexDirection="column" padding={1}>
+    <Box flexDirection="column" paddingX={1} paddingY={0}>
       <MiniHeader />
 
       {status === 'working' && (
-        <Spinner label="Updating task…" type="star" color="magenta" />
+        <Spinner label="Updating task…" type="star" color={BRAND.orange} />
       )}
 
       {status === 'success' && (
-        <Box flexDirection="column">
-          <StarBurst label={message} color="magenta" />
+        <Box flexDirection="column" marginTop={1}>
+          <StarBurst label={message} color={BRAND.orange} />
           <Box marginTop={1} flexDirection="column">
             {changes.map((c) => (
               <Box key={c} marginTop={0}>
-                <Text color="gray">  ↳ </Text>
-                <Text color="white">{c}</Text>
+                <Text color={BRAND.muted}>  ↳ </Text>
+                <Text color={BRAND.white}>{c}</Text>
               </Box>
             ))}
             <Box marginTop={1}>
-              <Text color="gray">  Sync: </Text>
+              <Text color={BRAND.muted}>  Sync: </Text>
               {syncStatus === 'syncing' && (
-                <Text color="magenta">Syncing to cloud (E2E encrypted)...</Text>
+                <Text color={BRAND.orange}>Syncing to cloud (E2E encrypted)...</Text>
               )}
               {syncStatus === 'synced' && (
-                <Text color="green">✓ Synced to cloud</Text>
+                <Text color={BRAND.success}>✓ Synced to cloud</Text>
               )}
               {syncStatus === 'offline' && (
-                <Text color="yellow">☁ Offline (queued locally)</Text>
+                <Text color={BRAND.warning}>☁ Offline (queued locally)</Text>
               )}
               {syncStatus === 'failed' && (
-                <Text color="red">✗ {syncMessage}</Text>
+                <Text color={BRAND.error}>✗ {syncMessage}</Text>
               )}
             </Box>
           </Box>
@@ -177,7 +178,9 @@ function EditUI({ id, updates }: EditUIProps): React.ReactElement {
       )}
 
       {status === 'error' && (
-        <StatusBadge type="error" message={message} />
+        <Box marginTop={1}>
+          <StatusBadge type="error" message={message} />
+        </Box>
       )}
     </Box>
   );

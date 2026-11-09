@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test-and-build:
+    name: Test & Build Multi-Surface Workspaces
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies across monorepo workspaces
+        run: npm ci
+
+      - name: Run Cryptographic & CRDT Test Suites
+        run: npm run test
+
+      - name: Build Web Application (Astro 6 + React 19)
+        run: npm run build
+
+      - name: Build Terminal CLI (taskair-cli)
+        run: npm run --prefix cli build
+
+      - name: Build MCP Server (taskair-mcp)
+        run: npm run --prefix mcp-server build

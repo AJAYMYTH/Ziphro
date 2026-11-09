@@ -1,14 +1,25 @@
 # taskair-mcp 🪐
 
-> Model Context Protocol (MCP) server for TaskAir: a space-themed, privacy-first task manager with client-side end-to-end encryption.
+> Model Context Protocol (MCP) server for TaskAir: a privacy-first task manager with client-side end-to-end zero-knowledge encryption.
 
-This MCP server allows AI agents (like Claude Desktop, Cursor, Windsurf, Cline, etc.) to securely read, update, complete, and analyze your tasks.
+This MCP server allows AI agents (like Claude Desktop, Cursor, Windsurf, Cline, etc.) to securely read, update, complete, and analyze your tasks without exposing master passwords or sensitive credentials.
 
 ---
 
-## 🛠️ Installation
+## 🚀 Quick Setup (Browser Pairing)
 
-Run directly via `npx`:
+Authorize your AI agent in one click:
+```bash
+npx -y taskair-mcp auth
+```
+
+This starts a local handshake receiver and opens your browser to authorize the agent. An isolated zero-knowledge API Secret (`ts_live_...`) is derived and saved to `~/.taskair/mcp.json`. Master passwords are **never** required, requested, or stored.
+
+---
+
+## 🛠️ Running the Server
+
+Run directly via `npx` (uses `~/.taskair/mcp.json` automatically):
 ```bash
 npx -y taskair-mcp
 ```
@@ -16,22 +27,27 @@ npx -y taskair-mcp
 Or install globally:
 ```bash
 npm install -g taskair-mcp
+taskair-mcp
 ```
 
 ---
 
-## ⚙️ Configuration
+## ⚙️ Client Configuration
 
-To connect this server, configure your MCP client with the following environment variables:
-
-1. **`TASKAIR_TOKEN`**: Generate this from the **AI Agent Integration** page on the TaskAir website.
-2. **`TASKAIR_API`**: The URL of your web application (e.g., `https://task-air.vercel.app`).
-3. **`TASKAIR_PASSWORD`**: Your **Master Password** (required for client-side zero-knowledge decryption/encryption of task data).
-
-### Example: Claude Desktop Configuration
-
+### Claude Desktop
 Add this to your `claude_desktop_config.json`:
+```json
+{
+  "mcpServers": {
+    "taskair": {
+      "command": "npx",
+      "args": ["-y", "taskair-mcp"]
+    }
+  }
+}
+```
 
+Or specify environment variables explicitly:
 ```json
 {
   "mcpServers": {
@@ -39,14 +55,19 @@ Add this to your `claude_desktop_config.json`:
       "command": "npx",
       "args": ["-y", "taskair-mcp"],
       "env": {
-        "TASKAIR_TOKEN": "your-mcp-token",
-        "TASKAIR_API": "https://task-air.vercel.app",
-        "TASKAIR_PASSWORD": "your-master-password"
+        "TASKAIR_API_KEY": "ta_live_<your-api-key>",
+        "TASKAIR_API_SECRET": "ts_live_<your-api-secret>",
+        "TASKAIR_API": "https://api-taskair.vercel.app"
       }
     }
   }
 }
 ```
+
+### Cursor IDE
+1. Open Cursor Settings -> Features -> MCP.
+2. Click **+ Add New MCP Server**.
+3. Command: `npx -y taskair-mcp` (zero-config after `taskair-mcp auth`).
 
 ---
 
@@ -57,6 +78,10 @@ Add this to your `claude_desktop_config.json`:
 * **`complete_task`**: Mark a task as completed with an optional note.
 * **`get_task_stats`**: Get aggregated task completion metrics and dashboard data.
 * **`suggest_priorities`**: Ranks active/pending tasks by priority and urgency.
+* **`search_tasks`**: Full-text search tasks by keyword, tag, or due date range.
+* **`update_task`**: Update description, priority, status, tags, or due date.
+* **`bulk_complete`**: Mark multiple tasks as completed in a single action.
+* **`get_overdue`**: Retrieve all overdue tasks past their deadlines.
 
 ---
 

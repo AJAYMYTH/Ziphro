@@ -13,11 +13,25 @@ const getEnv = (key: string): string => {
   return '';
 };
 
-export const supabaseUrl = getEnv('SUPABASE_URL') || getEnv('PUBLIC_SUPABASE_URL') || '';
-export const supabaseAnonKey = getEnv('PUBLIC_SUPABASE_ANON_KEY') || getEnv('SUPABASE_SERVICE_ROLE_KEY') || '';
+export const supabaseUrl = 
+  (typeof process !== 'undefined' && process.env?.PUBLIC_SUPABASE_URL) ||
+  (typeof process !== 'undefined' && process.env?.SUPABASE_URL) ||
+  // @ts-ignore
+  import.meta.env.PUBLIC_SUPABASE_URL ||
+  // @ts-ignore
+  import.meta.env.SUPABASE_URL ||
+  '';
+
+export const supabaseAnonKey = 
+  (typeof process !== 'undefined' && process.env?.PUBLIC_SUPABASE_ANON_KEY) ||
+  // @ts-ignore
+  import.meta.env.PUBLIC_SUPABASE_ANON_KEY ||
+  '';
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn('Supabase URL or Anon Key is missing. Please check your environment variables (.env file).');
+  throw new Error(
+    'Missing required env vars: PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY must both be set.'
+  );
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -53,11 +67,23 @@ export function getSupabaseClient(authHeader?: string) {
 
 // Service role client for operations that bypass RLS (if needed on the server)
 export function getServiceRoleClient() {
-  const serviceKey = getEnv('SUPABASE_SERVICE_ROLE_KEY') || supabaseAnonKey;
+  const serviceKey = getEnv('SUPABASE_SERVICE_ROLE_KEY');
+  if (!serviceKey) {
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for service-role operations.');
+  }
   return createClient(supabaseUrl, serviceKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
     },
   });
+}
+
+// Database client that dynamically selects the client based on token type
+export function getDatabaseClient(authHeader?: string) {
+  const token = authHeader ? authHeader.replace('Bearer ', '') : '';
+  if (token.startsWith('tok_')) {
+    return getServiceRoleClient();
+  }
+  return getSupabaseClient(authHeader);
 }

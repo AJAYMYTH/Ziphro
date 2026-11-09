@@ -1,6 +1,6 @@
 import { homedir } from 'os';
 import { join } from 'path';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 import type { Task, LocalStore, SyncQueueItem } from './types.js';
 import { TASKAIR_DIR } from './auth.js';
@@ -13,12 +13,27 @@ function defaultStore(): LocalStore {
   return { tasks: [], sync_queue: [] };
 }
 
-// ─── Read / Write ─────────────────────────────────────────────────────────────
+// ─── Read / Write (SEC-04: Atomic writes with POSIX 0o700/0o600 permissions) ───
 
 function ensureDir(): void {
   if (!existsSync(TASKAIR_DIR)) {
     mkdirSync(TASKAIR_DIR, { recursive: true, mode: 0o700 });
   }
+}
+
+/**
+ * Hardened atomic file writer (SEC-04).
+ * Writes to a unique temp file with mode 0o600 and atomically renames it,
+ * preventing store corruption from interrupted writes.
+ */
+export function writeStoreSecurely(storeDir: string, storePath: string, data: unknown): void {
+  ensureDir();
+  const tmpPath = join(storeDir, `.store.${process.pid}.${Date.now()}.tmp`);
+  writeFileSync(tmpPath, JSON.stringify(data, null, 2), {
+    encoding: 'utf8',
+    mode: 0o600,
+  });
+  renameSync(tmpPath, storePath);
 }
 
 function readStore(): LocalStore {
@@ -32,11 +47,7 @@ function readStore(): LocalStore {
 }
 
 function writeStore(store: LocalStore): void {
-  ensureDir();
-  writeFileSync(STORE_FILE, JSON.stringify(store, null, 2), {
-    encoding: 'utf8',
-    mode: 0o600,
-  });
+  writeStoreSecurely(TASKAIR_DIR, STORE_FILE, store);
 }
 
 // ─── Task Operations ─────────────────────────────────────────────────────────
@@ -45,8 +56,19 @@ export function getAllTasks(): Task[] {
   return readStore().tasks;
 }
 
+export function replaceTasks(tasks: Task[]): void {
+  const store = readStore();
+  store.tasks = tasks;
+  writeStore(store);
+}
+
 export function getTask(id: string): Task | undefined {
-  return readStore().tasks.find((t) => t.id === id || t.id.startsWith(id));
+  const matches = readStore().tasks.filter((t) => t.id === id || t.id.startsWith(id));
+  if (matches.length > 1) {
+    const list = matches.map((t) => `${t.id.substring(0, 8)} ("${t.description}")`).join(', ');
+    throw new Error(`Ambiguous ID "${id}". Matches multiple tasks: ${list}`);
+  }
+  return matches[0];
 }
 
 export function insertTask(task: Task): void {
@@ -58,8 +80,15 @@ export function insertTask(task: Task): void {
 
 export function updateTask(id: string, updates: Partial<Task>): Task | null {
   const store = readStore();
-  const idx = store.tasks.findIndex((t) => t.id === id || t.id.startsWith(id));
-  if (idx === -1) return null;
+  const matches = store.tasks.filter((t) => t.id === id || t.id.startsWith(id));
+  if (matches.length === 0) return null;
+  if (matches.length > 1) {
+    const list = matches.map((t) => `${t.id.substring(0, 8)} ("${t.description}")`).join(', ');
+    throw new Error(`Ambiguous ID "${id}". Matches multiple tasks: ${list}`);
+  }
+
+  const targetId = matches[0].id;
+  const idx = store.tasks.findIndex((t) => t.id === targetId);
 
   store.tasks[idx] = {
     ...store.tasks[idx],
@@ -73,8 +102,15 @@ export function updateTask(id: string, updates: Partial<Task>): Task | null {
 
 export function deleteTask(id: string): boolean {
   const store = readStore();
-  const idx = store.tasks.findIndex((t) => t.id === id || t.id.startsWith(id));
-  if (idx === -1) return false;
+  const matches = store.tasks.filter((t) => t.id === id || t.id.startsWith(id));
+  if (matches.length === 0) return false;
+  if (matches.length > 1) {
+    const list = matches.map((t) => `${t.id.substring(0, 8)} ("${t.description}")`).join(', ');
+    throw new Error(`Ambiguous ID "${id}". Matches multiple tasks: ${list}`);
+  }
+
+  const targetId = matches[0].id;
+  const idx = store.tasks.findIndex((t) => t.id === targetId);
 
   const taskId = store.tasks[idx].id;
   store.tasks.splice(idx, 1);

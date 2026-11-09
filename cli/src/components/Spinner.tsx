@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Text } from 'ink';
+import { BRAND } from '../lib/theme.js';
 
 // Orbital ring animation frames
 const ORBIT_FRAMES = ['◐', '◓', '◑', '◒'];
@@ -14,7 +15,7 @@ interface SpinnerProps {
 export function Spinner({
   label = 'Loading...',
   type = 'orbit',
-  color = 'cyan',
+  color = BRAND.orange,
 }: SpinnerProps): React.ReactElement {
   const frames = type === 'orbit' ? ORBIT_FRAMES : STAR_FRAMES;
   const [frame, setFrame] = useState(0);
@@ -31,7 +32,7 @@ export function Spinner({
       <Text color={color as any} bold>
         {frames[frame]}{' '}
       </Text>
-      <Text color="white">{label}</Text>
+      <Text color={BRAND.white}>{label}</Text>
     </Box>
   );
 }

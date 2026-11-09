@@ -28,10 +28,7 @@ Run the configuration command and follow the prompt to open the browser for auth
 taskair config
 ```
 
-You will be prompted to enter:
-*   **API URL**: The URL of your running TaskAir server (e.g., `http://localhost:3001` or your production domain).
-
-After pressing Enter, a web browser window will open automatically. Complete your sign-in or enter your Master Password on the website to link your CLI terminal.
+After running the command, a web browser window will open automatically. Complete your sign-in or enter your Master Password on the website to link your CLI terminal. The API URL is automatically preconfigured to point to our production endpoint (`https://api-taskair.vercel.app`).
 
 ### 2. Verify Session
 
