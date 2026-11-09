@@ -169,6 +169,7 @@ describe('v2 Zero-Knowledge API Contract & Handlers', () => {
     expect(typeof tasksRoute.GET).toBe('function');
     expect(typeof tasksRoute.POST).toBe('function');
     expect(typeof tasksRoute.PUT).toBe('function');
+    expect(typeof tasksRoute.PATCH).toBe('function');
     expect(typeof tasksRoute.DELETE).toBe('function');
     expect(typeof tasksRoute.OPTIONS).toBe('function');
 
@@ -180,7 +181,11 @@ describe('v2 Zero-Knowledge API Contract & Handlers', () => {
     // @ts-ignore
     const optRes = await tasksRoute.OPTIONS({ request: optReq });
     expect(optRes.status).toBe(204);
-    expect(optRes.headers.get('Access-Control-Allow-Methods')).toContain('GET, POST, PUT, DELETE');
+    expect(optRes.headers.get('Access-Control-Allow-Methods')).toContain('GET');
+    expect(optRes.headers.get('Access-Control-Allow-Methods')).toContain('POST');
+    expect(optRes.headers.get('Access-Control-Allow-Methods')).toContain('PUT');
+    expect(optRes.headers.get('Access-Control-Allow-Methods')).toContain('PATCH');
+    expect(optRes.headers.get('Access-Control-Allow-Methods')).toContain('DELETE');
   });
 
   it('rejects unauthenticated requests to /api/v1/tasks', async () => {

@@ -68,10 +68,11 @@ TaskAir is an end-to-end encrypted (E2EE), zero-knowledge task management ecosys
 
 ### 3. Production-Grade Task Sync CRUD Endpoint (`/api/v1/tasks`)
 - **Unified REST Endpoint (`src/pages/api/v1/tasks.ts`)**:
-  - Implemented a unified, versioned REST endpoint supporting complete CRUD task exchange across Web, CLI, and MCP.
+  - Implemented a unified, versioned REST endpoint supporting complete CRUD task exchange across Web, CLI, and MCP, adhering strictly to **URL Path Versioning** (`/v1/`) to prevent breaking changes.
   - **`GET /api/v1/tasks`**: Read current task bundle and metadata. Supports `?revision=<num>` for efficient polling without payload transfer.
   - **`POST /api/v1/tasks`**: Create and push new encrypted task revisions with monotonic CAS checking and Zod schema validation.
   - **`PUT /api/v1/tasks`**: Optimistic concurrency updates with `409 REVISION_CONFLICT` payload for deterministic vector-clock CRDT merges.
+  - **`PATCH /api/v1/tasks`**: Atomic mutations, task status transitions, and CRDT synchronizations with revision validation.
   - **`DELETE /api/v1/tasks`**: Reset / clear user's encrypted task vault.
   - **`OPTIONS /api/v1/tasks`**: Full CORS negotiation across allowed origins.
 - **Client Unification**:

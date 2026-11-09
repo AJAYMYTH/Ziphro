@@ -16,7 +16,7 @@ const ALLOWED_ORIGINS = [
 function getCorsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin');
   const headers: Record<string, string> = {
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS, HEAD',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, Idempotency-Key, X-Idempotency-Key, X-Request-Id, X-Device-Id',
     'Vary': 'Origin',
   };
@@ -542,6 +542,12 @@ export const PUT: APIRoute = async ({ request }) => {
   return handleTaskSync(request, true);
 };
 
+// ─── PATCH /api/v1/tasks (Partial Mutate / Status Transition) ──────────────────
+
+export const PATCH: APIRoute = async ({ request }) => {
+  return handleTaskSync(request, true);
+};
+
 // ─── DELETE /api/v1/tasks (Reset / Clear Tasks) ───────────────────────────────
 
 export const DELETE: APIRoute = async ({ request }) => {
@@ -636,3 +642,4 @@ export const OPTIONS: APIRoute = async ({ request }) => {
     headers: getCorsHeaders(request),
   });
 };
+

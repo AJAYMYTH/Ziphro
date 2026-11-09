@@ -149,6 +149,26 @@ export async function apiUpdateSync(
   });
 }
 
+export async function apiPatchSync(
+  apiUrl: string,
+  token: string,
+  encryptedBlob: unknown,
+  chk: string,
+  deviceId: string,
+  expectedRevision?: number,
+): Promise<ApiResponse<SyncMetadata>> {
+  return request(apiUrl, '/api/v1/tasks', {
+    method: 'PATCH',
+    token,
+    body: {
+      encrypted_blob: encryptedBlob,
+      checksum: chk,
+      device_id: deviceId,
+      expected_revision: expectedRevision,
+    },
+  });
+}
+
 export async function apiDownloadSync(
   apiUrl: string,
   token: string,
