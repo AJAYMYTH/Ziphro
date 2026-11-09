@@ -7,10 +7,10 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
     <div style="margin-bottom: var(--space-xl);">
       <div class="badge badge-blue" style="margin-bottom: 10px;">
-        <span class="caption-mono" style="text-transform: uppercase; letter-spacing: 0.06em;">Beta</span>
+        <span class="caption-mono" style="text-transform: uppercase; letter-spacing: 0.06em;">Model Context Protocol</span>
       </div>
       <h1 class="display-md" style="margin-bottom: 6px;">AI Agent Integration</h1>
-      <p class="body-sm" style="color: var(--color-body);">Connect Claude, Cursor, or any MCP client to autonomously manage your tasks.</p>
+      <p class="body-sm" style="color: var(--color-body);">Connect Claude Desktop, Cursor, or any MCP client with zero-knowledge API Key & Secret authentication.</p>
     </div>
 
     <!-- Status card -->
@@ -27,92 +27,87 @@ import Dashboard from '../../layouts/Dashboard.astro';
         <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-semantic-success);"></div>
         <div>
           <p class="body-sm-strong">MCP server online</p>
-          <p class="caption" style="color: var(--color-mute); margin-top: 2px;">SSE + stdio transports · 5 tools · v1.0</p>
+          <p class="caption" style="color: var(--color-mute); margin-top: 2px;">Zero-knowledge stdio transport · 9 tools · v2.0</p>
         </div>
       </div>
       <div class="badge" style="background: #dcfce7; color: #166534; border-color: rgba(22,163,74,0.2);">Operational</div>
     </div>
 
-    <!-- Token generator -->
+    <!-- Browser Pairing Card (Recommended) -->
+    <div style="
+      background: linear-gradient(135deg, rgba(0,223,216,0.06), rgba(249,203,40,0.04));
+      border: 1px solid rgba(0,223,216,0.3);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-l2);
+      margin-bottom: var(--space-md);
+      padding: var(--space-lg);
+    ">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px;">
+        <div>
+          <div class="badge badge-blue" style="margin-bottom: 6px; font-size: 10px;">RECOMMENDED</div>
+          <h2 class="body-md-strong" style="margin-bottom: 4px;">Instant Browser Pairing</h2>
+          <p class="body-sm" style="color: var(--color-mute);">
+            Authorize your AI agent directly from your terminal or browser with zero password exposure.
+          </p>
+        </div>
+        <a href="/mcp/authorize" class="btn-primary-sm" style="flex-shrink: 0; text-decoration: none; padding: 8px 16px;">
+          Authorize Agent
+        </a>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; background: var(--color-canvas-soft-2); padding: 10px 14px; border-radius: 6px; border: 1px solid var(--color-hairline); gap: 12px;">
+        <code class="code-text" style="font-size: 13px; color: #00dfd8; word-break: break-all;">npx -y taskair-mcp auth</code>
+        <button id="copy-btn-auth" class="btn-secondary-sm" style="flex-shrink: 0; padding: 4px 10px; font-size: 11px;">Copy Command</button>
+      </div>
+    </div>
+
+    <!-- Credentials Generator -->
     <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
       <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
-        <h2 class="body-md-strong" style="margin-bottom: 2px;">Authentication Token</h2>
-        <p class="body-sm" style="color: var(--color-mute);">Generate a 30-day token to authenticate AI clients.</p>
+        <h2 class="body-md-strong" style="margin-bottom: 2px;">Manual API Key & Secret</h2>
+        <p class="body-sm" style="color: var(--color-mute);">Generate isolated credentials for environment-based configuration without your master password.</p>
       </div>
       <div style="padding: var(--space-lg);">
-        <div style="
-          background: var(--color-canvas-soft);
-          border: 1px solid var(--color-hairline);
-          border-radius: var(--rounded-md);
-          padding: 12px 16px;
-          margin-bottom: 14px;
-          min-height: 44px; display: flex; align-items: center;
-        ">
-          <code id="token-display" class="code-text" style="color: var(--color-muted); font-size: 12px; word-break: break-all;">
-            Click "Generate token" to create your auth token
-          </code>
+        
+        <!-- API Key Display -->
+        <div style="margin-bottom: 12px;">
+          <label class="caption-mono" style="display: block; margin-bottom: 4px; text-transform: uppercase; color: var(--color-mute);">API Key (TASKAIR_API_KEY)</label>
+          <div style="
+            background: var(--color-canvas-soft);
+            border: 1px solid var(--color-hairline);
+            border-radius: var(--rounded-md);
+            padding: 10px 14px;
+            display: flex; align-items: center; justify-content: space-between;
+          ">
+            <code id="api-key-display" class="code-text" style="color: var(--color-muted); font-size: 12px; word-break: break-all;">
+              Click "Generate credentials" below
+            </code>
+            <button id="copy-key-btn" class="btn-secondary-sm" style="display: none; padding: 2px 8px; font-size: 11px; margin-left: 8px;">Copy</button>
+          </div>
         </div>
+
+        <!-- API Secret Display -->
+        <div style="margin-bottom: 16px;">
+          <label class="caption-mono" style="display: block; margin-bottom: 4px; text-transform: uppercase; color: var(--color-mute);">API Secret (TASKAIR_API_SECRET)</label>
+          <div style="
+            background: var(--color-canvas-soft);
+            border: 1px solid var(--color-hairline);
+            border-radius: var(--rounded-md);
+            padding: 10px 14px;
+            display: flex; align-items: center; justify-content: space-between;
+          ">
+            <code id="api-secret-display" class="code-text" style="color: var(--color-muted); font-size: 12px; word-break: break-all;">
+              Derived locally via zero-knowledge PBKDF2/HKDF
+            </code>
+            <button id="copy-secret-btn" class="btn-secondary-sm" style="display: none; padding: 2px 8px; font-size: 11px; margin-left: 8px;">Copy</button>
+          </div>
+        </div>
+
         <div style="display: flex; gap: 8px;">
-          <button id="gen-token-btn" class="btn-primary-sm">Generate token</button>
-          <button id="copy-token-btn" class="btn-secondary-sm" style="display: none;">Copy</button>
+          <button id="gen-creds-btn" class="btn-primary-sm">Generate credentials</button>
         </div>
       </div>
-    </div>
-
-    <!-- Run/Install command card -->
-    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md); padding: var(--space-lg);">
-      <h2 class="body-md-strong" style="margin-bottom: 6px;">Installation & Run Command</h2>
-      <p class="body-sm" style="color: var(--color-mute); margin-bottom: 12px;">You can run the MCP server directly using <code>npx</code> or install it globally via <code>npm</code>.</p>
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--color-canvas-soft-2); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--color-hairline); gap: 12px;">
-          <code class="code-text" style="font-size: 12px; color: var(--color-body); word-break: break-all;">npx -y taskair-mcp</code>
-          <button id="copy-btn-npx" class="btn-secondary-sm" style="flex-shrink: 0; padding: 2px 8px; font-size: 11px;">Copy</button>
-        </div>
-        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--color-canvas-soft-2); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--color-hairline); gap: 12px;">
-          <code class="code-text" style="font-size: 12px; color: var(--color-body); word-break: break-all;">npm install -g taskair-mcp</code>
-          <button id="copy-btn-npm-g" class="btn-secondary-sm" style="flex-shrink: 0; padding: 2px 8px; font-size: 11px;">Copy</button>
-        </div>
-        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--color-canvas-soft-2); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--color-hairline); gap: 12px;">
-          <code class="code-text" style="font-size: 12px; color: var(--color-body); word-break: break-all;">taskair upgrade mcp</code>
-          <button id="copy-btn-upgrade-mcp" class="btn-secondary-sm" style="flex-shrink: 0; padding: 2px 8px; font-size: 11px;">Copy</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tools table -->
-    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
-      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
-        <h2 class="body-md-strong">Available Tools</h2>
-      </div>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Tool</th>
-            <th>Description</th>
-            <th>Access</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[
-            { name: 'list_tasks', desc: 'List tasks with optional status, priority, date filters', access: 'read' },
-            { name: 'add_task', desc: 'Create a new task with description, priority, tags', access: 'write' },
-            { name: 'complete_task', desc: 'Mark a task as completed with an optional note', access: 'write' },
-            { name: 'get_task_stats', desc: 'Get aggregated analytics for a time period', access: 'read' },
-            { name: 'suggest_priorities', desc: 'AI analysis of which tasks to work on next', access: 'ai' },
-          ].map(tool => (
-            <tr>
-              <td><code class="code-text" style="color: var(--color-link); font-size: 12px;">{tool.name}</code></td>
-              <td class="body-sm" style="color: var(--color-body); max-width: 280px;">{tool.desc}</td>
-              <td>
-                <span class={`status-dot ${tool.access === 'write' ? 'status-in-progress' : tool.access === 'ai' ? '' : 'status-completed'}`}
-                      style={tool.access === 'ai' ? 'background: var(--color-violet-soft, #d8ccf1); color: var(--color-violet); border-color: rgba(121,40,202,0.2)' : ''}>
-                  {tool.access}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
 
     <!-- Client config tabs panel -->
@@ -148,9 +143,9 @@ import Dashboard from '../../layouts/Dashboard.astro';
       <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,
       <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],
       <span style="color: #00dfd8;">"env"</span>: {"{"}
-        <span style="color: #00dfd8;">"TASKAIR_TOKEN"</span>: <span style="color: #ff4d4d;">"your-mcp-token"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api.taskair.dev"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_PASSWORD"</span>: <span style="color: #ff4d4d;">"your-master-password"</span>
+        <span style="color: #00dfd8;">"TASKAIR_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
+        <span style="color: #00dfd8;">"TASKAIR_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
+        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api-taskair.vercel.app"</span>
       {"}"}
     {"}"}
   {"}"}
@@ -169,10 +164,11 @@ import Dashboard from '../../layouts/Dashboard.astro';
             <ul style="padding-left: 20px; margin-top: 4px; list-style-type: circle;">
               <li><strong>Name</strong>: <code>taskair</code></li>
               <li><strong>Type</strong>: <code>stdio</code></li>
-              <li><strong>Command</strong>: <code id="cursor-cmd-display" style="word-break: break-all;">npx -y taskair-mcp --token your-mcp-token --password your-master-password --api https://api.taskair.dev</code></li>
+              <li><strong>Command (Zero-Config after <code>taskair-mcp auth</code>)</strong>: <code style="word-break: break-all;">npx -y taskair-mcp</code></li>
+              <li style="margin-top: 4px;"><strong>Command (Explicit Flags)</strong>: <code id="cursor-cmd-display" style="word-break: break-all;">npx -y taskair-mcp --api-key your-api-key --api-secret your-api-secret --api https://api-taskair.vercel.app</code></li>
             </ul>
           </li>
-          <li>Note: The command flags dynamically configure the server locally; no OS environment variables required.</li>
+          <li>No passwords required: authentication is secured via zero-knowledge API Key and Secret.</li>
         </ol>
       </div>
 
@@ -194,9 +190,9 @@ import Dashboard from '../../layouts/Dashboard.astro';
       <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,
       <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],
       <span style="color: #00dfd8;">"env"</span>: {"{"}
-        <span style="color: #00dfd8;">"TASKAIR_TOKEN"</span>: <span style="color: #ff4d4d;">"your-mcp-token"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api.taskair.dev"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_PASSWORD"</span>: <span style="color: #ff4d4d;">"your-master-password"</span>
+        <span style="color: #00dfd8;">"TASKAIR_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
+        <span style="color: #00dfd8;">"TASKAIR_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
+        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api-taskair.vercel.app"</span>
       {"}"}
     {"}"}
   {"}"}
@@ -223,9 +219,9 @@ import Dashboard from '../../layouts/Dashboard.astro';
       <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,
       <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],
       <span style="color: #00dfd8;">"env"</span>: {"{"}
-        <span style="color: #00dfd8;">"TASKAIR_TOKEN"</span>: <span style="color: #ff4d4d;">"your-mcp-token"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api.taskair.dev"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_PASSWORD"</span>: <span style="color: #ff4d4d;">"your-master-password"</span>
+        <span style="color: #00dfd8;">"TASKAIR_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
+        <span style="color: #00dfd8;">"TASKAIR_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
+        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api-taskair.vercel.app"</span>
       {"}"}
     {"}"}
   {"}"}
@@ -234,36 +230,44 @@ import Dashboard from '../../layouts/Dashboard.astro';
       </div>
     </div>
 
-    <!-- Activity log -->
-    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2);">
-      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline); display: flex; align-items: center; justify-content: space-between;">
-        <h2 class="body-md-strong">Recent Activity</h2>
-        <button id="refresh-activity-btn" class="btn-secondary-sm" style="font-size: 11px; padding: 2px 8px; display: flex; align-items: center; gap: 4px;">
-          <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M13.6 2.4A7 7 0 1 0 15 8h-2A5 5 0 1 1 11.9 4H9v2h6V0h-2v2.4z"/></svg>
-          Refresh
-        </button>
+    <!-- Tools table -->
+    <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); overflow: hidden; box-shadow: var(--shadow-l2); margin-bottom: var(--space-md);">
+      <div style="padding: var(--space-lg); border-bottom: 1px solid var(--color-hairline);">
+        <h2 class="body-md-strong">Available Tools</h2>
       </div>
-      <div id="activity-container">
-        <table class="data-table" id="activity-table" style="display: none;">
-          <thead>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tool</th>
+            <th>Description</th>
+            <th>Access</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            { name: 'list_tasks', desc: 'List tasks with optional status, priority, date filters', access: 'read' },
+            { name: 'add_task', desc: 'Create a new task with description, priority, tags', access: 'write' },
+            { name: 'complete_task', desc: 'Mark a task as completed with an optional note', access: 'write' },
+            { name: 'get_task_stats', desc: 'Get aggregated analytics for a time period', access: 'read' },
+            { name: 'suggest_priorities', desc: 'AI analysis of which tasks to work on next', access: 'ai' },
+            { name: 'search_tasks', desc: 'Full-text search tasks by keyword, tag, or due date range', access: 'read' },
+            { name: 'update_task', desc: 'Update description, priority, status, tags, or due date', access: 'write' },
+            { name: 'bulk_complete', desc: 'Mark multiple tasks completed in a single action', access: 'write' },
+            { name: 'get_overdue', desc: 'Retrieve all overdue tasks past their deadlines', access: 'read' },
+          ].map(tool => (
             <tr>
-              <th>Time</th>
-              <th>Agent</th>
-              <th>Tool</th>
-              <th>Status</th>
+              <td><code class="code-text" style="color: var(--color-link); font-size: 12px;">{tool.name}</code></td>
+              <td class="body-sm" style="color: var(--color-body); max-width: 280px;">{tool.desc}</td>
+              <td>
+                <span class={`status-dot ${tool.access === 'write' ? 'status-in-progress' : tool.access === 'ai' ? '' : 'status-completed'}`}
+                      style={tool.access === 'ai' ? 'background: var(--color-violet-soft, #d8ccf1); color: var(--color-violet); border-color: rgba(121,40,202,0.2)' : ''}>
+                  {tool.access}
+                </span>
+              </td>
             </tr>
-          </thead>
-          <tbody id="activity-tbody"></tbody>
-        </table>
-        <div id="activity-loading" style="padding: var(--space-xl); text-align: center; color: var(--color-mute); font-size: 13px;">
-          Loading activity...
-        </div>
-        <div id="activity-empty" style="display: none; padding: var(--space-xl); text-align: center;">
-          <div style="font-size: 24px; margin-bottom: 8px;">🤖</div>
-          <p class="body-sm-strong" style="margin-bottom: 4px;">No activity yet</p>
-          <p class="caption" style="color: var(--color-mute);">Generate a token above and connect an AI agent to start seeing activity here.</p>
-        </div>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
 
   </div>
@@ -271,16 +275,19 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
 <script>
   import { supabase } from '../../lib/supabase';
+  import { deriveAccountKeys } from '../../lib/crypto';
 
-  let mcpToken = '';
+  let currentApiKey = '';
+  let currentApiSecret = '';
 
-  function updateConfigTemplates(token: string) {
+  function updateConfigTemplates(apiKey: string, apiSecret: string) {
     const origin = window.location.origin;
-    const storedPwd = sessionStorage.getItem('taskair_master_password') || 'your-master-password';
-    const tokenDisplay = token || 'your-mcp-token';
-    const tokenColor = token ? '#f9cb28' : '#ff4d4d';
+    const keyDisplay = apiKey || 'your-api-key';
+    const secretDisplay = apiSecret || 'your-api-secret';
+    const keyColor = apiKey ? '#00dfd8' : '#ff4d4d';
+    const secretColor = apiSecret ? '#f9cb28' : '#ff4d4d';
     
-    const configHtml = `{\n  <span style="color: #00dfd8;">"mcpServers"</span>: {\n    <span style="color: #00dfd8;">"taskair"</span>: {\n      <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,\n      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],\n      <span style="color: #00dfd8;">"env"</span>: {\n        <span style="color: #00dfd8;">"TASKAIR_TOKEN"</span>: <span style="color: ${tokenColor};">"${tokenDisplay}"</span>,\n        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"${origin}"</span>,\n        <span style="color: #00dfd8;">"TASKAIR_PASSWORD"</span>: <span style="color: #f9cb28;">"${storedPwd}"</span>\n      }\n    }\n  }\n}`;
+    const configHtml = `{\n  <span style="color: #00dfd8;">"mcpServers"</span>: {\n    <span style="color: #00dfd8;">"taskair"</span>: {\n      <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,\n      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],\n      <span style="color: #00dfd8;">"env"</span>: {\n        <span style="color: #00dfd8;">"TASKAIR_API_KEY"</span>: <span style="color: ${keyColor};">"${keyDisplay}"</span>,\n        <span style="color: #00dfd8;">"TASKAIR_API_SECRET"</span>: <span style="color: ${secretColor};">"${secretDisplay}"</span>,\n        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"${origin}"</span>\n      }\n    }\n  }\n}`;
 
     const configIds = ['claude-config', 'windsurf-config', 'cline-config'];
     configIds.forEach(id => {
@@ -290,7 +297,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
     const cursorEl = document.getElementById('cursor-cmd-display');
     if (cursorEl) {
-      cursorEl.innerHTML = `npx -y taskair-mcp --token <span style="color: ${tokenColor};">${tokenDisplay}</span> --password <span style="color: #00dfd8;">${storedPwd}</span> --api <span style="color: #00dfd8;">${origin}</span>`;
+      cursorEl.innerHTML = `npx -y taskair-mcp --api-key <span style="color: ${keyColor};">${keyDisplay}</span> --api-secret <span style="color: ${secretColor};">${secretDisplay}</span> --api <span style="color: #f9cb28;">${origin}</span>`;
     }
   }
 
@@ -302,7 +309,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
       return;
     }
 
-    updateConfigTemplates('');
+    updateConfigTemplates('', '');
 
     // Tab switching logic
     const tabs = ['claude', 'cursor', 'windsurf', 'cline'];
@@ -337,132 +344,87 @@ import Dashboard from '../../layouts/Dashboard.astro';
       });
     });
 
-    // Load real activity
-    await loadActivity();
-    document.getElementById('refresh-activity-btn')?.addEventListener('click', loadActivity);
-  }
+    // Copy command buttons
+    document.getElementById('copy-btn-auth')?.addEventListener('click', () => {
+      navigator.clipboard.writeText('npx -y taskair-mcp auth');
+      const btn = document.getElementById('copy-btn-auth');
+      if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy Command'; }, 2000); }
+    });
 
-  async function loadActivity() {
-    const loadingEl = document.getElementById('activity-loading');
-    const tableEl = document.getElementById('activity-table') as HTMLTableElement;
-    const emptyEl = document.getElementById('activity-empty');
-    const tbodyEl = document.getElementById('activity-tbody');
-    if (!loadingEl || !tableEl || !emptyEl || !tbodyEl) return;
+    // Generate credentials button
+    document.getElementById('gen-creds-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('gen-creds-btn') as HTMLButtonElement;
+      const keyDisplay = document.getElementById('api-key-display');
+      const secretDisplay = document.getElementById('api-secret-display');
+      const copyKeyBtn = document.getElementById('copy-key-btn');
+      const copySecretBtn = document.getElementById('copy-secret-btn');
 
-    loadingEl.style.display = 'block';
-    tableEl.style.display = 'none';
-    emptyEl.style.display = 'none';
-
-    try {
-      const { data, error } = await supabase
-        .from('mcp_events')
-        .select('created_at, agent_name, tool_name, status, duration_ms')
-        .order('created_at', { ascending: false })
-        .limit(10);
-
-      loadingEl.style.display = 'none';
-
-      // Table doesn't exist yet or no data
-      if (error || !data || data.length === 0) {
-        emptyEl.style.display = 'block';
-        return;
+      let pwd = sessionStorage.getItem('taskair_master_password') || '';
+      if (!pwd) {
+        const entered = prompt('Please enter your master password to derive the zero-knowledge agent secret (never transmitted):');
+        if (!entered) return;
+        pwd = entered;
+        sessionStorage.setItem('taskair_master_password', pwd);
       }
 
-      tbodyEl.innerHTML = data.map((r: any) => {
-        const ago = timeAgo(new Date(r.created_at));
-        const isSuccess = r.status === 'success';
-        return `
-          <tr>
-            <td class="caption-mono" style="color: var(--color-mute);">${ago}</td>
-            <td class="body-sm-strong">${r.agent_name}</td>
-            <td><code class="code-text" style="color: var(--color-link); font-size: 12px;">${r.tool_name}</code></td>
-            <td><span class="status-dot ${isSuccess ? 'status-completed' : 'priority-tag-high'}">${r.status}</span></td>
-          </tr>
-        `;
-      }).join('');
-      tableEl.style.display = 'table';
-    } catch (err) {
-      loadingEl.style.display = 'none';
-      emptyEl.style.display = 'block';
-    }
-  }
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
 
-  function timeAgo(date: Date): string {
-    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-    if (seconds < 60) return `${seconds}s ago`;
-    const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
-    return `${Math.floor(hours / 24)}d ago`;
-  }
+      try {
+        // Derive secret
+        const { encKey } = await deriveAccountKeys(pwd, session.user.email || '');
+        const hex = Array.from(encKey).map(b => b.toString(16).padStart(2, '0')).join('');
+        currentApiSecret = `ts_live_${hex}`;
 
-  document.getElementById('gen-token-btn')?.addEventListener('click', async () => {
-    const btn = document.getElementById('gen-token-btn') as HTMLButtonElement;
-    const display = document.getElementById('token-display');
-    const copyBtn = document.getElementById('copy-token-btn');
-    
-    btn.disabled = true;
-    btn.textContent = 'Generating…';
+        // Provision device token
+        const res = await fetch('/auth/device', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({ device_name: 'Claude / MCP Client', platform: 'mcp' })
+        });
 
-    try {
-      const session = (await supabase.auth.getSession()).data.session;
-      if (!session) return;
-      
-      const res = await fetch('/auth/device', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({ device_name: 'Claude Desktop', platform: 'mcp' })
-      });
-
-      const json = await res.json();
-      if (json.success) {
-        mcpToken = json.data.sync_token;
-        if (display) {
-          display.textContent = mcpToken;
-          (display as HTMLElement).style.color = '#00dfd8';
+        const json = await res.json();
+        if (!json.success || !json.data?.sync_token) {
+          throw new Error(json.error?.message || 'Failed to create device key');
         }
-        if (copyBtn) copyBtn.style.display = 'inline-flex';
-        
-        // Update the token in all configurations dynamically
-        updateConfigTemplates(mcpToken);
-      } else {
-        alert(json.error?.message || 'Failed to generate token');
+
+        currentApiKey = json.data.sync_token;
+
+        if (keyDisplay) {
+          keyDisplay.textContent = currentApiKey;
+          keyDisplay.style.color = '#00dfd8';
+        }
+        if (secretDisplay) {
+          secretDisplay.textContent = currentApiSecret;
+          secretDisplay.style.color = '#f9cb28';
+        }
+        if (copyKeyBtn) copyKeyBtn.style.display = 'inline-flex';
+        if (copySecretBtn) copySecretBtn.style.display = 'inline-flex';
+
+        updateConfigTemplates(currentApiKey, currentApiSecret);
+      } catch (err) {
+        alert((err as Error).message || 'Failed to generate credentials');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate credentials';
       }
-    } catch (err) {
-      alert('An error occurred while generating token');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Generate token';
-    }
-  });
+    });
 
-  document.getElementById('copy-token-btn')?.addEventListener('click', () => {
-    navigator.clipboard.writeText(mcpToken);
-    const btn = document.getElementById('copy-token-btn');
-    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
-  });
+    document.getElementById('copy-key-btn')?.addEventListener('click', () => {
+      navigator.clipboard.writeText(currentApiKey);
+      const b = document.getElementById('copy-key-btn');
+      if (b) { b.textContent = 'Copied!'; setTimeout(() => { b.textContent = 'Copy'; }, 2000); }
+    });
 
-  document.getElementById('copy-btn-npx')?.addEventListener('click', () => {
-    navigator.clipboard.writeText('npx -y taskair-mcp');
-    const btn = document.getElementById('copy-btn-npx');
-    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
-  });
-
-  document.getElementById('copy-btn-npm-g')?.addEventListener('click', () => {
-    navigator.clipboard.writeText('npm install -g taskair-mcp');
-    const btn = document.getElementById('copy-btn-npm-g');
-    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
-  });
-
-  document.getElementById('copy-btn-upgrade-mcp')?.addEventListener('click', () => {
-    navigator.clipboard.writeText('taskair upgrade mcp');
-    const btn = document.getElementById('copy-btn-upgrade-mcp');
-    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
-  });
+    document.getElementById('copy-secret-btn')?.addEventListener('click', () => {
+      navigator.clipboard.writeText(currentApiSecret);
+      const b = document.getElementById('copy-secret-btn');
+      if (b) { b.textContent = 'Copied!'; setTimeout(() => { b.textContent = 'Copy'; }, 2000); }
+    });
+  }
 
   init();
 </script>

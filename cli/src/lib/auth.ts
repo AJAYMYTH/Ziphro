@@ -1,21 +1,12 @@
-import { homedir } from 'os';
+import { homedir, hostname, userInfo } from 'os';
 import { join } from 'path';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, statSync } from 'fs';
+import { randomBytes, createCipheriv, createDecipheriv, pbkdf2Sync, hkdfSync } from 'crypto';
 import type { Credentials, AuthInfo } from './types.js';
-import { createRequire } from 'module';
-
-const require = createRequire(import.meta.url);
-let keytar: any = null;
-try {
-  keytar = require('keytar');
-} catch (err) {
-  // keytar not available
-}
-
-const SERVICE_NAME = 'taskair-cli';
 
 const TASKAIR_DIR = join(homedir(), '.taskair');
 const CREDENTIALS_FILE = join(TASKAIR_DIR, 'credentials');
+const SEED_FILE = join(TASKAIR_DIR, '.seed');
 
 // ─── Directory Bootstrap ──────────────────────────────────────────────────────
 
@@ -40,6 +31,94 @@ function ensureTaskairDir(): void {
       throw err;
     }
   }
+}
+
+// ─── Machine-Bound Local Encryption ───────────────────────────────────────────
+
+/**
+ * Derives a machine-unique 256-bit AES key bound to the local OS user and machine seed.
+ * Protects tokens and vault keys at rest without storing plain text on disk.
+ */
+function getMachineKey(): Buffer {
+  ensureTaskairDir();
+  let seed: Buffer;
+
+  if (existsSync(SEED_FILE)) {
+    try {
+      seed = readFileSync(SEED_FILE);
+      if (seed.length < 32) throw new Error('Invalid seed length');
+    } catch {
+      seed = randomBytes(32);
+      writeFileSync(SEED_FILE, seed, { mode: 0o600 });
+    }
+  } else {
+    seed = randomBytes(32);
+    try {
+      writeFileSync(SEED_FILE, seed, { mode: 0o600 });
+    } catch {
+      writeFileSync(SEED_FILE, seed);
+    }
+  }
+
+  const user = userInfo?.()?.username || 'user';
+  const host = hostname() || 'local';
+  const info = `taskair-vault-v2-${user}-${host}-${process.platform}`;
+
+  return Buffer.from(hkdfSync('sha256', seed, Buffer.alloc(0), Buffer.from(info), 32));
+}
+
+/**
+ * Encrypt sensitive secret using machine-bound AES-256-GCM.
+ */
+function encryptSecret(plaintext: string): string {
+  if (!plaintext) return '';
+  try {
+    const key = getMachineKey();
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', key, iv);
+    const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    return `enc:v1:${iv.toString('hex')}:${ciphertext.toString('hex')}:${tag.toString('hex')}`;
+  } catch {
+    return plaintext;
+  }
+}
+
+/**
+ * Decrypt sensitive secret. Falls back gracefully if already plaintext.
+ */
+function decryptSecret(value?: string): string | undefined {
+  if (!value) return undefined;
+  if (!value.startsWith('enc:v1:')) {
+    return value; // Plaintext legacy fallback
+  }
+
+  try {
+    const parts = value.split(':');
+    if (parts.length !== 5) return undefined;
+    const iv = Buffer.from(parts[2], 'hex');
+    const ciphertext = Buffer.from(parts[3], 'hex');
+    const tag = Buffer.from(parts[4], 'hex');
+
+    const key = getMachineKey();
+    const decipher = createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+
+    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    return decrypted.toString('utf8');
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Derives a 32-byte vault encryption key from a master passphrase and email.
+ */
+function deriveVaultKeySync(passphrase: string, email: string): string {
+  const normalizedSalt = Buffer.from(email.trim().toLowerCase(), 'utf8');
+  const masterKey = pbkdf2Sync(passphrase, normalizedSalt, 600_000, 32, 'sha256');
+  const encKey = hkdfSync('sha256', masterKey, Buffer.alloc(0), Buffer.from('taskair-encryption-v2'), 32);
+  return Buffer.from(encKey).toString('base64');
 }
 
 // ─── INI Helpers ─────────────────────────────────────────────────────────────
@@ -71,7 +150,8 @@ function toIni(data: Record<string, string | number | undefined>): string {
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Read credentials from ~/.taskair/credentials
+ * Read credentials from ~/.taskair/credentials.
+ * Decrypts encrypted fields and automatically migrates legacy plaintext files.
  */
 export function readCredentials(): Credentials | null {
   ensureTaskairDir();
@@ -82,27 +162,38 @@ export function readCredentials(): Credentials | null {
     const raw = parseIni(content);
     const rawExpires = raw.expires_at ? parseInt(raw.expires_at, 10) : undefined;
     const email = raw.email || '';
-    let password = raw.password || undefined;
 
-    if (email && keytar) {
-      try {
-        const keychainPassword = keytar.getPasswordSync(SERVICE_NAME, email);
-        if (keychainPassword) {
-          password = keychainPassword;
-        }
-      } catch (err) {
-        // Fallback to INI password or warn
+    // Decrypt encrypted fields
+    const accessToken = decryptSecret(raw.access_token);
+    const refreshToken = decryptSecret(raw.refresh_token);
+    let vaultKey = decryptSecret(raw.vault_key);
+
+    // Auto-migration: if legacy plaintext password is found on disk, derive vault key & scrub password immediately
+    if (raw.password) {
+      if (!vaultKey && email) {
+        vaultKey = deriveVaultKeySync(raw.password, email);
       }
+      // Re-write file immediately without plaintext password
+      writeCredentials({
+        api_url: raw.api_url || 'https://api-taskair.vercel.app',
+        email,
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_at: rawExpires,
+        device_id: raw.device_id,
+        vault_key: vaultKey,
+        // Password is purposefully omitted so it is wiped from disk
+      });
     }
 
     return {
       api_url: raw.api_url || 'https://api-taskair.vercel.app',
       email: email,
-      access_token: raw.access_token || undefined,
-      refresh_token: raw.refresh_token || undefined,
+      access_token: accessToken,
+      refresh_token: refreshToken,
       expires_at: rawExpires && !isNaN(rawExpires) ? rawExpires : undefined,
       device_id: raw.device_id || undefined,
-      password: password,
+      vault_key: vaultKey,
     };
   } catch {
     return null;
@@ -110,52 +201,46 @@ export function readCredentials(): Credentials | null {
 }
 
 /**
- * Write credentials to ~/.taskair/credentials (chmod 600)
+ * Write credentials to ~/.taskair/credentials (mode 0600).
+ * SENSITIVE FIELDS (access_token, refresh_token, vault_key) are encrypted at rest with AES-256-GCM.
+ * NEVER stores plain text master passwords on disk.
  */
 export function writeCredentials(creds: Credentials): void {
   ensureTaskairDir();
-  
-  let passwordToWrite = creds.password;
-  let warnPlaintext = false;
 
-  if (creds.email && creds.password) {
-    if (keytar) {
-      try {
-        keytar.setPasswordSync(SERVICE_NAME, creds.email, creds.password);
-        passwordToWrite = undefined; // Do not write password to the flat file
-      } catch (err) {
-        warnPlaintext = true;
-      }
-    } else {
-      warnPlaintext = true;
-    }
+  let vaultKeyToWrite = creds.vault_key;
+
+  // If password was provided in memory, derive vault key instead of saving password
+  if (creds.password && creds.email && !vaultKeyToWrite) {
+    vaultKeyToWrite = deriveVaultKeySync(creds.password, creds.email);
   }
 
-  if (warnPlaintext && creds.password) {
-    console.warn('\n⚠️ WARNING: Secure OS Keychain (keytar) is not available. Saving password in plaintext in credentials file.');
-  }
+  // Encrypt sensitive secrets before writing to disk
+  const encryptedAccessToken = creds.access_token ? encryptSecret(creds.access_token) : undefined;
+  const encryptedRefreshToken = creds.refresh_token ? encryptSecret(creds.refresh_token) : undefined;
+  const encryptedVaultKey = vaultKeyToWrite ? encryptSecret(vaultKeyToWrite) : undefined;
 
   const data: Record<string, string | number | undefined> = {
     api_url: creds.api_url,
     email: creds.email,
-    access_token: creds.access_token,
-    refresh_token: creds.refresh_token,
-    expires_at: creds.expires_at,
     device_id: creds.device_id,
-    password: passwordToWrite,
+    expires_at: creds.expires_at,
+    access_token: encryptedAccessToken,
+    refresh_token: encryptedRefreshToken,
+    vault_key: encryptedVaultKey,
+    // Note: 'password' is intentionally NOT in data — never stored in plain text
   };
 
   try {
     writeFileSync(CREDENTIALS_FILE, toIni(data), { encoding: 'utf8', mode: 0o600 });
   } catch (err) {
-    // Windows/Fallback
     writeFileSync(CREDENTIALS_FILE, toIni(data), { encoding: 'utf8' });
   }
 
   try {
     chmodSync(CREDENTIALS_FILE, 0o600);
   } catch {
-    // chmod may not work on Windows — acceptable
+    // Windows permissions fallback
   }
 }
 
@@ -165,14 +250,6 @@ export function writeCredentials(creds: Credentials): void {
 export function clearTokens(): void {
   const creds = readCredentials();
   if (!creds) return;
-  
-  if (creds.email && keytar) {
-    try {
-      keytar.deletePasswordSync(SERVICE_NAME, creds.email);
-    } catch {
-      // ignore
-    }
-  }
 
   writeCredentials({
     ...creds,
@@ -180,6 +257,7 @@ export function clearTokens(): void {
     refresh_token: undefined,
     expires_at: undefined,
     device_id: undefined,
+    vault_key: undefined,
     password: undefined,
   });
 }
@@ -198,13 +276,16 @@ export function requireAuth(): AuthInfo {
     throw new Error('Session expired. Run `taskair login` to re-authenticate.');
   }
 
+  const vaultKeyBuf = creds.vault_key ? Buffer.from(creds.vault_key, 'base64') : undefined;
+
   return {
     email: creds.email,
     deviceId: creds.device_id ?? 'default',
     accessToken: creds.access_token,
     apiUrl: creds.api_url,
     expiresAt: creds.expires_at ?? 0,
-    password: creds.password,
+    password: vaultKeyBuf ? vaultKeyBuf.toString('hex') : undefined,
+    vaultKey: vaultKeyBuf ? new Uint8Array(vaultKeyBuf) : undefined,
   };
 }
 

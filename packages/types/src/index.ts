@@ -64,6 +64,7 @@ export interface Credentials {
   expires_at?: number;      // Unix timestamp (seconds)
   device_id?: string;
   password?: string;
+  vault_key?: string;       // Base64 derived encryption key (stored encrypted at rest)
 }
 
 export interface AuthInfo {
@@ -73,6 +74,7 @@ export interface AuthInfo {
   apiUrl: string;
   expiresAt: number;
   password?: string;
+  vaultKey?: Uint8Array;    // 32-byte derived symmetric key for zero-knowledge vault
 }
 
 export interface AuthTokenResponse {

@@ -29,7 +29,7 @@ function LoginUI(): React.ReactElement {
       (async () => {
         try {
           // Zero-knowledge dual key derivation client-side (SEC-01)
-          const { authSecret } = await deriveAccountKeys(password, email);
+          const { authSecret, encKey } = await deriveAccountKeys(password, email);
 
           let res = await apiLogin(apiUrl, email, authSecret);
           // Fallback to legacy password during migration
@@ -57,7 +57,7 @@ function LoginUI(): React.ReactElement {
                 refresh_token: res.data.refresh_token,
                 expires_at: res.data.expires_at,
                 device_id: devRes.data.id,
-                password, // Saved securely in keychain or 0o600 file
+                vault_key: Buffer.from(encKey).toString('base64'),
               });
               setStage('success');
               setTimeout(() => exit(), 1200);

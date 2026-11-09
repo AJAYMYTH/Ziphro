@@ -121,9 +121,29 @@ taskair dashboard
 
 ## 🤖 Model Context Protocol (MCP) Setup
 
-Connect TaskAir to Claude Desktop, Cursor, or any MCP-compatible AI agent:
+Connect TaskAir to Claude Desktop, Cursor, or any MCP-compatible AI agent with zero password exposure:
 
-Add to your `claude_desktop_config.json`:
+### 1. Browser-Based Pairing (Recommended)
+Run the one-line authorization command in your terminal:
+```bash
+npx -y taskair-mcp auth
+```
+This opens your browser to authorize your AI agent, deriving an isolated zero-knowledge API Secret (`ts_live_...`) and provisioning an API Key (`ta_live_...`). Credentials are saved to `~/.taskair/mcp.json`. Master passwords are **never** requested or stored by the MCP server.
+
+### 2. Client Configuration (Claude Desktop, Cursor, Windsurf, Cline)
+Once authorized via browser pairing, use zero-config in your `claude_desktop_config.json`:
+```json
+{
+  "mcpServers": {
+    "taskair": {
+      "command": "npx",
+      "args": ["-y", "taskair-mcp"]
+    }
+  }
+}
+```
+
+Or specify isolated API Key and Secret environment variables explicitly:
 ```json
 {
   "mcpServers": {
@@ -131,9 +151,9 @@ Add to your `claude_desktop_config.json`:
       "command": "npx",
       "args": ["-y", "taskair-mcp"],
       "env": {
-        "TASKAIR_API": "https://api-taskair.vercel.app",
-        "TASKAIR_TOKEN": "<your-mcp-token>",
-        "TASKAIR_PASSWORD": "<your-vault-password>"
+        "TASKAIR_API_KEY": "ta_live_<your-api-key>",
+        "TASKAIR_API_SECRET": "ts_live_<your-api-secret>",
+        "TASKAIR_API": "https://api-taskair.vercel.app"
       }
     }
   }

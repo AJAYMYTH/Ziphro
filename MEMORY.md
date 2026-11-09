@@ -42,6 +42,32 @@ TaskAir is an end-to-end encrypted (E2EE), zero-knowledge task management ecosys
 
 ---
 
+## Security & Authentication Overhaul (v2.0.0 — November 2026)
+
+### 1. Plaintext Password & Token Elimination (`cli/src/lib/auth.ts`)
+- **Vulnerability Remediated**: `~/.taskair/credentials` previously stored the user's master password (`password = ...`) and sensitive JWT tokens in plaintext when native OS keychain (`keytar`) was absent.
+- **Machine-Bound AES-256-GCM Encryption**:
+  - Sensitive credential fields (`access_token`, `refresh_token`, `vault_key`) are encrypted at rest using machine-bound AES-256-GCM (`enc:v1:<iv>:<ciphertext>:<tag>`).
+  - The local encryption key is derived via `HKDF-SHA256` from a secure random machine seed (`~/.taskair/.seed`, mode `0o600`) bound to `process.env.USERNAME`, `os.hostname()`, and `process.platform`.
+  - Plaintext `password` is **never written or serialized to disk**.
+  - **Automated Migration**: On read of legacy INI files, pre-existing `password` entries are used to derive the 32-byte `vault_key`, immediately scrubbed from the file, and saved encrypted without the password.
+
+### 2. Zero-Knowledge Browser-Based MCP Pairing (`taskair-mcp v2.0.0`)
+- **Browser-Based Handshake (`taskair-mcp auth`)**:
+  - Running `npx taskair-mcp auth` (or `taskair-mcp auth`) starts an ephemeral local HTTP receiver on `127.0.0.1:3456` and automatically opens the user's browser to `/mcp/authorize`.
+  - The web page allows the user to authorize the agent with one click.
+  - The client derives an isolated zero-knowledge agent secret (`ts_live_<64-hex>`) via `deriveAccountKeys` and provisions a dedicated device sync token (`ta_live_<64-hex>`) as the API Key via `POST /auth/device`.
+  - The browser completes the loop via `GET /callback?api_key=...&api_secret=...&api_url=...`, writing credentials securely to `~/.taskair/mcp.json` with permissions `0o600`.
+- **Elimination of Master Passwords from MCP**:
+  - `TASKAIR_PASSWORD` is completely eliminated from MCP requirements.
+  - Authentication is handled exclusively by **API Key** (`TASKAIR_API_KEY`) and **API Secret** (`TASKAIR_API_SECRET`).
+  - Decryption and encryption of task bundles in `mcp-server/src/crypto.ts` use the 32-byte `encKey` derived from the agent secret directly.
+- **Web MCP UI & Documentation Updates**:
+  - Updated `src/pages/mcp/index.astro`, `src/pages/mcp/authorize.astro`, `src/pages/docs/mcp-protocol.astro`, `README.md`, and `mcp-server/README.md`.
+  - Config snippets for Claude Desktop, Cursor IDE, Windsurf, and Cline now display zero-config or `TASKAIR_API_KEY` / `TASKAIR_API_SECRET` formats without password fields.
+
+---
+
 ## Workspace Structure
 - `packages/types`: Domain interfaces (`Task`, `VectorClock`, `EncryptedBlob`, `TaskBundle`, `ApiResponse`).
 - `packages/crypto`: Shared async PBKDF2/HKDF key derivation and AES-GCM with AAD.

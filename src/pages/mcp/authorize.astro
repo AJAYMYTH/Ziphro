@@ -1,0 +1,267 @@
+---
+import Dashboard from '../../layouts/Dashboard.astro';
+---
+
+<Dashboard title="Authorize AI Agent" activeNav="mcp">
+  <div style="max-width: 620px; margin: 0 auto; padding-top: var(--space-md);">
+    
+    <div id="auth-card" style="
+      background: var(--color-surface-card);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--rounded-xl, 16px);
+      padding: var(--space-xl);
+      box-shadow: var(--shadow-l2);
+    ">
+      <!-- Header -->
+      <div style="display: flex; align-items: center; gap: 14px; margin-bottom: var(--space-lg);">
+        <div style="
+          width: 48px;
+          height: 48px;
+          border-radius: 12px;
+          background: linear-gradient(135deg, rgba(0,223,216,0.15), rgba(249,203,40,0.15));
+          border: 1px solid rgba(0,223,216,0.3);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 24px;
+        ">
+          🤖
+        </div>
+        <div>
+          <div class="badge badge-blue" style="margin-bottom: 4px;">
+            <span class="caption-mono" style="text-transform: uppercase; letter-spacing: 0.06em;">Model Context Protocol</span>
+          </div>
+          <h1 class="display-sm" style="margin: 0; font-size: 20px;">Authorize Trusted AI Agent</h1>
+        </div>
+      </div>
+
+      <p class="body-sm" style="color: var(--color-mute); margin-bottom: var(--space-lg); line-height: 1.6;">
+        An AI application is requesting zero-knowledge access to sync, inspect, and manage tasks in your TaskAir vault.
+      </p>
+
+      <!-- Permissions list -->
+      <div style="
+        background: var(--color-canvas-soft);
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--rounded-md);
+        padding: 14px 16px;
+        margin-bottom: var(--space-lg);
+      ">
+        <p class="caption-mono" style="text-transform: uppercase; color: var(--color-mute); margin-bottom: 8px; font-weight: 600;">
+          Permissions Granted
+        </p>
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-body); line-height: 1.8;">
+          <li><strong>Read & Search:</strong> Inspect active tasks, overdue deadlines, and priority queues.</li>
+          <li><strong>Manage Tasks:</strong> Create, update status, and complete tasks with notes.</li>
+          <li><strong>Zero-Knowledge E2E:</strong> Decrypted client-side. The TaskAir server never sees plain text.</li>
+        </ul>
+      </div>
+
+      <!-- Form -->
+      <div id="form-container">
+        <div style="margin-bottom: 16px;">
+          <label class="body-sm-strong" style="display: block; margin-bottom: 6px;">Agent Name / Client</label>
+          <input
+            id="agent-name-input"
+            type="text"
+            class="input-text"
+            style="width: 100%; box-sizing: border-box; font-size: 13px; padding: 10px 12px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 6px; color: var(--color-heading);"
+            placeholder="e.g. Claude Desktop, Cursor, Windsurf"
+          />
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <label class="body-sm-strong" style="display: block; margin-bottom: 6px;">
+            Master Password
+            <span id="pwd-cached-pill" class="badge" style="display: none; margin-left: 8px; font-size: 10px; background: rgba(0,223,216,0.15); color: #00dfd8; border-color: rgba(0,223,216,0.3);">
+              Session Active
+            </span>
+          </label>
+          <input
+            id="master-pwd-input"
+            type="password"
+            class="input-text"
+            style="width: 100%; box-sizing: border-box; font-size: 13px; padding: 10px 12px; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 6px; color: var(--color-heading);"
+            placeholder="Enter master password to derive vault secret"
+          />
+          <p class="caption" style="color: var(--color-mute); margin-top: 6px; line-height: 1.4;">
+            Your password is used locally in your browser to derive the Agent Secret. It is <strong>never</strong> transmitted over the network.
+          </p>
+        </div>
+
+        <div id="error-message" style="display: none; padding: 10px 14px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 6px; color: #ef4444; font-size: 13px; margin-bottom: 16px;"></div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+          <a href="/mcp" class="btn-secondary-sm" style="text-decoration: none; padding: 9px 18px; font-size: 13px;">Cancel</a>
+          <button id="authorize-btn" class="btn-primary-sm" style="padding: 9px 20px; font-size: 13px; font-weight: 600; cursor: pointer;">
+            Authorize Agent
+          </button>
+        </div>
+      </div>
+
+      <!-- Result Card (when no callback port or after success) -->
+      <div id="result-container" style="display: none;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <div style="font-size: 36px; margin-bottom: 8px;">🎉</div>
+          <h2 class="body-md-strong" style="font-size: 18px; margin-bottom: 4px;">Agent Successfully Authorized!</h2>
+          <p id="result-status-text" class="body-sm" style="color: var(--color-mute);">
+            Zero-knowledge credentials generated. Configure your AI client below.
+          </p>
+        </div>
+
+        <div style="background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+          <div style="margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span class="caption-mono" style="text-transform: uppercase; color: var(--color-mute);">API Key (TASKAIR_API_KEY)</span>
+              <button id="copy-api-key-btn" class="btn-secondary-sm" style="font-size: 11px; padding: 2px 8px;">Copy</button>
+            </div>
+            <code id="res-api-key" class="code-text" style="font-size: 12px; color: #00dfd8; word-break: break-all;"></code>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span class="caption-mono" style="text-transform: uppercase; color: var(--color-mute);">API Secret (TASKAIR_API_SECRET)</span>
+              <button id="copy-api-secret-btn" class="btn-secondary-sm" style="font-size: 11px; padding: 2px 8px;">Copy</button>
+            </div>
+            <code id="res-api-secret" class="code-text" style="font-size: 12px; color: #f9cb28; word-break: break-all;"></code>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <a href="/mcp" class="btn-primary-sm" style="text-decoration: none; padding: 8px 16px;">Back to MCP Settings</a>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</Dashboard>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+  import { deriveAccountKeys } from '../../lib/crypto';
+
+  async function init() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      const redirectUrl = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.href = `/login?redirect=${redirectUrl}`;
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const callbackPort = params.get('port');
+    const clientParam = params.get('client') || '';
+
+    const agentNameInput = document.getElementById('agent-name-input') as HTMLInputElement;
+    const masterPwdInput = document.getElementById('master-pwd-input') as HTMLInputElement;
+    const pwdCachedPill = document.getElementById('pwd-cached-pill');
+    const authorizeBtn = document.getElementById('authorize-btn') as HTMLButtonElement;
+    const errorMsg = document.getElementById('error-message');
+
+    if (clientParam && agentNameInput) {
+      agentNameInput.value = clientParam;
+    } else if (agentNameInput) {
+      agentNameInput.value = 'TaskAir MCP Agent';
+    }
+
+    // Check cached session password
+    const cachedPwd = sessionStorage.getItem('taskair_master_password');
+    if (cachedPwd && masterPwdInput) {
+      masterPwdInput.value = cachedPwd;
+      if (pwdCachedPill) pwdCachedPill.style.display = 'inline-flex';
+    }
+
+    authorizeBtn?.addEventListener('click', async () => {
+      if (errorMsg) errorMsg.style.display = 'none';
+
+      const agentName = agentNameInput?.value.trim() || 'TaskAir MCP Agent';
+      const password = masterPwdInput?.value.trim();
+
+      if (!password) {
+        if (errorMsg) {
+          errorMsg.textContent = 'Please enter your master password to unlock your vault secret.';
+          errorMsg.style.display = 'block';
+        }
+        return;
+      }
+
+      authorizeBtn.disabled = true;
+      authorizeBtn.textContent = 'Authorizing…';
+
+      try {
+        // 1. Derive zero-knowledge encryption key in client browser
+        const userEmail = session.user.email || '';
+        const { encKey } = await deriveAccountKeys(password, userEmail);
+        const hexSecret = Array.from(encKey).map(b => b.toString(16).padStart(2, '0')).join('');
+        const apiSecret = `ts_live_${hexSecret}`;
+
+        // Cache master password for this session
+        sessionStorage.setItem('taskair_master_password', password);
+
+        // 2. Provision new device token as API Key
+        const devRes = await fetch('/auth/device', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({
+            device_name: agentName,
+            platform: 'mcp'
+          })
+        });
+
+        const devJson = await devRes.json();
+        if (!devJson.success || !devJson.data?.sync_token) {
+          throw new Error(devJson.error?.message || 'Failed to provision device token.');
+        }
+
+        const apiKey = devJson.data.sync_token;
+
+        // 3. If callback port is present, redirect to local MCP handshake receiver
+        if (callbackPort) {
+          const origin = window.location.origin;
+          const targetUrl = `http://127.0.0.1:${callbackPort}/callback?api_key=${encodeURIComponent(apiKey)}&api_secret=${encodeURIComponent(apiSecret)}&api_url=${encodeURIComponent(origin)}`;
+          
+          authorizeBtn.textContent = 'Connecting to client…';
+          window.location.href = targetUrl;
+          return;
+        }
+
+        // 4. Otherwise, show results directly on page
+        const formContainer = document.getElementById('form-container');
+        const resultContainer = document.getElementById('result-container');
+        const resApiKey = document.getElementById('res-api-key');
+        const resApiSecret = document.getElementById('res-api-secret');
+
+        if (formContainer) formContainer.style.display = 'none';
+        if (resultContainer) resultContainer.style.display = 'block';
+        if (resApiKey) resApiKey.textContent = apiKey;
+        if (resApiSecret) resApiSecret.textContent = apiSecret;
+
+        document.getElementById('copy-api-key-btn')?.addEventListener('click', () => {
+          navigator.clipboard.writeText(apiKey);
+          const b = document.getElementById('copy-api-key-btn');
+          if (b) { b.textContent = 'Copied!'; setTimeout(() => { b.textContent = 'Copy'; }, 2000); }
+        });
+
+        document.getElementById('copy-api-secret-btn')?.addEventListener('click', () => {
+          navigator.clipboard.writeText(apiSecret);
+          const b = document.getElementById('copy-api-secret-btn');
+          if (b) { b.textContent = 'Copied!'; setTimeout(() => { b.textContent = 'Copy'; }, 2000); }
+        });
+
+      } catch (err) {
+        if (errorMsg) {
+          errorMsg.textContent = (err as Error).message || 'Authorization failed. Please try again.';
+          errorMsg.style.display = 'block';
+        }
+        authorizeBtn.disabled = false;
+        authorizeBtn.textContent = 'Authorize Agent';
+      }
+    });
+  }
+
+  init();
+</script>

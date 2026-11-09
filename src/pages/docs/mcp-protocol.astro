@@ -12,7 +12,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <div style="background: linear-gradient(135deg, rgba(121, 40, 202, 0.05), rgba(255, 0, 128, 0.05)); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-lg); margin-bottom: var(--space-xl);">
       <h3 class="body-md-strong" style="margin-bottom: 8px; color: var(--color-violet); font-weight: 500;">Local Decryption & Privacy</h3>
       <p class="body-sm" style="color: var(--color-body); line-height: 1.6;">
-        The TaskAir MCP server runs <strong>locally on your machine</strong>. It retrieves the E2E encrypted task bundle from the cloud and decrypts it locally using the <code>TASKAIR_PASSWORD</code> environment variable. Plain-text tasks are never exposed to the network.
+        The TaskAir MCP server runs <strong>locally on your machine</strong>. It retrieves the E2E encrypted task bundle from the cloud and decrypts it locally using your isolated agent <code>TASKAIR_API_SECRET</code> or via instant browser-pairing handshake (<code>taskair-mcp auth</code>). Plain-text tasks and master passwords are never exposed to the network.
       </p>
     </div>
 
@@ -27,7 +27,11 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
         { name: 'add_task', desc: 'Create a new pending task with priority, tags, or due-date.' },
         { name: 'complete_task', desc: 'Mark a task as done using its unique identifier.' },
         { name: 'get_task_stats', desc: 'Analyze task metrics, completion counts, and velocity ratios.' },
-        { name: 'suggest_priorities', desc: 'Execute an AI analysis on active items to prioritize the next step.' }
+        { name: 'suggest_priorities', desc: 'Execute an AI analysis on active items to prioritize the next step.' },
+        { name: 'search_tasks', desc: 'Full-text search matching task descriptions and tags.' },
+        { name: 'update_task', desc: 'Update properties of an existing task item.' },
+        { name: 'bulk_complete', desc: 'Mark multiple tasks completed in a single atomic sync action.' },
+        { name: 'get_overdue', desc: 'Retrieve all overdue tasks past their due dates.' }
       ].map(t => (
         <div style="background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); padding: 14px; border-radius: var(--rounded-md);">
           <code class="code-text" style="color: var(--color-link); font-size: 13px; font-family: var(--font-mono); font-weight: 500;">{t.name}</code>
@@ -38,7 +42,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
     <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Environment Variables</h2>
     <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">
-      The local MCP server requires the following configuration to be injected into its environment:
+      The local MCP server can be paired automatically using <code>npx taskair-mcp auth</code>, or configured manually via environment variables:
     </p>
     <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: var(--space-xl);">
       <thead>
@@ -50,19 +54,19 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       </thead>
       <tbody>
         <tr style="border-bottom: 1px solid var(--color-hairline);">
-          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_TOKEN</code></td>
-          <td style="padding: 8px 0; color: var(--color-body);">The device/agent auth token.</td>
-          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>tok_a78c1...</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_API_KEY</code></td>
+          <td style="padding: 8px 0; color: var(--color-body);">The device/agent sync API token.</td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>ta_live_9f8a7...</code></td>
         </tr>
         <tr style="border-bottom: 1px solid var(--color-hairline);">
-          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_PASSWORD</code></td>
-          <td style="padding: 8px 0; color: var(--color-body);">Your Master Encryption Password.</td>
-          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>mypassword123</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_API_SECRET</code></td>
+          <td style="padding: 8px 0; color: var(--color-body);">The isolated zero-knowledge agent secret key.</td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>ts_live_04b2e...</code></td>
         </tr>
         <tr>
           <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_API</code></td>
           <td style="padding: 8px 0; color: var(--color-body);">Optional API URL endpoint overrides.</td>
-          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>https://api.taskair.dev</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>https://api-taskair.vercel.app</code></td>
         </tr>
       </tbody>
     </table>
@@ -78,9 +82,9 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       "command": "npx",
       "args": ["-y", "taskair-mcp"],
       "env": {
-        "TASKAIR_TOKEN": "your_mcp_sync_token",
-        "TASKAIR_PASSWORD": "your_master_password",
-        "TASKAIR_API": "https://api.taskair.dev"
+        "TASKAIR_API_KEY": "your_api_key",
+        "TASKAIR_API_SECRET": "your_api_secret",
+        "TASKAIR_API": "https://api-taskair.vercel.app"
       }
     }
   }
