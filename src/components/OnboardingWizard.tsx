@@ -109,7 +109,7 @@ export default function OnboardingWizard() {
         localStorage.setItem(`taskair_web_device_id_${session.user.id}`, deviceId);
       }
 
-      const res = await fetch('/sync/upload', {
+      const res = await fetch('/api/v1/tasks', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

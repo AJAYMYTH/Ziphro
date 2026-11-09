@@ -362,7 +362,17 @@ Errors: `UNAUTHENTICATED`, `NOT_FOUND` (if vault has no uploaded blob yet).
 
 ### 4.7 `POST /sync/upload` 🔁
 
-Atomically commits a new encrypted blob to the user's vault ([src/pages/sync/upload.ts](https://github.com/AJAYMYTH/TaskAir/blob/main/src/pages/sync/upload.ts)) using compare-and-swap on `expectedRevision`.
+Atomically commits a new encrypted blob to the user's vault ([src/pages/sync/upload.ts](https://github.com/AJAYMYTH/TaskAir/blob/main/src/pages/sync/upload.ts)) using compare-and-swap on `expectedRevision`. Legacy alias maintained for backwards compatibility.
+
+### 4.8 `/api/v1/tasks` (Production CRUD Task Synchronization Endpoint) 🔁
+
+Unified production-grade REST endpoint ([src/pages/api/v1/tasks.ts](https://github.com/AJAYMYTH/TaskAir/blob/main/src/pages/api/v1/tasks.ts)) for zero-knowledge encrypted task exchange across Web, CLI, and MCP.
+
+- **`GET /api/v1/tasks`**: Retrieve the user's encrypted task vault and sync metadata. Supports `?revision=<num>` to efficiently check for unmutated revisions without transferring unchanged payloads.
+- **`POST /api/v1/tasks` 🔁**: Push a new encrypted task bundle revision. Enforces monotonic revision progression and SHA-256 payload integrity.
+- **`PUT /api/v1/tasks` 🔁**: Optimistic concurrency compare-and-swap update (`expected_revision`). Returns `409 REVISION_CONFLICT` with cloud vault state upon conflict for deterministic CRDT merge.
+- **`DELETE /api/v1/tasks`**: Reset / clear user's encrypted task vault.
+- **`OPTIONS /api/v1/tasks`**: Full CORS negotiation supporting Web, CLI, and MCP clients.
 
 Headers: `Authorization: Bearer <token>`, `Idempotency-Key: <uuid>`
 

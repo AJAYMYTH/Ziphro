@@ -8,3 +8,4 @@ export default defineConfig({
   shims: true,
   noExternal: ['@taskair/crypto', '@taskair/crdt', '@taskair/types'],
 });
+

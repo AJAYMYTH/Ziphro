@@ -462,7 +462,7 @@ async function startMcpServer() {
 
   async function fetchTasks(): Promise<{ tasks: Task[]; version: string }> {
     try {
-      const res = await fetch(`${TASKAIR_API}/sync/download`, {
+      const res = await fetch(`${TASKAIR_API}/api/v1/tasks`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${TASKAIR_API_KEY}`,
@@ -522,7 +522,7 @@ async function startMcpServer() {
         version: 2,
       });
 
-      const res = await fetch(`${TASKAIR_API}/sync/upload`, {
+      const res = await fetch(`${TASKAIR_API}/api/v1/tasks`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${TASKAIR_API_KEY}`,

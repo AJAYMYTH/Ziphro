@@ -107,7 +107,7 @@ export async function apiRegisterDevice(
   });
 }
 
-// ─── Sync API ─────────────────────────────────────────────────────────────────
+// ─── Task Sync CRUD API (/api/v1/tasks) ──────────────────────────────────────
 
 export async function apiUploadSync(
   apiUrl: string,
@@ -117,8 +117,28 @@ export async function apiUploadSync(
   deviceId: string,
   expectedRevision?: number,
 ): Promise<ApiResponse<SyncMetadata>> {
-  return request(apiUrl, '/sync/upload', {
+  return request(apiUrl, '/api/v1/tasks', {
     method: 'POST',
+    token,
+    body: {
+      encrypted_blob: encryptedBlob,
+      checksum: chk,
+      device_id: deviceId,
+      expected_revision: expectedRevision,
+    },
+  });
+}
+
+export async function apiUpdateSync(
+  apiUrl: string,
+  token: string,
+  encryptedBlob: unknown,
+  chk: string,
+  deviceId: string,
+  expectedRevision?: number,
+): Promise<ApiResponse<SyncMetadata>> {
+  return request(apiUrl, '/api/v1/tasks', {
+    method: 'PUT',
     token,
     body: {
       encrypted_blob: encryptedBlob,
@@ -132,8 +152,20 @@ export async function apiUploadSync(
 export async function apiDownloadSync(
   apiUrl: string,
   token: string,
-): Promise<ApiResponse<{ encrypted_blob: unknown; checksum: string; revision?: number; updated_at: string }>> {
-  return request(apiUrl, '/sync/download', { token });
+  revision?: number,
+): Promise<ApiResponse<{ encrypted_blob: unknown; checksum: string; revision?: number; updated_at: string; userId?: string }>> {
+  const path = revision !== undefined ? `/api/v1/tasks?revision=${revision}` : '/api/v1/tasks';
+  return request(apiUrl, path, { token });
+}
+
+export async function apiDeleteTasks(
+  apiUrl: string,
+  token: string,
+): Promise<ApiResponse<{ deleted: boolean; reset: boolean }>> {
+  return request(apiUrl, '/api/v1/tasks', {
+    method: 'DELETE',
+    token,
+  });
 }
 
 export async function apiSyncStatus(

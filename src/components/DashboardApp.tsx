@@ -435,7 +435,7 @@ export default function DashboardApp() {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-      const res = await fetch('/sync/download', {
+      const res = await fetch('/api/v1/tasks', {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${session.access_token}`,
@@ -526,7 +526,7 @@ export default function DashboardApp() {
 
       const deviceId = localStorage.getItem(`taskair_web_device_id_${session.user.id}`) || 'web';
 
-      const res = await fetch('/sync/upload', {
+      const res = await fetch('/api/v1/tasks', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

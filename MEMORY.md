@@ -66,6 +66,20 @@ TaskAir is an end-to-end encrypted (E2EE), zero-knowledge task management ecosys
   - Updated `src/pages/mcp/index.astro`, `src/pages/mcp/authorize.astro`, `src/pages/docs/mcp-protocol.astro`, `README.md`, and `mcp-server/README.md`.
   - Config snippets for Claude Desktop, Cursor IDE, Windsurf, and Cline now display zero-config or `TASKAIR_API_KEY` / `TASKAIR_API_SECRET` formats without password fields.
 
+### 3. Production-Grade Task Sync CRUD Endpoint (`/api/v1/tasks`)
+- **Unified REST Endpoint (`src/pages/api/v1/tasks.ts`)**:
+  - Implemented a unified, versioned REST endpoint supporting complete CRUD task exchange across Web, CLI, and MCP.
+  - **`GET /api/v1/tasks`**: Read current task bundle and metadata. Supports `?revision=<num>` for efficient polling without payload transfer.
+  - **`POST /api/v1/tasks`**: Create and push new encrypted task revisions with monotonic CAS checking and Zod schema validation.
+  - **`PUT /api/v1/tasks`**: Optimistic concurrency updates with `409 REVISION_CONFLICT` payload for deterministic vector-clock CRDT merges.
+  - **`DELETE /api/v1/tasks`**: Reset / clear user's encrypted task vault.
+  - **`OPTIONS /api/v1/tasks`**: Full CORS negotiation across allowed origins.
+- **Client Unification**:
+  - `cli/src/lib/api.ts`: Converted `apiUploadSync` and `apiDownloadSync` to `/api/v1/tasks`, added `apiUpdateSync` and `apiDeleteTasks`.
+  - `mcp-server/src/index.ts`: Updated `fetchTasks()` and `uploadTasks()` to exchange task bundles via `/api/v1/tasks`.
+  - `src/components/DashboardApp.tsx` & `src/components/OnboardingWizard.tsx`: Updated to `/api/v1/tasks`.
+  - Legacy `/sync/upload` and `/sync/download` preserved for backward compatibility.
+
 ---
 
 ## Workspace Structure

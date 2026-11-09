@@ -77,7 +77,7 @@ function SyncUI({ dryRun, password }: SyncUIProps): React.ReactElement {
             `Checksum: ${blobChecksum.slice(0, 16)}…`,
             `Revision: ${nextRevision} (current: ${currentRevision})`,
             `Last synced: ${lastSync ?? 'never'}`,
-            `API endpoint: ${auth.apiUrl}/sync/upload`,
+            `API endpoint: ${auth.apiUrl}/api/v1/tasks`,
             '(dry-run: no changes made)',
           ]);
           setStatus('dry-run');

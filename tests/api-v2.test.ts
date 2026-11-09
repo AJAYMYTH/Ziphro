@@ -1,4 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
+
+beforeAll(() => {
+  process.env.PUBLIC_SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL || 'https://mock-project.supabase.co';
+  process.env.PUBLIC_SUPABASE_ANON_KEY = process.env.PUBLIC_SUPABASE_ANON_KEY || 'mock-anon-key';
+});
+
 import { GET as healthHandler } from '../src/pages/api/health';
 import { z } from 'zod';
 
@@ -156,5 +162,41 @@ describe('v2 Zero-Knowledge API Contract & Handlers', () => {
       durationMs: 50,
     };
     expect(McpEventSchema.safeParse(missingTool).success).toBe(false);
+  });
+
+  it('exports complete CRUD handlers for /api/v1/tasks', async () => {
+    const tasksRoute = await import('../src/pages/api/v1/tasks');
+    expect(typeof tasksRoute.GET).toBe('function');
+    expect(typeof tasksRoute.POST).toBe('function');
+    expect(typeof tasksRoute.PUT).toBe('function');
+    expect(typeof tasksRoute.DELETE).toBe('function');
+    expect(typeof tasksRoute.OPTIONS).toBe('function');
+
+    // Test OPTIONS preflight
+    const optReq = new Request('http://localhost:4321/api/v1/tasks', {
+      method: 'OPTIONS',
+      headers: { Origin: 'http://localhost:4321' },
+    });
+    // @ts-ignore
+    const optRes = await tasksRoute.OPTIONS({ request: optReq });
+    expect(optRes.status).toBe(204);
+    expect(optRes.headers.get('Access-Control-Allow-Methods')).toContain('GET, POST, PUT, DELETE');
+  });
+
+  it('rejects unauthenticated requests to /api/v1/tasks', async () => {
+    const tasksRoute = await import('../src/pages/api/v1/tasks');
+    const getReq = new Request('http://localhost:4321/api/v1/tasks', {
+      method: 'GET',
+    });
+    // @ts-ignore
+    const getRes = await tasksRoute.GET({ request: getReq });
+    expect(getRes.status).toBe(401);
+
+    const delReq = new Request('http://localhost:4321/api/v1/tasks', {
+      method: 'DELETE',
+    });
+    // @ts-ignore
+    const delRes = await tasksRoute.DELETE({ request: delReq });
+    expect(delRes.status).toBe(401);
   });
 });
