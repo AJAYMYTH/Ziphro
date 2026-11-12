@@ -91,7 +91,7 @@ export function getServiceRoleClient() {
 // Database client that dynamically selects the client based on token type
 export function getDatabaseClient(authHeader?: string) {
   const token = extractBearerToken(authHeader);
-  if (token.startsWith('tok_')) {
+  if (token.startsWith('tok_') || token.startsWith('zp_live_')) {
     return getServiceRoleClient();
   }
   return getSupabaseClient(authHeader);

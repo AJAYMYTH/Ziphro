@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getSupabaseClient, getDatabaseClient } from '../../lib/supabase';
+import { authenticateRequest } from '../../lib/auth';
 import { fetchUserSyncLog, resolveSyncRevision } from '../../lib/syncLogs';
 
 export const GET: APIRoute = async ({ request }) => {
@@ -13,7 +14,14 @@ export const GET: APIRoute = async ({ request }) => {
       error,
     } = await supabase.auth.getUser();
 
-    if (error || !user) {
+    let userId = user && !error ? user.id : null;
+    const userEmail = user && !error ? user.email : undefined;
+
+    if (!userId) {
+      userId = await authenticateRequest(request);
+    }
+
+    if (!userId) {
       return new Response(
         JSON.stringify({
           success: false,
@@ -34,7 +42,7 @@ export const GET: APIRoute = async ({ request }) => {
     let vaultRevision = 1;
     try {
       const db = getDatabaseClient(authHeader);
-      const { data: syncLog } = await fetchUserSyncLog(db, user.id, ['revision', 'device_id']);
+      const { data: syncLog } = await fetchUserSyncLog(db, userId, ['revision', 'device_id']);
 
       if (syncLog) {
         vaultRevision = resolveSyncRevision(syncLog, 1);
@@ -47,9 +55,9 @@ export const GET: APIRoute = async ({ request }) => {
       JSON.stringify({
         success: true,
         data: {
-          id: user.id,
-          userId: user.id,
-          email: user.email,
+          id: userId,
+          userId,
+          email: userEmail,
           authMode,
           vaultRevision,
         },

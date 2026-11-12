@@ -204,4 +204,25 @@ describe('v2 Zero-Knowledge API Contract & Handlers', () => {
     const delRes = await tasksRoute.DELETE({ request: delReq });
     expect(delRes.status).toBe(401);
   });
+
+  it('selects service-role database client for zp_live_ and tok_ device tokens (not PostgREST JWT forwarding)', async () => {
+    const { getDatabaseClient } = await import('../src/lib/supabase');
+    const prevServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    try {
+      expect(() => getDatabaseClient('Bearer zp_live_0123456789abcdef')).toThrow(
+        'SUPABASE_SERVICE_ROLE_KEY is required'
+      );
+      expect(() => getDatabaseClient('Bearer tok_0123456789abcdef')).toThrow(
+        'SUPABASE_SERVICE_ROLE_KEY is required'
+      );
+      // JWT (3-part) uses the user-scoped anon client with Authorization forwarding
+      expect(() => getDatabaseClient('Bearer header.payload.signature')).not.toThrow();
+    } finally {
+      if (prevServiceKey !== undefined) {
+        process.env.SUPABASE_SERVICE_ROLE_KEY = prevServiceKey;
+      }
+    }
+  });
 });
