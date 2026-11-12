@@ -4,7 +4,7 @@ import { getDatabaseClient } from '../../../lib/supabase';
 import { authenticateRequest } from '../../../lib/auth';
 import { DriveService } from '../../../lib/drive';
 import { checkRateLimit, extractTrustedIp } from '../../../lib/rateLimit';
-import { fetchUserSyncLog, resolveSyncRevision, upsertUserSyncLog } from '../../../lib/syncLogs';
+import { fetchUserSyncLog, resolveSyncDeviceId, resolveSyncRevision, upsertUserSyncLog } from '../../../lib/syncLogs';
 
 const ALLOWED_ORIGINS = [
   'https://api-ziphro.vercel.app',
@@ -455,10 +455,33 @@ async function handleTaskSync(request: Request, isPutMethod: boolean): Promise<R
     const proposedRevision = encrypted_blob.revision ?? (currentRevision + 1);
     const nextRevision = Math.max(proposedRevision, currentRevision + 1);
 
+    // Resolve valid devices.id UUID to satisfy sync_logs foreign-key constraint
+    const resolvedDeviceId = await resolveSyncDeviceId(
+      databaseClient,
+      userId,
+      device_id,
+      request.headers.get('Authorization') || ''
+    );
+
+    // Trigger backup via pluggable StorageProvider (fallback string when local DB storage is used)
+    let backupFileId = `supabase_sync_log_${userId}`;
+    try {
+      const driveService = new DriveService();
+      backupFileId = await driveService.uploadTaskBundle(
+        userId,
+        encrypted_blob as any,
+        checksum,
+        nextRevision
+      );
+    } catch (err) {
+      console.error('[DriveBackup] Fallback after backup error:', err);
+    }
+
     const now = new Date().toISOString();
     const { error: upsertError } = await upsertUserSyncLog(databaseClient, {
       user_id: userId,
-      device_id,
+      device_id: resolvedDeviceId,
+      file_id: backupFileId,
       encrypted_blob: { ...encrypted_blob, revision: nextRevision },
       checksum,
       revision: nextRevision,
@@ -478,18 +501,6 @@ async function handleTaskSync(request: Request, isPutMethod: boolean): Promise<R
       );
     }
 
-    // Background backup to Drive / S3 if configured
-    try {
-      const driveService = new DriveService();
-      if (driveService.isConfigured()) {
-        driveService
-          .uploadTaskBundle(userId, encrypted_blob as any, checksum, nextRevision)
-          .catch((err) => console.error('[DriveBackup] Async error:', err));
-      }
-    } catch {
-      // Storage fallback handled silently
-    }
-
     const responseBody = {
       success: true,
       data: {
@@ -498,8 +509,8 @@ async function handleTaskSync(request: Request, isPutMethod: boolean): Promise<R
         checksum,
         updatedAt: now,
         updated_at: now,
-        deviceId: device_id,
-        device_id,
+        deviceId: resolvedDeviceId,
+        device_id: resolvedDeviceId,
         userId,
       },
     };

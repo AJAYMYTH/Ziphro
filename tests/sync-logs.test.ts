@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   detectMissingSyncLogsColumn,
+  resolveSyncDeviceId,
   resolveSyncRevision,
   fetchUserSyncLog,
   upsertUserSyncLog,
@@ -163,6 +164,53 @@ describe('sync_logs schema fallback and revision helpers', () => {
     expect(upsertHistory).toHaveLength(3);
     expect(upsertHistory[2]).not.toHaveProperty('file_id');
     expect(upsertHistory[2]).not.toHaveProperty('revision');
+  });
+
+  it('resolveSyncDeviceId returns existing UUID or provisions a zp_live_ fallback device for non-UUID device ids', async () => {
+    const validUuid = '11111111-2222-3333-4444-555555555555';
+    const provisionedUuid = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    const insertedPayloads: Record<string, any>[] = [];
+
+    const mockDevicesClient: any = {
+      from: vi.fn(() => ({
+        select: vi.fn(() => {
+          const filters: Record<string, any> = {};
+          const chain: any = {
+            eq: vi.fn((k: string, v: any) => {
+              filters[k] = v;
+              return chain;
+            }),
+            maybeSingle: vi.fn(async () => {
+              if (filters.id === validUuid) {
+                return { data: { id: validUuid }, error: null };
+              }
+              return { data: null, error: null };
+            }),
+            limit: vi.fn(async () => ({ data: [], error: null })),
+          };
+          return chain;
+        }),
+        insert: vi.fn((payload: Record<string, any>) => {
+          insertedPayloads.push(payload);
+          return {
+            select: vi.fn(() => ({
+              single: vi.fn(async () => ({ data: { id: provisionedUuid }, error: null })),
+            })),
+          };
+        }),
+      })),
+    };
+
+    const existingId = await resolveSyncDeviceId(mockDevicesClient, 'usr_1', validUuid, 'Bearer jwt.part.sig');
+    expect(existingId).toBe(validUuid);
+    expect(insertedPayloads).toHaveLength(0);
+
+    const mcpResolvedId = await resolveSyncDeviceId(mockDevicesClient, 'usr_1', 'mcp', 'Bearer jwt.part.sig');
+    expect(mcpResolvedId).toBe(provisionedUuid);
+    expect(insertedPayloads).toHaveLength(1);
+    expect(insertedPayloads[0].platform).toBe('mcp');
+    expect(insertedPayloads[0].device_name).toBe('Ziphro MCP Client');
+    expect(insertedPayloads[0].sync_token_hash).toMatch(/^[a-f0-9]{64}$/);
   });
 });
 

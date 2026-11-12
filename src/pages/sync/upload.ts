@@ -4,7 +4,7 @@ import { getDatabaseClient } from '../../lib/supabase';
 import { authenticateRequest } from '../../lib/auth';
 import { DriveService } from '../../lib/drive';
 import { checkRateLimit, extractTrustedIp } from '../../lib/rateLimit';
-import { fetchUserSyncLog, resolveSyncRevision, upsertUserSyncLog } from '../../lib/syncLogs';
+import { fetchUserSyncLog, resolveSyncDeviceId, resolveSyncRevision, upsertUserSyncLog } from '../../lib/syncLogs';
 
 const ALLOWED_ORIGINS = [
   'https://api-ziphro.vercel.app',
@@ -125,17 +125,6 @@ async function verifyPayloadHash(ciphertext: string, expectedHash: string): Prom
   }
 
   return false;
-}
-
-function generateSyncToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return 'tok_' + Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function hashToken(token: string): Promise<string> {
-  const data = new TextEncoder().encode(token);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -324,69 +313,13 @@ export const POST: APIRoute = async ({ request }) => {
 
     const nextRevision = currentRev + 1;
 
-    // Resolve or create device record to satisfy foreign key constraint
-    let finalDeviceId = device_id;
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    let deviceExists = false;
-
-    if (finalDeviceId && uuidRegex.test(finalDeviceId)) {
-      const { data: devCheck } = await databaseClient
-        .from('devices')
-        .select('id')
-        .eq('id', finalDeviceId)
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (devCheck) {
-        deviceExists = true;
-      }
-    }
-
-    if (!deviceExists) {
-      const authHeader = request.headers.get('Authorization') || '';
-      const token = authHeader.replace('Bearer ', '');
-      const tokenHash = await hashToken(token);
-
-      const { data: dev } = await databaseClient
-        .from('devices')
-        .select('id')
-        .eq('sync_token_hash', tokenHash)
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (dev) {
-        finalDeviceId = dev.id;
-      } else {
-        const { data: firstDev } = await databaseClient
-          .from('devices')
-          .select('id')
-          .eq('user_id', userId)
-          .limit(1);
-
-        if (firstDev && firstDev.length > 0) {
-          finalDeviceId = firstDev[0].id;
-        } else {
-          const fallbackToken = generateSyncToken();
-          const fallbackTokenHash = await hashToken(fallbackToken);
-          const { data: newDev, error: devError } = await databaseClient
-            .from('devices')
-            .insert({
-              user_id: userId,
-              device_name: 'System Client',
-              platform: 'web',
-              sync_token_hash: fallbackTokenHash,
-              expires_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 90).toISOString(),
-            })
-            .select('id')
-            .single();
-
-          if (newDev) {
-            finalDeviceId = newDev.id;
-          } else {
-            throw new Error(`Device verification failed: ${devError?.message || 'unknown'}`);
-          }
-        }
-      }
-    }
+    // Resolve or provision a valid devices.id UUID for sync_logs foreign-key integrity
+    const finalDeviceId = await resolveSyncDeviceId(
+      databaseClient,
+      userId,
+      device_id,
+      request.headers.get('Authorization') || ''
+    );
 
     // Trigger backup via pluggable StorageProvider
     const driveService = new DriveService();

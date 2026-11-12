@@ -146,3 +146,96 @@ export async function upsertUserSyncLog(
   return { data: null, error: { code: 'SCHEMA_FALLBACK_EXHAUSTED', message: 'Failed to upsert sync_logs cleanly.' } };
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function generateFallbackDeviceToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return 'zp_live_' + Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function inferPlatformFromDeviceId(requestedDeviceId?: string): 'mcp' | 'cli' | 'web' {
+  const normalized = (requestedDeviceId || '').trim().toLowerCase();
+  if (normalized.startsWith('mcp')) return 'mcp';
+  if (normalized.startsWith('cli')) return 'cli';
+  return 'web';
+}
+
+/**
+ * Resolves a valid `devices.id` UUID for `sync_logs` foreign-key integrity:
+ * checks a matching UUID owned by `userId`, then the caller's token hash,
+ * then any existing device for `userId`, provisioning a fallback device if needed.
+ */
+export async function resolveSyncDeviceId(
+  databaseClient: SupabaseClient<any, any, any>,
+  userId: string,
+  requestedDeviceId?: string,
+  authHeader?: string
+): Promise<string> {
+  const candidate = (requestedDeviceId || '').trim();
+  if (candidate && UUID_REGEX.test(candidate)) {
+    const { data: existingById } = await databaseClient
+      .from('devices')
+      .select('id')
+      .eq('id', candidate)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (existingById?.id) {
+      return existingById.id;
+    }
+  }
+
+  const rawToken = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
+  if (rawToken) {
+    const tokenHash = await sha256Hex(rawToken);
+    const { data: existingByToken } = await databaseClient
+      .from('devices')
+      .select('id')
+      .eq('sync_token_hash', tokenHash)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (existingByToken?.id) {
+      return existingByToken.id;
+    }
+  }
+
+  const { data: firstDevices } = await databaseClient
+    .from('devices')
+    .select('id')
+    .eq('user_id', userId)
+    .limit(1);
+
+  if (firstDevices && firstDevices.length > 0 && firstDevices[0]?.id) {
+    return firstDevices[0].id;
+  }
+
+  const platform = inferPlatformFromDeviceId(candidate);
+  const fallbackTokenHash = await sha256Hex(generateFallbackDeviceToken());
+  const { data: newDev, error: devError } = await databaseClient
+    .from('devices')
+    .insert({
+      user_id: userId,
+      device_name: platform === 'mcp' ? 'Ziphro MCP Client' : platform === 'cli' ? 'Ziphro CLI Client' : 'System Client',
+      platform,
+      sync_token_hash: fallbackTokenHash,
+      expires_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 90).toISOString(),
+    })
+    .select('id')
+    .single();
+
+  if (newDev?.id) {
+    return newDev.id;
+  }
+
+  throw new Error(`Device verification failed: ${devError?.message || 'unknown'}`);
+}
+
