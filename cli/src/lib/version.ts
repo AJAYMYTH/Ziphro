@@ -1,4 +1,4 @@
-export const CLI_VERSION = '2.0.0-preview.1';
+export const CLI_VERSION = '2.0.0-preview.2';
 
 interface ParsedSemver {
   major: number;

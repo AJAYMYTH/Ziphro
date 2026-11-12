@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { CLI_VERSION, isOutdated } from '../cli/src/lib/version.js';
 
 describe('CLI version & SemVer prerelease comparison', () => {
-  it('exposes the 2.0.0-preview.1 release version', () => {
-    expect(CLI_VERSION).toBe('2.0.0-preview.1');
+  it('exposes the 2.0.0-preview.2 release version', () => {
+    expect(CLI_VERSION).toBe('2.0.0-preview.2');
   });
 
   it('treats prereleases as older than matching stable releases', () => {

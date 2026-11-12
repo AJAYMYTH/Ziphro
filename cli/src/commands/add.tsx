@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Text, useApp } from 'ink';
 import type { Command } from 'commander';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import { requireAuth } from '../lib/auth.js';
 import { insertTask, getAllTasks, clearSyncQueue } from '../lib/storage.js';
 import type { Task, Priority, TaskBundle } from '../lib/types.js';
@@ -37,7 +37,7 @@ function AddUI({
       try {
         const auth = requireAuth();
         const task: Task = {
-          id: uuidv4(),
+          id: randomUUID(),
           description,
           priority,
           status: 'pending',

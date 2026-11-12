@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Box, Text, useApp, useInput } from 'ink';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import { getAllTasks, insertTask, updateTask, deleteTask, replaceTasks } from '../lib/storage.js';
 import { readAuth } from '../lib/auth.js';
 import { apiUploadSync, apiDownloadSync } from '../lib/api.js';
@@ -351,7 +351,7 @@ export function InteractiveDashboard(): React.ReactElement {
         const auth = readAuth();
         const deviceId = auth?.deviceId || 'cli-local';
         const newTask: Task = {
-          id: uuidv4(),
+          id: randomUUID(),
           description: addDescription.trim(),
           priority: addPriority,
           status: 'pending',

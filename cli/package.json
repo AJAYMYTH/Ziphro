@@ -1,6 +1,6 @@
 {
   "name": "ziphro-cli",
-  "version": "2.0.0-preview.1",
+  "version": "2.0.0-preview.2",
   "description": "Privacy-first terminal command deck and task management CLI with zero-knowledge E2E encryption",
   "type": "module",
   "bin": {
@@ -52,13 +52,11 @@
     "ink-big-text": "^2.0.0",
     "ink-gradient": "^3.0.0",
     "ink-spinner": "^5.0.0",
-    "react": "^18.3.1",
-    "uuid": "^10.0.0"
+    "react": "^18.3.1"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
     "@types/react": "^18.3.3",
-    "@types/uuid": "^10.0.0",
     "@ziphro/crdt": "2.0.0-preview.1",
     "@ziphro/crypto": "2.0.0-preview.1",
     "@ziphro/types": "2.0.0-preview.1",

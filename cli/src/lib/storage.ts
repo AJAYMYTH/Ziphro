@@ -1,7 +1,7 @@
 import { homedir } from 'os';
 import { join } from 'path';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'fs';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import type { Task, LocalStore, SyncQueueItem } from './types.js';
 import { ZIPHRO_DIR } from './auth.js';
 
@@ -127,7 +127,7 @@ function queueOperation(
   taskId: string,
 ): void {
   store.sync_queue.push({
-    id: uuidv4(),
+    id: randomUUID(),
     operation,
     task_id: taskId,
     created_at: new Date().toISOString(),

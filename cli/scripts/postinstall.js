@@ -22,7 +22,7 @@ function run() {
   for (const row of ASCII_BANNER) {
     console.log(`${BOLD}${WHITE}${row.ziph}${ORANGE}${row.ro}${RESET}`);
   }
-  console.log(`${MUTED}  ✦ Ziphro CLI v2.0.0-preview.1 · Zero-Knowledge E2EE Vault ✦${RESET}`);
+  console.log(`${MUTED}  ✦ Ziphro CLI v2.0.0-preview.2 · Zero-Knowledge E2EE Vault ✦${RESET}`);
   console.log(`${MUTED}  Next: run ${ORANGE}ziphro config${MUTED} to pair your terminal session.${RESET}\n`);
 }
 

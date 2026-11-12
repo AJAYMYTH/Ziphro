@@ -3,6 +3,14 @@ import Base from '../layouts/Base.astro';
 
 const releases = [
   {
+    version: 'v2.0.0-preview.2',
+    date: 'November 2026',
+    tag: 'Preview',
+    changes: [
+      { type: '🛡️', label: 'Security', text: 'Replaced deprecated uuid@10 package with Node built-in crypto.randomUUID() in ziphro-cli for zero npm audit vulnerabilities and zero deprecation warnings' },
+    ]
+  },
+  {
     version: 'v2.0.0-preview.1',
     date: 'November 2026',
     tag: 'Preview',
