@@ -6,9 +6,9 @@ import {
   checksum,
   legacyDecrypt,
 } from '../packages/crypto/src/index.js';
-import type { EnvelopeMetadata } from '@taskair/types';
+import type { EnvelopeMetadata } from '@ziphro/types';
 
-describe('Zero-Knowledge Cryptography & AAD (@taskair/crypto)', { timeout: 30000 }, () => {
+describe('Zero-Knowledge Cryptography & AAD (@ziphro/crypto)', { timeout: 30000 }, () => {
   const passphrase = 'SuperSecretMasterPassword123!';
   const email = 'user@example.com';
   const meta: EnvelopeMetadata = {
@@ -90,7 +90,7 @@ describe('Zero-Knowledge Cryptography & AAD (@taskair/crypto)', { timeout: 30000
   });
 
   it('computes correct 64-character SHA-256 checksums', async () => {
-    const payload = 'TaskAir task synchronization payload';
+    const payload = 'Ziphro task synchronization payload';
     const sum = await checksum(payload);
 
     expect(sum).toMatch(/^[a-f0-9]{64}$/);

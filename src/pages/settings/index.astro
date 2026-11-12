@@ -120,8 +120,8 @@ import Dashboard from '../../layouts/Dashboard.astro';
             <div>
               <p class="body-sm-strong" style="margin-bottom: 3px;">Restricted App-Specific Storage</p>
               <p class="caption" style="color: var(--color-mute); line-height: 1.5;">
-                TaskAir requests access ONLY to its own hidden app data folder (<code class="code-inline" style="font-size: 11px; font-family: monospace; background: var(--color-canvas-soft); padding: 2px 4px; border-radius: 3px;">drive.appdata</code> scope).
-                TaskAir has zero access to your personal files, photos, or other folders.
+                Ziphro requests access ONLY to its own hidden app data folder (<code class="code-inline" style="font-size: 11px; font-family: monospace; background: var(--color-canvas-soft); padding: 2px 4px; border-radius: 3px;">drive.appdata</code> scope).
+                Ziphro has zero access to your personal files, photos, or other folders.
               </p>
             </div>
           </div>
@@ -210,27 +210,79 @@ import Dashboard from '../../layouts/Dashboard.astro';
 </Dashboard>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
   import { supabase } from '../../lib/supabase';
-  import { encrypt, decrypt, checksum } from '../../lib/crypto';
+  import {
+    fetchAndDecryptUserVault,
+    encryptVaultPayload,
+    VaultDecryptError,
+  } from '../../lib/vaultClient';
+  import {
+    requestCrossTabVaultSession,
+    setVaultSession,
+    clearVaultSession,
+  } from '../../lib/vaultSession';
 
-  let mcpToken = '';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function createDeviceIcon(isMcp: boolean): SVGSVGElement {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.5');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.style.color = isMcp ? 'var(--color-link)' : 'var(--color-mute)';
+
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute(
+      'd',
+      isMcp
+        ? 'M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25'
+        : 'M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-6 18.75h12'
+    );
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function createStatusMessage(text: string, color: string): HTMLParagraphElement {
+    const p = document.createElement('p');
+    p.className = 'caption';
+    p.style.color = color;
+    p.style.textAlign = 'center';
+    p.style.padding = '12px 0';
+    p.textContent = text;
+    return p;
+  }
+
+  function setDriveBadge(container: HTMLElement, connected: boolean): void {
+    const dot = document.createElement('div');
+    dot.style.width = '6px';
+    dot.style.height = '6px';
+    dot.style.borderRadius = '50%';
+    dot.style.background = connected ? '#16a34a' : 'var(--color-mute)';
+    container.replaceChildren(dot, document.createTextNode(connected ? ' Connected' : ' Not Connected'));
+  }
 
   async function checkAuth() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
-      window.location.href = '/login';
+      navigate('/login', { history: 'replace' });
       return;
     }
 
     const user = session.user;
     const email = user.email;
-    
+
     // Update UI elements
     const emailHeader = document.querySelector('.body-sm-strong');
     if (emailHeader && emailHeader.textContent === 'user@example.com') {
       emailHeader.textContent = email || 'user';
     }
-    
+
     const emailInput = document.querySelector('input[type="email"]') as HTMLInputElement;
     if (emailInput) {
       emailInput.value = email || '';
@@ -255,28 +307,22 @@ import Dashboard from '../../layouts/Dashboard.astro';
         badgeContainer.style.background = '#dcfce7';
         badgeContainer.style.color = '#166534';
         badgeContainer.style.borderColor = 'rgba(22,163,74,0.2)';
-        badgeContainer.innerHTML = `
-          <div style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a;"></div>
-          Connected
-        `;
+        setDriveBadge(badgeContainer, true);
         connectBtn.style.display = 'none';
         disconnectBtn.style.display = 'inline-flex';
       } else {
         badgeContainer.style.background = 'var(--color-canvas-soft)';
         badgeContainer.style.color = 'var(--color-mute)';
         badgeContainer.style.borderColor = 'var(--color-hairline)';
-        badgeContainer.innerHTML = `
-          <div style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-mute);"></div>
-          Not Connected
-        `;
+        setDriveBadge(badgeContainer, false);
         connectBtn.style.display = 'inline-flex';
         disconnectBtn.style.display = 'none';
       }
     }
 
     // Load preferences from localStorage
-    const prefPriority = localStorage.getItem('taskair_pref_priority') || 'medium';
-    const prefDate = localStorage.getItem('taskair_pref_date') || 'YYYY-MM-DD';
+    const prefPriority = localStorage.getItem('ziphro_pref_priority') || 'medium';
+    const prefDate = localStorage.getItem('ziphro_pref_date') || 'YYYY-MM-DD';
 
     const prioSelect = document.getElementById('pref-priority') as HTMLSelectElement;
     if (prioSelect) prioSelect.value = prefPriority;
@@ -288,7 +334,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
     await loadDevices();
   }
 
-  // Device management logic
+  // Device management logic (pure DOM/textContent builders to prevent Stored XSS)
   async function loadDevices() {
     const devicesList = document.getElementById('devices-list');
     if (!devicesList) return;
@@ -304,61 +350,69 @@ import Dashboard from '../../layouts/Dashboard.astro';
         }
       });
       const json = await res.json();
-      
-      if (!json.success || !json.data || json.data.length === 0) {
-        devicesList.innerHTML = `<p class="caption" style="color: var(--color-mute); text-align: center; padding: 12px 0;">No active devices or agents found.</p>`;
+
+      if (!json.success || !Array.isArray(json.data) || json.data.length === 0) {
+        devicesList.replaceChildren(
+          createStatusMessage('No active devices or agents found.', 'var(--color-mute)')
+        );
         return;
       }
 
-      devicesList.innerHTML = json.data.map(dev => {
-        const dateStr = new Date(dev.created_at).toLocaleDateString() + ' ' + new Date(dev.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const icon = dev.platform === 'mcp' 
-          ? `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color: var(--color-link);"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" /></svg>` 
-          : `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color: var(--color-mute);"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-6 18.75h12" /></svg>`;
-        
-        return `
-          <div style="
-            display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            padding: 12px; background: var(--color-canvas-soft); border: 1px solid var(--color-hairline);
-            border-radius: var(--rounded-md);
-          ">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                ${icon}
-              </div>
-              <div>
-                <p class="body-sm-strong" style="font-size: 13px;">${dev.device_name || 'Unknown Device'}</p>
-                <p class="caption" style="color: var(--color-mute); margin-top: 2px;">
-                  Platform: ${dev.platform.toUpperCase()} · Authorized on ${dateStr}
-                </p>
-              </div>
-            </div>
-            <button 
-              class="btn-secondary-sm revoke-dev-btn" 
-              data-id="${dev.id}" 
-              style="color: var(--color-error); border-color: rgba(238,0,0,0.2); font-size: 11px; padding: 4px 8px; flex-shrink: 0;"
-            >
-              Revoke
-            </button>
-          </div>
-        `;
-      }).join('');
+      const fragment = document.createDocumentFragment();
 
-      // Bind revoke buttons
-      document.querySelectorAll('.revoke-dev-btn').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-          const deviceId = (e.target as HTMLButtonElement).getAttribute('data-id');
+      for (const dev of json.data) {
+        const createdAt = dev.created_at ? new Date(dev.created_at) : new Date();
+        const dateStr =
+          createdAt.toLocaleDateString() +
+          ' ' +
+          createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        const card = document.createElement('div');
+        card.style.cssText =
+          'display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md);';
+
+        const left = document.createElement('div');
+        left.style.cssText = 'display: flex; align-items: center; gap: 12px;';
+
+        const iconBox = document.createElement('div');
+        iconBox.style.cssText =
+          'background: var(--color-surface-card); border: 1px solid var(--color-hairline); width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;';
+        iconBox.appendChild(createDeviceIcon(dev.platform === 'mcp'));
+
+        const info = document.createElement('div');
+        const nameP = document.createElement('p');
+        nameP.className = 'body-sm-strong';
+        nameP.style.fontSize = '13px';
+        nameP.textContent = typeof dev.device_name === 'string' && dev.device_name ? dev.device_name : 'Unknown Device';
+
+        const metaP = document.createElement('p');
+        metaP.className = 'caption';
+        metaP.style.cssText = 'color: var(--color-mute); margin-top: 2px;';
+        const platformLabel = String(dev.platform || 'unknown').toUpperCase();
+        metaP.textContent = `Platform: ${platformLabel} · Authorized on ${dateStr}`;
+
+        info.append(nameP, metaP);
+        left.append(iconBox, info);
+
+        const revokeBtn = document.createElement('button');
+        revokeBtn.className = 'btn-secondary-sm revoke-dev-btn';
+        revokeBtn.style.cssText =
+          'color: var(--color-error); border-color: rgba(238,0,0,0.2); font-size: 11px; padding: 4px 8px; flex-shrink: 0;';
+        revokeBtn.textContent = 'Revoke';
+
+        const deviceId = String(dev.id || '');
+        revokeBtn.addEventListener('click', async () => {
           if (!deviceId) return;
-          
+
           if (!confirm('Are you sure you want to revoke access for this device? It will be logged out and unable to sync.')) {
             return;
           }
 
-          (e.target as HTMLButtonElement).disabled = true;
-          (e.target as HTMLButtonElement).textContent = 'Revoking...';
+          revokeBtn.disabled = true;
+          revokeBtn.textContent = 'Revoking...';
 
           try {
-            const deleteRes = await fetch(`/auth/device?id=${deviceId}`, {
+            const deleteRes = await fetch(`/auth/device?id=${encodeURIComponent(deviceId)}`, {
               method: 'DELETE',
               headers: {
                 'Authorization': `Bearer ${session.access_token}`
@@ -369,24 +423,34 @@ import Dashboard from '../../layouts/Dashboard.astro';
               await loadDevices();
             } else {
               alert('Failed to revoke device: ' + (deleteJson.error?.message || 'Unknown error'));
-              (e.target as HTMLButtonElement).disabled = false;
-              (e.target as HTMLButtonElement).textContent = 'Revoke';
+              revokeBtn.disabled = false;
+              revokeBtn.textContent = 'Revoke';
             }
-          } catch (err) {
+          } catch {
             alert('Failed to revoke device');
-            (e.target as HTMLButtonElement).disabled = false;
-            (e.target as HTMLButtonElement).textContent = 'Revoke';
+            revokeBtn.disabled = false;
+            revokeBtn.textContent = 'Revoke';
           }
         });
-      });
 
-    } catch (err) {
-      devicesList.innerHTML = `<p class="caption" style="color: var(--color-error); text-align: center; padding: 12px 0;">Error loading devices.</p>`;
+        card.append(left, revokeBtn);
+        fragment.appendChild(card);
+      }
+
+      devicesList.replaceChildren(fragment);
+    } catch {
+      devicesList.replaceChildren(
+        createStatusMessage('Error loading devices.', 'var(--color-error)')
+      );
     }
   }
 
-  // Set up event listeners once DOM is ready
-  document.addEventListener('DOMContentLoaded', () => {
+  // Set up event listeners cleanly on initial load & ClientRouter SPA navigation
+  function bindSettingsHandlers() {
+    const devicesContainer = document.getElementById('devices-list');
+    if (!devicesContainer || devicesContainer.dataset.settingsBound === 'true') return;
+    devicesContainer.dataset.settingsBound = 'true';
+
     const connectBtn = document.getElementById('connect-drive-btn') as HTMLButtonElement;
     const disconnectBtn = document.getElementById('disconnect-drive-btn') as HTMLButtonElement;
     const saveProfileBtn = document.getElementById('save-profile-btn') as HTMLButtonElement;
@@ -416,13 +480,16 @@ import Dashboard from '../../layouts/Dashboard.astro';
       saveProfileBtn.textContent = 'Save changes';
     });
 
-    // Key Rotation
+    // Key Rotation (always verifies human's current password transiently without storing plaintext)
     rotateKeyBtn?.addEventListener('click', async () => {
-      let currentPwd = sessionStorage.getItem('taskair_master_password');
-      if (!currentPwd) {
-        currentPwd = prompt('Please enter your current Master Password to decrypt your existing tasks:');
-        if (!currentPwd) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        alert('Not authenticated');
+        return;
       }
+
+      const currentPwd = prompt('Please enter your current Master Password to verify and decrypt your existing tasks:') || '';
+      if (!currentPwd) return;
 
       const newPwd = prompt('Enter your new Master Password (must be at least 6 characters):');
       if (!newPwd) return;
@@ -435,45 +502,55 @@ import Dashboard from '../../layouts/Dashboard.astro';
       rotateKeyBtn.textContent = 'Rotating...';
 
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error('Not authenticated');
-
-        const { data: logData, error: fetchError } = await supabase
-          .from('sync_logs')
-          .select('encrypted_blob')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (fetchError) throw fetchError;
-
-        let plaintext = JSON.stringify({ tasks: [], schema_version: '1', exported_at: new Date().toISOString() });
-        if (logData && logData.encrypted_blob) {
-          try {
-            plaintext = await decrypt(logData.encrypted_blob as any, currentPwd);
-          } catch (decErr) {
+        let vaultResult;
+        try {
+          vaultResult = await fetchAndDecryptUserVault({
+            accessToken: session.access_token,
+            userId: session.user.id,
+            password: currentPwd,
+          });
+        } catch (decErr) {
+          if (decErr instanceof VaultDecryptError) {
             alert('Decryption failed. Incorrect current Master Password.');
-            rotateKeyBtn.disabled = false;
-            rotateKeyBtn.textContent = 'Rotate key';
             return;
           }
+          throw decErr;
         }
 
-        // Re-encrypt with new password
-        const newBlob = await encrypt(plaintext, newPwd);
-        const newChecksum = await checksum(plaintext);
+        const nextRev = Math.max(1, vaultResult.revision + 1);
+        const plaintext =
+          vaultResult.plaintext ||
+          JSON.stringify({ tasks: [], schema_version: '2', exported_at: new Date().toISOString() });
 
-        const { error: uploadError } = await supabase.from('sync_logs').upsert({
-          user_id: user.id,
-          device_id: localStorage.getItem(`taskair_web_device_id_${user.id}`) || 'web',
-          file_id: 'supabase',
-          checksum: newChecksum,
-          encrypted_blob: newBlob,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'user_id' });
+        // Re-encrypt with new password bound to next revision AAD
+        const { blob, payloadHash } = await encryptVaultPayload({
+          plaintext,
+          userId: session.user.id,
+          password: newPwd,
+          revision: nextRev,
+        });
 
-        if (uploadError) throw uploadError;
+        const deviceId = localStorage.getItem(`ziphro_web_device_id_${session.user.id}`) || 'web';
+        const uploadRes = await fetch('/api/v1/tasks', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({
+            encrypted_blob: blob,
+            checksum: payloadHash,
+            expected_revision: vaultResult.revision,
+            device_id: deviceId,
+          })
+        });
 
-        sessionStorage.setItem('taskair_master_password', newPwd);
+        const uploadJson = await uploadRes.json().catch(() => ({}));
+        if (!uploadRes.ok || !uploadJson.success) {
+          throw new Error(uploadJson.error?.message || `HTTP ${uploadRes.status}`);
+        }
+
+        await setVaultSession(session.user.id, newPwd);
         alert('Master encryption password rotated successfully!');
       } catch (err) {
         alert('Failed to rotate encryption key: ' + (err instanceof Error ? err.message : 'Unknown error'));
@@ -483,48 +560,61 @@ import Dashboard from '../../layouts/Dashboard.astro';
       }
     });
 
-    // Backup Export
+    // Backup Export (reuses active RAM CryptoKey or prompts transiently)
     exportBackupBtn?.addEventListener('click', async () => {
-      let pwd = sessionStorage.getItem('taskair_master_password');
-      if (!pwd) {
-        pwd = prompt('Enter your Master Password to decrypt and export your backup:');
-        if (!pwd) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        alert('Not authenticated');
+        return;
+      }
+
+      const vaultSession = await requestCrossTabVaultSession(session.user.id);
+      let cryptoKey: CryptoKey | undefined = vaultSession?.cryptoKey;
+      let pwd: string | undefined;
+
+      if (!cryptoKey) {
+        const entered = prompt('Enter your Master Password to decrypt and export your backup:') || '';
+        if (!entered) return;
+        pwd = entered;
       }
 
       exportBackupBtn.disabled = true;
       exportBackupBtn.textContent = 'Exporting...';
 
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error('Not authenticated');
+        const vaultResult = await fetchAndDecryptUserVault({
+          accessToken: session.access_token,
+          userId: session.user.id,
+          cryptoKey,
+          password: pwd,
+        });
 
-        const { data: logData, error: fetchError } = await supabase
-          .from('sync_logs')
-          .select('encrypted_blob')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (fetchError) throw fetchError;
-
-        if (!logData || !logData.encrypted_blob) {
+        if (!vaultResult.plaintext) {
           alert('No task history found to export.');
           return;
         }
 
-        const plaintext = await decrypt(logData.encrypted_blob as any, pwd);
+        const plaintext = vaultResult.plaintext;
         
         // Trigger file download
         const blob = new Blob([plaintext], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `taskair_backup_${new Date().toISOString().split('T')[0]}.json`;
+        a.download = `ziphro_backup_${new Date().toISOString().split('T')[0]}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       } catch (err) {
-        alert('Failed to export backup. Incorrect Master Password?');
+        if (err instanceof VaultDecryptError) {
+          if (cryptoKey) {
+            clearVaultSession({ reason: 'decrypt-error' });
+          }
+          alert('Failed to export backup. Incorrect Master Password?');
+        } else {
+          alert('Failed to export backup: ' + (err instanceof Error ? err.message : 'Unknown error'));
+        }
       } finally {
         exportBackupBtn.disabled = false;
         exportBackupBtn.textContent = 'Export backup';
@@ -544,7 +634,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
         const key = (e.target as HTMLSelectElement).getAttribute('data-key');
         const val = (e.target as HTMLSelectElement).value;
         if (key) {
-          localStorage.setItem(`taskair_pref_${key}`, val);
+          localStorage.setItem(`ziphro_pref_${key}`, val);
         }
       });
     });
@@ -570,6 +660,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
       // Global signout (revokes refresh tokens, closes sessions)
       await supabase.auth.signOut({ scope: 'global' });
+      clearVaultSession({ reason: 'signout' });
       sessionStorage.clear();
       window.location.replace('/login');
     });
@@ -613,6 +704,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
         // Signout and delete local storage
         await supabase.auth.signOut({ scope: 'global' });
+        clearVaultSession({ reason: 'signout' });
         sessionStorage.clear();
         localStorage.clear();
         alert('Your account data has been deleted.');
@@ -663,7 +755,11 @@ import Dashboard from '../../layouts/Dashboard.astro';
         await checkAuth();
       }
     });
-  });
+  }
 
-  checkAuth();
+  document.addEventListener('astro:page-load', () => {
+    if (!document.getElementById('devices-list')) return;
+    bindSettingsHandlers();
+    checkAuth();
+  });
 </script>

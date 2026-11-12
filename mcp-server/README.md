@@ -1,6 +1,6 @@
-# taskair-mcp 🪐
+# ziphro-mcp 🪐
 
-> Model Context Protocol (MCP) server for TaskAir: a privacy-first task manager with client-side end-to-end zero-knowledge encryption.
+> Model Context Protocol (MCP) server for Ziphro: a privacy-first task manager with client-side end-to-end zero-knowledge encryption.
 
 This MCP server allows AI agents (like Claude Desktop, Cursor, Windsurf, Cline, etc.) to securely read, update, complete, and analyze your tasks without exposing master passwords or sensitive credentials.
 
@@ -10,24 +10,24 @@ This MCP server allows AI agents (like Claude Desktop, Cursor, Windsurf, Cline, 
 
 Authorize your AI agent in one click:
 ```bash
-npx -y taskair-mcp auth
+npx -y ziphro-mcp auth
 ```
 
-This starts a local handshake receiver and opens your browser to authorize the agent. An isolated zero-knowledge API Secret (`ts_live_...`) is derived and saved to `~/.taskair/mcp.json`. Master passwords are **never** required, requested, or stored.
+This starts a local handshake receiver and opens your browser to authorize the agent. An isolated zero-knowledge API Secret (`zs_live_...`) is derived and saved to `~/.ziphro/mcp.json`. Master passwords are **never** required, requested, or stored.
 
 ---
 
 ## 🛠️ Running the Server
 
-Run directly via `npx` (uses `~/.taskair/mcp.json` automatically):
+Run directly via `npx` (uses `~/.ziphro/mcp.json` automatically):
 ```bash
-npx -y taskair-mcp
+npx -y ziphro-mcp
 ```
 
 Or install globally:
 ```bash
-npm install -g taskair-mcp
-taskair-mcp
+npm install -g ziphro-mcp
+ziphro-mcp
 ```
 
 ---
@@ -39,9 +39,9 @@ Add this to your `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "taskair": {
+    "ziphro": {
       "command": "npx",
-      "args": ["-y", "taskair-mcp"]
+      "args": ["-y", "ziphro-mcp"]
     }
   }
 }
@@ -51,13 +51,13 @@ Or specify environment variables explicitly:
 ```json
 {
   "mcpServers": {
-    "taskair": {
+    "ziphro": {
       "command": "npx",
-      "args": ["-y", "taskair-mcp"],
+      "args": ["-y", "ziphro-mcp"],
       "env": {
-        "TASKAIR_API_KEY": "ta_live_<your-api-key>",
-        "TASKAIR_API_SECRET": "ts_live_<your-api-secret>",
-        "TASKAIR_API": "https://api-taskair.vercel.app"
+        "ZIPHRO_API_KEY": "zp_live_<your-api-key>",
+        "ZIPHRO_API_SECRET": "zs_live_<your-api-secret>",
+        "ZIPHRO_API": "https://api-ziphro.vercel.app"
       }
     }
   }
@@ -67,7 +67,7 @@ Or specify environment variables explicitly:
 ### Cursor IDE
 1. Open Cursor Settings -> Features -> MCP.
 2. Click **+ Add New MCP Server**.
-3. Command: `npx -y taskair-mcp` (zero-config after `taskair-mcp auth`).
+3. Command: `npx -y ziphro-mcp` (zero-config after `ziphro-mcp auth`).
 
 ---
 

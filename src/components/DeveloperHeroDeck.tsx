@@ -8,7 +8,7 @@ export default function DeveloperHeroDeck() {
   
   // Crypto Sandbox state
   const [cryptoInput, setCryptoInput] = useState('Deploy zero-day mitigation to production cluster');
-  const [salt, setSalt] = useState('developer@taskair.dev');
+  const [salt, setSalt] = useState('developer@ziphro.dev');
   const [isEncrypting, setIsEncrypting] = useState(false);
   const [ciphertext, setCiphertext] = useState('8f4a2b9c7e1d5a8b0c2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c');
   const [ivHex, setIvHex] = useState('a1b2c3d4e5f6789012345678');
@@ -115,7 +115,7 @@ export default function DeveloperHeroDeck() {
             <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#27c93f', display: 'inline-block' }} />
           </div>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'rgba(255,255,255,0.4)', marginLeft: '6px' }}>
-            taskair-deck ~ v2.0
+            ziphro-deck ~ v2.0
           </span>
         </div>
 
@@ -197,10 +197,10 @@ export default function DeveloperHeroDeck() {
               Quick Run:
             </span>
             {[
-              { id: 'add', label: 'taskair add "Ship release"' },
-              { id: 'list', label: 'taskair list --priority high' },
-              { id: 'tui', label: 'taskair (Interactive TUI)' },
-              { id: 'sync', label: 'taskair sync' },
+              { id: 'add', label: 'ziphro add "Ship release"' },
+              { id: 'list', label: 'ziphro list --priority high' },
+              { id: 'tui', label: 'ziphro (Interactive TUI)' },
+              { id: 'sync', label: 'ziphro sync' },
             ].map((cmd) => (
               <button
                 key={cmd.id}
@@ -238,7 +238,7 @@ export default function DeveloperHeroDeck() {
             {activeCliCommand === 'add' && (
               <>
                 <span style={{ color: 'rgba(255,255,255,0.4)' }}>$ </span>
-                <span style={{ color: '#ffffff' }}>taskair add "Ship TaskAir v2.0 to production" --priority high --tag release</span>
+                <span style={{ color: '#ffffff' }}>ziphro add "Ship Ziphro v2.0 to production" --priority high --tag release</span>
                 {'\n'}
                 <span style={{ color: '#50e3c2' }}>✓ Task created locally  </span>
                 <span style={{ color: 'rgba(255,255,255,0.4)' }}>[id: 9a4f1e82 · rev: 41]</span>
@@ -257,7 +257,7 @@ export default function DeveloperHeroDeck() {
             {activeCliCommand === 'list' && (
               <>
                 <span style={{ color: 'rgba(255,255,255,0.4)' }}>$ </span>
-                <span style={{ color: '#ffffff' }}>taskair list --priority high</span>
+                <span style={{ color: '#ffffff' }}>ziphro list --priority high</span>
                 {'\n'}
                 <span style={{ color: 'rgba(255,255,255,0.35)' }}>  ID        PRIORITY  STATUS       REVISION  DESCRIPTION</span>
                 {'\n'}
@@ -265,7 +265,7 @@ export default function DeveloperHeroDeck() {
                 <span style={{ color: '#f54e00', fontWeight: 600 }}>HIGH      </span>
                 <span style={{ color: '#dfa88f' }}>in_progress  </span>
                 <span style={{ color: 'rgba(255,255,255,0.4)' }}>rev-41    </span>
-                <span style={{ color: '#ffffff' }}>Ship TaskAir v2.0 to production</span>
+                <span style={{ color: '#ffffff' }}>Ship Ziphro v2.0 to production</span>
                 {'\n'}
                 <span style={{ color: '#50e3c2' }}>  3b7c2a10  </span>
                 <span style={{ color: '#f54e00', fontWeight: 600 }}>HIGH      </span>
@@ -283,11 +283,11 @@ export default function DeveloperHeroDeck() {
 
             {activeCliCommand === 'tui' && (
               <>
-                <span style={{ color: '#f54e00', fontWeight: 600 }}>┌── TaskAir Command Deck (Interactive TUI) ──────────────────────────────────┐</span>
+                <span style={{ color: '#f54e00', fontWeight: 600 }}>┌── Ziphro Command Deck (Interactive TUI) ──────────────────────────────────┐</span>
                 {'\n'}
                 <span style={{ color: 'rgba(255,255,255,0.8)' }}>│  </span>
                 <span style={{ color: '#50e3c2' }}>▸ [x] 9a4f1e82 </span>
-                <span style={{ color: '#ffffff' }}>Ship TaskAir v2.0 to production  </span>
+                <span style={{ color: '#ffffff' }}>Ship Ziphro v2.0 to production  </span>
                 <span style={{ color: '#f54e00' }}>[HIGH]  </span>
                 <span style={{ color: '#dfa88f' }}>IN_PROG </span>
                 <span style={{ color: 'rgba(255,255,255,0.8)' }}>│</span>
@@ -315,7 +315,7 @@ export default function DeveloperHeroDeck() {
             {activeCliCommand === 'sync' && (
               <>
                 <span style={{ color: 'rgba(255,255,255,0.4)' }}>$ </span>
-                <span style={{ color: '#ffffff' }}>taskair sync --verbose</span>
+                <span style={{ color: '#ffffff' }}>ziphro sync --verbose</span>
                 {'\n'}
                 <span style={{ color: 'rgba(255,255,255,0.6)' }}>[1/3] Polling remote vault state... </span>
                 <span style={{ color: '#50e3c2' }}>HTTP 200 (rev: 41)</span>
@@ -359,7 +359,7 @@ export default function DeveloperHeroDeck() {
             {'\n'}
             <span style={{ color: '#dfa88f' }}>→ {`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_tasks","arguments":{"status":"pending"}}}`}</span>
             {'\n\n'}
-            <span style={{ color: 'rgba(255,255,255,0.4)' }}>// 2. taskair-mcp decrypts vault in memory & returns schema</span>
+            <span style={{ color: 'rgba(255,255,255,0.4)' }}>// 2. ziphro-mcp decrypts vault in memory & returns schema</span>
             {'\n'}
             <span style={{ color: '#9fc9a2' }}>← {`{"jsonrpc":"2.0","id":1,"result":{"tasks":[{"id":"t-44","description":"Run migration","priority":"high"}]}}`}</span>
             {'\n\n'}
@@ -496,7 +496,7 @@ export default function DeveloperHeroDeck() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <button
             type="button"
-            onClick={() => handleCopy('npm install -g taskair-cli', 'cli')}
+            onClick={() => handleCopy('npm install -g ziphro-cli', 'cli')}
             style={{
               background: 'none',
               border: 'none',

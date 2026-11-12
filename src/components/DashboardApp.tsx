@@ -5,8 +5,19 @@ import EmptyDashboard from './EmptyDashboard';
 import TaskDrawer from './TaskDrawer';
 import SearchPalette from './SearchPalette';
 import { supabase } from '../lib/supabase';
-import { encrypt, decrypt, checksum } from '../lib/crypto';
-import { mergeTasks, incrementClock } from '@taskair/crdt';
+import {
+  fetchAndDecryptUserVault,
+  encryptVaultPayload,
+  VaultDecryptError,
+} from '../lib/vaultClient';
+import {
+  requestCrossTabVaultSession,
+  clearVaultSession,
+  getVaultSession,
+  subscribeVaultLock,
+  touchVaultSession,
+} from '../lib/vaultSession';
+import { mergeTasks, incrementClock } from '@ziphro/crdt';
 import type { Task, TaskBundle } from '../lib/types';
 import { Atom, ServerLoadingState, TaskToast, TransitionsDevWrapper } from './ui/LoadingDevSlot';
 
@@ -37,7 +48,7 @@ export class DashboardErrorBoundary extends Component<ErrorBoundaryProps, ErrorB
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('TaskAir Dashboard caught an unhandled error:', error, errorInfo);
+    console.error('Ziphro Dashboard caught an unhandled error:', error, errorInfo);
   }
 
   render() {
@@ -80,7 +91,6 @@ export class DashboardErrorBoundary extends Component<ErrorBoundaryProps, ErrorB
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
             <button
               onClick={() => {
-                sessionStorage.removeItem('taskair_master_password');
                 window.location.reload();
               }}
               className="btn-primary"
@@ -90,6 +100,7 @@ export class DashboardErrorBoundary extends Component<ErrorBoundaryProps, ErrorB
             </button>
             <button
               onClick={() => {
+                clearVaultSession();
                 sessionStorage.clear();
                 window.location.replace('/login');
               }}
@@ -154,7 +165,7 @@ function PasswordPrompt({
       }}
     >
       <div
-        className="animate-taskair-scale-in"
+        className="animate-ziphro-scale-in"
         style={{
           background: 'var(--color-surface-card, #121211)',
           border: '1px solid var(--color-hairline, #22221f)',
@@ -299,10 +310,11 @@ export default function DashboardApp() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const [password, setPassword] = useState<string | null>(null);
+  const [vaultKey, setVaultKey] = useState<CryptoKey | null>(null);
   const [needsPassword, setNeedsPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [requestError, setRequestError] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [revision, setRevision] = useState(1);
 
@@ -352,7 +364,7 @@ export default function DashboardApp() {
 
         // Ensure a web device is registered for this user (capped at 3.5s timeout)
         try {
-          let cachedWebDeviceId = localStorage.getItem(`taskair_web_device_id_${user.id}`);
+          let cachedWebDeviceId = localStorage.getItem(`ziphro_web_device_id_${user.id}`);
           if (!cachedWebDeviceId) {
             const devicePromise = (async () => {
               const { data: existingDevices } = await supabase
@@ -394,7 +406,7 @@ export default function DashboardApp() {
             const timeoutPromise = new Promise<null>((r) => setTimeout(() => r(null), 3500));
             cachedWebDeviceId = await Promise.race([devicePromise, timeoutPromise]);
             if (cachedWebDeviceId && isMounted) {
-              localStorage.setItem(`taskair_web_device_id_${user.id}`, cachedWebDeviceId);
+              localStorage.setItem(`ziphro_web_device_id_${user.id}`, cachedWebDeviceId);
             }
           }
         } catch (err) {
@@ -403,10 +415,10 @@ export default function DashboardApp() {
 
         if (!isMounted) return;
 
-        const storedPwd = sessionStorage.getItem('taskair_master_password');
-        if (storedPwd) {
-          setPassword(storedPwd);
-          await loadTasks(storedPwd);
+        const vaultSession = await requestCrossTabVaultSession(user.id);
+        if (vaultSession) {
+          setVaultKey(vaultSession.cryptoKey);
+          await loadTasks({ cryptoKey: vaultSession.cryptoKey });
         } else {
           setNeedsPassword(true);
           setLoading(false);
@@ -419,13 +431,28 @@ export default function DashboardApp() {
         }
       }
     }
+    const unsubscribeLock = subscribeVaultLock((reason) => {
+      if (!isMounted) return;
+      setTasks([]);
+      setVaultKey(null);
+      setRequestError('');
+      setNeedsPassword(true);
+      setLoading(false);
+      if (reason === 'expired') {
+        setPasswordError('Vault locked after inactivity. Enter your master password to unlock.');
+      }
+    });
     checkAuth();
     return () => {
       isMounted = false;
+      unsubscribeLock();
     };
   }, []);
 
-  const loadTasks = async (pwd: string) => {
+  const loadTasks = async (
+    authSecret: { password?: string; cryptoKey?: CryptoKey },
+    opts?: { throwOnRequestError?: boolean }
+  ) => {
     try {
       const {
         data: { session },
@@ -435,43 +462,45 @@ export default function DashboardApp() {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-      const res = await fetch('/api/v1/tasks', {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
+      const result = await fetchAndDecryptUserVault({
+        accessToken: session.access_token,
+        userId: session.user.id,
+        password: authSecret.password,
+        cryptoKey: authSecret.cryptoKey,
         signal: controller.signal,
       }).finally(() => clearTimeout(timeoutId));
 
-      if (res.status === 404) {
-        setTasks([]);
-      } else if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error?.message || `Failed to download tasks: ${res.status}`);
+      if (result.bundle) {
+        setRevision(result.revision || 1);
+        setTasks((prev) => mergeTasks(prev, result.bundle?.tasks || [], 'web'));
       } else {
-        const json = await res.json();
-        if (json.success && json.data?.encrypted_blob) {
-          const rev = json.data.revision || 1;
-          setRevision(rev);
-          const decrypted = await decrypt(json.data.encrypted_blob as any, pwd, {
-            userId: session.user.id,
-            revision: rev,
-            version: 2,
-          });
-          const bundle = JSON.parse(decrypted) as TaskBundle;
-          setTasks((prev) => mergeTasks(prev, bundle.tasks || [], 'web'));
-        } else {
-          setTasks([]);
-        }
+        if (result.revision) setRevision(result.revision);
+        setTasks([]);
       }
+
+      if (result.deviceId) {
+        localStorage.setItem(`ziphro_web_device_id_${session.user.id}`, result.deviceId);
+      }
+
       setNeedsPassword(false);
-      setPassword(pwd);
-      sessionStorage.setItem('taskair_master_password', pwd);
+      setVaultKey(result.session.cryptoKey);
+      setPasswordError('');
+      setRequestError('');
     } catch (err) {
       console.error(err);
-      setPasswordError('Failed to decrypt vault. Incorrect master password?');
-      setNeedsPassword(true);
-      sessionStorage.removeItem('taskair_master_password');
+      if (err instanceof VaultDecryptError) {
+        clearVaultSession({ reason: 'decrypt-error' });
+        setVaultKey(null);
+        setPasswordError(err.message || 'Failed to decrypt vault. Incorrect master password?');
+        setNeedsPassword(true);
+        setRequestError('');
+        if (opts?.throwOnRequestError) throw err;
+      } else {
+        if (opts?.throwOnRequestError) throw err;
+        setRequestError(
+          err instanceof Error ? err.message : 'Unable to sync vault from server.'
+        );
+      }
     } finally {
       setLoading(false);
       setPasswordLoading(false);
@@ -479,10 +508,11 @@ export default function DashboardApp() {
   };
 
   const handleRefresh = async () => {
-    if (!password || refreshing) return;
+    if (!vaultKey || refreshing) return;
+    touchVaultSession();
     setRefreshing(true);
     try {
-      await loadTasks(password);
+      await loadTasks({ cryptoKey: vaultKey }, { throwOnRequestError: true });
       showToast('✦ Vault synchronized with cloud', 'success');
     } catch (err) {
       console.error('Refresh tasks failed:', err);
@@ -495,12 +525,35 @@ export default function DashboardApp() {
   const handlePasswordSubmit = async (pwd: string) => {
     if (!pwd) return;
     setPasswordError('');
+    setRequestError('');
     setPasswordLoading(true);
-    await loadTasks(pwd);
+    await loadTasks({ password: pwd });
+  };
+
+  const handleRetrySync = async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      window.location.replace('/login');
+      return;
+    }
+    const active =
+      getVaultSession(session.user.id) || (await requestCrossTabVaultSession(session.user.id));
+    if (!active) {
+      setRequestError('');
+      setNeedsPassword(true);
+      return;
+    }
+    setRequestError('');
+    setLoading(true);
+    setVaultKey(active.cryptoKey);
+    await loadTasks({ cryptoKey: active.cryptoKey });
   };
 
   const saveTasks = async (nextTasks: Task[]) => {
-    if (!password) return;
+    if (!vaultKey) return;
+    touchVaultSession();
     setTasks(nextTasks);
 
     try {
@@ -517,14 +570,15 @@ export default function DashboardApp() {
       };
 
       const plaintext = JSON.stringify(bundle);
-      const blob = await encrypt(plaintext, password, {
+      const { blob, payloadHash } = await encryptVaultPayload({
+        plaintext,
         userId: session.user.id,
+        cryptoKey: vaultKey,
         revision: nextRev,
-        version: 2,
       });
-      const ciphertextHash = await checksum(blob.ciphertext);
+      const ciphertextHash = payloadHash;
 
-      const deviceId = localStorage.getItem(`taskair_web_device_id_${session.user.id}`) || 'web';
+      const deviceId = localStorage.getItem(`ziphro_web_device_id_${session.user.id}`) || 'web';
 
       const res = await fetch('/api/v1/tasks', {
         method: 'POST',
@@ -557,7 +611,7 @@ export default function DashboardApp() {
         setRevision(nextRev);
       }
       if (json.data?.device_id) {
-        localStorage.setItem(`taskair_web_device_id_${session.user.id}`, json.data.device_id);
+        localStorage.setItem(`ziphro_web_device_id_${session.user.id}`, json.data.device_id);
       }
     } catch (err) {
       console.error('Failed to sync tasks to Supabase:', err);
@@ -626,7 +680,7 @@ export default function DashboardApp() {
     const seed: Task[] = [
       {
         id: safeRandomId(),
-        description: 'Ship TaskAir v1.0 to production',
+        description: 'Ship Ziphro v1.0 to production',
         priority: 'high',
         status: 'in_progress',
         tags: ['release', 'backend'],
@@ -679,7 +733,7 @@ export default function DashboardApp() {
 
   if (loading) {
     return (
-      <div className="animate-taskair-fade-in" style={{ padding: '24px 0' }}>
+      <div className="animate-ziphro-fade-in" style={{ padding: '24px 0' }}>
         <ServerLoadingState
           title="Loading workspace from server…"
           subtitle="Connecting to sync endpoint & decrypting zero-knowledge vault with AES-256-GCM"
@@ -731,6 +785,39 @@ export default function DashboardApp() {
         error={passwordError}
         loading={passwordLoading}
       />
+    );
+  }
+
+  if (requestError) {
+    return (
+      <div
+        style={{
+          background: 'var(--color-surface-card)',
+          border: '1px solid var(--color-hairline)',
+          borderRadius: 'var(--rounded-lg)',
+          padding: '28px',
+          maxWidth: '480px',
+          margin: '48px auto',
+          textAlign: 'center',
+        }}
+      >
+        <h2 className="display-sm" style={{ marginBottom: '8px', color: 'var(--color-ink)' }}>
+          Vault Sync Unavailable
+        </h2>
+        <p
+          className="body-sm"
+          style={{ color: 'var(--color-semantic-error)', marginBottom: '20px', lineHeight: '1.5' }}
+        >
+          {requestError}
+        </p>
+        <button
+          onClick={handleRetrySync}
+          className="btn-primary"
+          style={{ justifyContent: 'center', padding: '0 20px', height: '38px' }}
+        >
+          Retry Sync
+        </button>
+      </div>
     );
   }
 

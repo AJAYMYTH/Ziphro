@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import ZiphroLogo from '../components/ZiphroLogo.astro';
 ---
 
 <Base title="Authorize CLI">
@@ -10,9 +11,9 @@ import Base from '../layouts/Base.astro';
   ">
     <!-- Minimal nav -->
     <header style="height: 64px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-lg);">
-      <a href="/" class="text-logo">
-        <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
-        <span class="text-logo-spark">✦</span>
+      <a href="/" style="text-decoration: none; display: inline-flex; align-items: center;">
+        <ZiphroLogo size="sm" showBadge={false} />
+
       </a>
       <span class="body-sm" style="color: var(--color-mute);">
         Logged in as <span id="user-email-display" style="font-weight: 500; color: var(--color-ink);">...</span>
@@ -25,14 +26,14 @@ import Base from '../layouts/Base.astro';
         
         <!-- Header -->
         <div style="text-align: center; margin-bottom: var(--space-xl);">
-          <div class="hero-icon-container logo-container">
-            <a href="/" class="text-logo">
-              <span class="text-logo-brand" style="color: #FFFFFF;">Task<span class="text-logo-accent">Air</span></span>
-              <span class="text-logo-spark">✦</span>
+          <div style="display: flex; justify-content: center; margin-bottom: 16px;">
+            <a href="/" style="text-decoration: none; display: inline-flex; align-items: center;">
+              <ZiphroLogo size="lg" showBadge={false} />
+      
             </a>
           </div>
-          <h1 class="display-md" style="margin-bottom: 8px; font-weight: 600;">Authorize TaskAir CLI</h1>
-          <p class="body-sm" style="color: var(--color-body);">Connect your CLI terminal to your TaskAir account.</p>
+          <h1 class="display-md" style="margin-bottom: 8px; font-weight: 600;">Authorize Ziphro CLI</h1>
+          <p class="body-sm" style="color: var(--color-body);">Connect your CLI terminal to your Ziphro account.</p>
         </div>
 
         <!-- Card for loading / prompt -->
@@ -122,95 +123,107 @@ import Base from '../layouts/Base.astro';
 </style>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
   import { supabase } from '../lib/supabase';
+  import { validateLoopbackCallbackUrl } from '../lib/security';
 
-  const stateLoading = document.getElementById('state-loading');
-  const statePrompt = document.getElementById('state-prompt');
-  const emailDisplay = document.getElementById('user-email-display');
-  const passwordForm = document.getElementById('password-form') as HTMLFormElement;
-  const passwordInput = document.getElementById('password') as HTMLInputElement;
-  const authBtn = document.getElementById('auth-btn') as HTMLButtonElement;
+  function showLoadingError(stateLoading: HTMLElement | null, msg: string) {
+    if (!stateLoading) return;
+    const p = document.createElement('p');
+    p.className = 'body-md';
+    p.style.color = 'var(--color-error)';
+    p.textContent = msg;
+    stateLoading.replaceChildren(p);
+  }
 
-  async function checkAuthAndRedirect() {
+  function redirectToCLI(session: any, masterPassword: string, validatedTarget: URL) {
+    const redirectTarget = new URL(validatedTarget.toString());
+    redirectTarget.searchParams.set('access_token', session.access_token);
+    redirectTarget.searchParams.set('refresh_token', session.refresh_token);
+    redirectTarget.searchParams.set(
+      'expires_at',
+      (session.expires_at || Math.floor(Date.now() / 1000 + 3600)).toString()
+    );
+    redirectTarget.searchParams.set('email', session.user.email || '');
+    redirectTarget.searchParams.set('password', masterPassword);
+
+    window.location.replace(redirectTarget.toString());
+  }
+
+  async function initCliAuth() {
+    const stateLoading = document.getElementById('state-loading');
+    const statePrompt = document.getElementById('state-prompt');
+    const emailDisplay = document.getElementById('user-email-display');
+    const passwordForm = document.getElementById('password-form') as HTMLFormElement | null;
+    const passwordInput = document.getElementById('password') as HTMLInputElement | null;
+    const authBtn = document.getElementById('auth-btn') as HTMLButtonElement | null;
+
+    if (!passwordForm || passwordForm.dataset.cliBound === 'true') return;
+    passwordForm.dataset.cliBound = 'true';
+
     // 1. Get current session
     const { data: { session } } = await supabase.auth.getSession();
-    
+
     if (!session) {
-      // Not logged in: redirect to login page with redirect param to this page
       const currentUrl = new URL(window.location.href);
-      const loginUrl = new URL('/login', window.location.origin);
-      loginUrl.searchParams.set('redirect', currentUrl.pathname + currentUrl.search);
-      window.location.replace(loginUrl.toString());
+      const loginTarget = `/login?redirect=${encodeURIComponent(currentUrl.pathname + currentUrl.search)}`;
+      navigate(loginTarget, { history: 'replace' });
       return;
     }
 
-    // Display email in header
     if (emailDisplay) {
       emailDisplay.textContent = session.user.email || 'unknown';
     }
 
-    // 2. Read query params (callback url)
+    // 2. Validate callback URL strictly (must be HTTP loopback 127.0.0.1 / localhost / [::1] + port)
     const params = new URLSearchParams(window.location.search);
-    const callbackUrl = params.get('callback');
-    if (!callbackUrl) {
-      alert('Error: Missing callback URL in query parameters.');
-      if (stateLoading) stateLoading.innerHTML = `<p class="body-md" style="color: var(--color-error);">Missing callback parameter</p>`;
+    const rawCallback = params.get('callback');
+    if (!rawCallback) {
+      showLoadingError(stateLoading, 'Missing callback parameter');
       return;
     }
 
-    // 3. Check for Master Password in sessionStorage
-    const masterPassword = sessionStorage.getItem('taskair_master_password');
-
-    if (masterPassword) {
-      // We have both session and password, perform redirection
-      redirectToCLI(session, masterPassword, callbackUrl);
-    } else {
-      // Need user to enter password
-      if (stateLoading) stateLoading.style.display = 'none';
-      if (statePrompt) statePrompt.style.display = 'block';
+    const validatedTarget = validateLoopbackCallbackUrl(rawCallback);
+    if (!validatedTarget) {
+      showLoadingError(
+        stateLoading,
+        'Blocked unsafe callback URL: CLI authentication requires a local loopback callback (http://127.0.0.1:<port> or http://localhost:<port>).'
+      );
+      return;
     }
+
+    // 3. Always require explicit transient confirmation for CLI handoff (no plaintext cache)
+    if (stateLoading) stateLoading.style.display = 'none';
+    if (statePrompt) statePrompt.style.display = 'block';
+
+    passwordForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = passwordInput?.value || '';
+      if (!password) return;
+
+      const freshParams = new URLSearchParams(window.location.search);
+      const safeTarget = validateLoopbackCallbackUrl(freshParams.get('callback'));
+      if (!safeTarget) {
+        alert('Error: Unsafe or invalid loopback callback URL.');
+        return;
+      }
+
+      if (authBtn) {
+        authBtn.disabled = true;
+        authBtn.textContent = 'Authorizing...';
+      }
+
+      if (passwordInput) passwordInput.value = '';
+
+      const { data: { session: freshSession } } = await supabase.auth.getSession();
+      if (freshSession) {
+        redirectToCLI(freshSession, password, safeTarget);
+      } else {
+        alert('Authentication session lost. Please reload the page.');
+        window.location.reload();
+      }
+    });
   }
 
-  function redirectToCLI(session: any, masterPassword: string, callbackUrl: string) {
-    try {
-      const redirectTarget = new URL(callbackUrl);
-      redirectTarget.searchParams.set('access_token', session.access_token);
-      redirectTarget.searchParams.set('refresh_token', session.refresh_token);
-      redirectTarget.searchParams.set('expires_at', (session.expires_at || Math.floor(Date.now() / 1000 + 3600)).toString());
-      redirectTarget.searchParams.set('email', session.user.email);
-      redirectTarget.searchParams.set('password', masterPassword);
-
-      window.location.replace(redirectTarget.toString());
-    } catch (e) {
-      alert('Error: Invalid callback URL format.');
-    }
-  }
-
-  // Handle password submission
-  passwordForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const password = passwordInput?.value;
-    if (!password) return;
-
-    if (authBtn) {
-      authBtn.disabled = true;
-      authBtn.textContent = 'Authorizing...';
-    }
-
-    const { data: { session } } = await supabase.auth.getSession();
-    const params = new URLSearchParams(window.location.search);
-    const callbackUrl = params.get('callback');
-
-    if (session && callbackUrl) {
-      // Cache it for subsequent logins during this browser session
-      sessionStorage.setItem('taskair_master_password', password);
-      redirectToCLI(session, password, callbackUrl);
-    } else {
-      alert('Authentication session lost. Please reload the page.');
-      window.location.reload();
-    }
-  });
-
-  // Start check
-  checkAuthAndRedirect();
+  document.addEventListener('astro:page-load', initCliAuth);
 </script>

@@ -28,7 +28,7 @@ function openBrowser(url: string): void {
 function ConfigUI(): React.ReactElement {
   const { exit } = useApp();
   const [stage, setStage] = useState<Stage>('waiting_for_browser');
-  const apiUrl = 'https://api-taskair.vercel.app';
+  const apiUrl = 'https://api-ziphro.vercel.app';
   const [port, setPort] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [authDetails, setAuthDetails] = useState<any>(null);
@@ -73,7 +73,7 @@ function ConfigUI(): React.ReactElement {
               <!DOCTYPE html>
               <html>
                 <head>
-                  <title>TaskAir CLI Authenticated</title>
+                  <title>Ziphro CLI Authenticated</title>
                   <style>
                     body {
                       background: 
@@ -234,7 +234,7 @@ function ConfigUI(): React.ReactElement {
           const p = typeof addr === 'string' ? 0 : addr?.port || 0;
           setPort(p);
 
-          const authUrl = `https://api-taskair.vercel.app/cli-auth?callback=http://localhost:${p}/callback`;
+          const authUrl = `https://api-ziphro.vercel.app/cli-auth?callback=http://localhost:${p}/callback`;
           openBrowser(authUrl);
         });
       } catch (err: any) {
@@ -299,7 +299,7 @@ function ConfigUI(): React.ReactElement {
 
       <Box flexDirection="column" marginBottom={1}>
         <Text color="cyan" bold>
-          ✦ Configure TaskAir
+          ✦ Configure Ziphro
         </Text>
       </Box>
 
@@ -314,7 +314,7 @@ function ConfigUI(): React.ReactElement {
                 If the page does not load, open this URL manually:
               </Text>
               <Text color={BRAND.orange} underline>
-                {`https://api-taskair.vercel.app/cli-auth?callback=http://localhost:${port}/callback`}
+                {`https://api-ziphro.vercel.app/cli-auth?callback=http://localhost:${port}/callback`}
               </Text>
             </>
           ) : (

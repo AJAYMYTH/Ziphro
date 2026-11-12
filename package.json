@@ -1,7 +1,7 @@
 {
-  "name": "taskair",
+  "name": "ziphro",
   "type": "module",
-  "version": "0.0.1",
+  "version": "2.0.0-preview.1",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -13,13 +13,20 @@
   "scripts": {
     "dev": "astro dev",
     "dev:clean": "astro dev --force",
+    "build:packages": "npm run build --workspace=@ziphro/types && npm run build --workspace=@ziphro/crypto && npm run build --workspace=@ziphro/crdt",
+    "build:cli": "npm run build --workspace=ziphro-cli",
+    "build:mcp": "npm run build --workspace=ziphro-mcp",
+    "build:all": "npm run build:packages && npm run build:cli && npm run build:mcp && npm run build",
+    "prebuild": "npm run build:packages",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
     "cli": "node cli/dist/index.js",
     "cli:dev": "node --import tsx/esm cli/src/index.ts",
+    "pretest": "npm run build:packages",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "logo:generate": "python scripts/generate-ascii-logo.py"
   },
   "dependencies": {
     "@astrojs/node": "^10.1.4",

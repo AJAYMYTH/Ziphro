@@ -6,13 +6,13 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <div class="prose">
     <h1 class="display-lg" style="margin-bottom: var(--space-sm); font-size: 36px; font-weight: 600; tracking: -0.03em;">MCP Protocol</h1>
     <p class="body-lg" style="color: var(--color-body); margin-bottom: var(--space-lg); line-height: 1.7; font-size: 18px;">
-      TaskAir exposes an agentic interface using Anthropic's Model Context Protocol (MCP). Integrate LLM agents like Claude, Cursor, Windsurf, or Cline to autonomously track tasks.
+      Ziphro exposes an agentic interface using Anthropic's Model Context Protocol (MCP). Integrate LLM agents like Claude, Cursor, Windsurf, or Cline to autonomously track tasks.
     </p>
 
     <div style="background: linear-gradient(135deg, rgba(121, 40, 202, 0.05), rgba(255, 0, 128, 0.05)); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg); padding: var(--space-lg); margin-bottom: var(--space-xl);">
       <h3 class="body-md-strong" style="margin-bottom: 8px; color: var(--color-violet); font-weight: 500;">Local Decryption & Privacy</h3>
       <p class="body-sm" style="color: var(--color-body); line-height: 1.6;">
-        The TaskAir MCP server runs <strong>locally on your machine</strong>. It retrieves the E2E encrypted task bundle from the cloud and decrypts it locally using your isolated agent <code>TASKAIR_API_SECRET</code> or via instant browser-pairing handshake (<code>taskair-mcp auth</code>). Plain-text tasks and master passwords are never exposed to the network.
+        The Ziphro MCP server runs <strong>locally on your machine</strong>. It retrieves the E2E encrypted task bundle from the cloud and decrypts it locally using your isolated agent <code>ZIPHRO_API_SECRET</code> or via instant browser-pairing handshake (<code>ziphro-mcp auth</code>). Plain-text tasks and master passwords are never exposed to the network.
       </p>
     </div>
 
@@ -42,7 +42,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
     <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Environment Variables</h2>
     <p class="body-sm" style="color: var(--color-body); margin-bottom: 12px;">
-      The local MCP server can be paired automatically using <code>npx taskair-mcp auth</code>, or configured manually via environment variables:
+      The local MCP server can be paired automatically using <code>npx ziphro-mcp auth</code>, or configured manually via environment variables:
     </p>
     <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: var(--space-xl);">
       <thead>
@@ -54,19 +54,19 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       </thead>
       <tbody>
         <tr style="border-bottom: 1px solid var(--color-hairline);">
-          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_API_KEY</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>ZIPHRO_API_KEY</code></td>
           <td style="padding: 8px 0; color: var(--color-body);">The device/agent sync API token.</td>
-          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>ta_live_9f8a7...</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>zp_live_9f8a7...</code></td>
         </tr>
         <tr style="border-bottom: 1px solid var(--color-hairline);">
-          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_API_SECRET</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>ZIPHRO_API_SECRET</code></td>
           <td style="padding: 8px 0; color: var(--color-body);">The isolated zero-knowledge agent secret key.</td>
-          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>ts_live_04b2e...</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>zs_live_04b2e...</code></td>
         </tr>
         <tr>
-          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>TASKAIR_API</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono);"><code>ZIPHRO_API</code></td>
           <td style="padding: 8px 0; color: var(--color-body);">Optional API URL endpoint overrides.</td>
-          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>https://api-taskair.vercel.app</code></td>
+          <td style="padding: 8px 0; font-family: var(--font-mono); color: var(--color-mute);"><code>https://api-ziphro.vercel.app</code></td>
         </tr>
       </tbody>
     </table>
@@ -78,13 +78,13 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
     <pre style="background: var(--color-canvas-soft-2); padding: 16px; border-radius: var(--rounded-md); border: 1px solid var(--color-hairline); font-size: 13px; font-family: var(--font-mono); color: var(--color-body); line-height: 1.5; overflow-x: auto;">{`{
   "mcpServers": {
-    "taskair": {
+    "ziphro": {
       "command": "npx",
-      "args": ["-y", "taskair-mcp"],
+      "args": ["-y", "ziphro-mcp"],
       "env": {
-        "TASKAIR_API_KEY": "your_api_key",
-        "TASKAIR_API_SECRET": "your_api_secret",
-        "TASKAIR_API": "https://api-taskair.vercel.app"
+        "ZIPHRO_API_KEY": "your_api_key",
+        "ZIPHRO_API_SECRET": "your_api_secret",
+        "ZIPHRO_API": "https://api-ziphro.vercel.app"
       }
     }
   }

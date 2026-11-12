@@ -1,4 +1,4 @@
-import type { EncryptedBlob, IStorageProvider } from '@taskair/types';
+import type { EncryptedBlob, IStorageProvider } from '@ziphro/types';
 
 // Helper to get environment variables safely
 const getEnv = (key: string): string => {
@@ -16,7 +16,7 @@ const getEnv = (key: string): string => {
 /**
  * Real Google Drive REST API v3 Provider.
  * Stores encrypted task bundles in the application-specific hidden folder (spaces=appDataFolder).
- * Users cannot view or accidentally delete TaskAir bundles from their standard Drive UI.
+ * Users cannot view or accidentally delete Ziphro bundles from their standard Drive UI.
  */
 export class GoogleDriveProvider implements IStorageProvider {
   readonly name = 'Google Drive (appDataFolder)';
@@ -32,7 +32,7 @@ export class GoogleDriveProvider implements IStorageProvider {
     checksum: string,
     revision: number
   ): Promise<string> {
-    const filename = `taskair-${userId}-rev${revision}.enc`;
+    const filename = `ziphro-${userId}-rev${revision}.enc`;
 
     if (!this.accessToken) {
       console.warn(
@@ -52,7 +52,7 @@ export class GoogleDriveProvider implements IStorageProvider {
         },
       };
 
-      const boundary = '-------TaskAirBoundary' + Math.random().toString(36).substring(2);
+      const boundary = '-------ZiphroBoundary' + Math.random().toString(36).substring(2);
       const delimiter = `\r\n--${boundary}\r\n`;
       const closeDelimiter = `\r\n--${boundary}--`;
 
@@ -116,7 +116,7 @@ export class S3StorageProvider implements IStorageProvider {
 
   constructor() {
     this.endpoint = getEnv('STORAGE_S3_ENDPOINT') || getEnv('R2_ENDPOINT');
-    this.bucket = getEnv('STORAGE_S3_BUCKET') || 'taskair-backups';
+    this.bucket = getEnv('STORAGE_S3_BUCKET') || 'ziphro-backups';
   }
 
   async uploadTaskBundle(

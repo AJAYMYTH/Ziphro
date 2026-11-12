@@ -291,7 +291,7 @@ export default function TaskBoard({
   const completionPct = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
 
   return (
-    <div className="animate-taskair-fade-in">
+    <div className="animate-ziphro-fade-in">
       {/* ─── Top Header & Controls ────────────────────────────────────────── */}
       <div
         style={{

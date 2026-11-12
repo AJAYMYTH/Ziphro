@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
 import SpeedInsights from '@vercel/speed-insights/astro';
 
 export interface Props {
@@ -7,7 +8,7 @@ export interface Props {
   description?: string;
 }
 
-const { title, description = 'TaskAir — Space-grade task management with E2E encryption. CLI, web dashboard, and AI-native MCP server.' } = Astro.props;
+const { title, description = 'Ziphro — Space-grade task management with E2E encryption. CLI, web dashboard, and AI-native MCP server.' } = Astro.props;
 ---
 
 <!doctype html>
@@ -15,27 +16,14 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <ClientRouter />
     <script is:inline>
       (function() {
-        const path = window.location.pathname;
-
-        // Loop breaker: prevent rapid bounce loops between /dashboard and /login
-        const now = Date.now();
-        const lastRedirect = parseInt(sessionStorage.getItem('__taskair_last_redir') || '0', 10);
-        const redirCount = parseInt(sessionStorage.getItem('__taskair_redir_count') || '0', 10);
-
-        if (now - lastRedirect < 2000 && redirCount >= 2) {
-          console.warn('[TaskAir Auth] Redirect loop detected. Purging stale auth tokens.');
-          for (let i = localStorage.length - 1; i >= 0; i--) {
-            const k = localStorage.key(i);
-            if (k && (k.startsWith('sb-') || k.includes('auth-token') || k.includes('taskair_web_device'))) {
-              localStorage.removeItem(k);
-            }
-          }
-          sessionStorage.removeItem('__taskair_redir_count');
-          sessionStorage.removeItem('__taskair_last_redir');
-          return;
-        }
+        // Purge any legacy plaintext vault keys stored in browser storage by older versions
+        try {
+          sessionStorage.removeItem('ziphro_master_password');
+          sessionStorage.removeItem('ziphro_vault_session');
+        } catch {}
 
         function hasSession() {
           try {
@@ -47,7 +35,7 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
                   const parsed = JSON.parse(data);
                   if (parsed && parsed.access_token) {
                     if (parsed.expires_at && Date.now() / 1000 > parsed.expires_at) {
-                      localStorage.removeItem(key); // purge expired token immediately
+                      localStorage.removeItem(key);
                       return false;
                     }
                     return true;
@@ -61,18 +49,42 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
           return false;
         }
 
-        const isLoggedIn = hasSession();
-        const protectedPaths = ['/dashboard', '/mcp', '/settings'];
+        function runAuthGuard() {
+          const path = window.location.pathname;
+          const now = Date.now();
+          const lastRedirect = parseInt(sessionStorage.getItem('__ziphro_last_redir') || '0', 10);
+          const redirCount = parseInt(sessionStorage.getItem('__ziphro_redir_count') || '0', 10);
 
-        const isProtected = protectedPaths.some(p => path === p || path.startsWith(p + '/'));
+          if (now - lastRedirect < 2000 && redirCount >= 2) {
+            console.warn('[Ziphro Auth] Redirect loop detected. Purging stale auth tokens.');
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+              const k = localStorage.key(i);
+              if (k && (k.startsWith('sb-') || k.includes('auth-token') || k.includes('ziphro_web_device'))) {
+                localStorage.removeItem(k);
+              }
+            }
+            sessionStorage.removeItem('__ziphro_redir_count');
+            sessionStorage.removeItem('__ziphro_last_redir');
+            return;
+          }
 
-        if (isProtected && !isLoggedIn) {
-          sessionStorage.setItem('__taskair_last_redir', String(now));
-          sessionStorage.setItem('__taskair_redir_count', String(redirCount + 1));
-          window.location.replace('/login' + window.location.search + window.location.hash);
-        } else if (!isProtected) {
-          // Reset count on non-protected pages so future intentional navigations are clean
-          sessionStorage.removeItem('__taskair_redir_count');
+          const isLoggedIn = hasSession();
+          const protectedPaths = ['/dashboard', '/mcp', '/settings'];
+          const isProtected = protectedPaths.some(p => path === p || path.startsWith(p + '/'));
+
+          if (isProtected && !isLoggedIn) {
+            sessionStorage.setItem('__ziphro_last_redir', String(now));
+            sessionStorage.setItem('__ziphro_redir_count', String(redirCount + 1));
+            window.location.replace('/login' + window.location.search + window.location.hash);
+          } else if (!isProtected) {
+            sessionStorage.removeItem('__ziphro_redir_count');
+          }
+        }
+
+        runAuthGuard();
+        if (!window.__ziphroAuthGuardBound) {
+          window.__ziphroAuthGuardBound = true;
+          document.addEventListener('astro:page-load', runAuthGuard);
         }
       })();
     </script>
@@ -82,13 +94,14 @@ const { title, description = 'TaskAir — Space-grade task management with E2E e
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-title" content="TaskAir" />
+    <meta name="apple-mobile-web-app-title" content="Ziphro" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <title>{title} — TaskAir</title>
-    <meta property="og:title" content={`${title} — TaskAir`} />
+    <title>{title} — Ziphro</title>
+    <meta property="og:title" content={`${title} — Ziphro`} />
     <meta property="og:description" content={description} />
+    <meta property="og:image" content="/logo-og.png" />
     <meta property="og:type" content="website" />
   </head>
   <body>

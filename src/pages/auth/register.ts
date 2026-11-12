@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { getSupabaseClient, getDatabaseClient } from '../../lib/supabase';
 import { checkRateLimit, extractTrustedIp } from '../../lib/rateLimit';
+import { upsertUserSyncLog } from '../../lib/syncLogs';
 
 const RegisterSchema = z.object({
   email: z.string().email(),
@@ -122,9 +123,9 @@ export const POST: APIRoute = async ({ request }) => {
     if (userId && initialBlob && data.session?.access_token) {
       try {
         const dbClient = getDatabaseClient(`Bearer ${data.session.access_token}`);
-        await dbClient.from('sync_logs').upsert({
+        await upsertUserSyncLog(dbClient, {
           user_id: userId,
-          encrypted_blob: initialBlob,
+          encrypted_blob: { ...initialBlob, revision: 1 },
           checksum: payloadHash || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
           revision: 1,
           device_id: 'web',

@@ -1,24 +1,25 @@
 {
-  "name": "taskair-cli",
-  "version": "2.0.0",
-  "description": "Space-themed, privacy-first task management CLI with E2E encryption",
+  "name": "ziphro-cli",
+  "version": "2.0.0-preview.1",
+  "description": "Privacy-first terminal command deck and task management CLI with zero-knowledge E2E encryption",
   "type": "module",
   "bin": {
-    "taskair": "dist/index.js"
+    "ziphro": "dist/index.js"
   },
   "files": [
     "dist",
-    "scripts"
+    "scripts",
+    "README.md"
   ],
   "publishConfig": {
     "access": "public"
   },
   "keywords": [
-    "taskair",
+    "ziphro",
     "cli",
     "ink",
     "e2e-encryption",
-    "space-themed",
+    "zero-knowledge",
     "task-management",
     "terminal-ui",
     "privacy-first"
@@ -27,7 +28,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AJAYMYTH/TaskAir.git"
+    "url": "git+https://github.com/AJAYMYTH/TaskAir.git",
+    "directory": "cli"
   },
   "bugs": {
     "url": "https://github.com/AJAYMYTH/TaskAir/issues"
@@ -35,16 +37,13 @@
   "homepage": "https://github.com/AJAYMYTH/TaskAir#readme",
   "scripts": {
     "dev": "node --import tsx/esm src/index.ts",
-    "build": "tsup src/index.ts --format esm --dts --out-dir dist --shims",
+    "build": "tsup src/index.ts --format esm --dts --out-dir dist --shims --clean",
     "start": "node dist/index.js",
     "lint": "tsc --noEmit",
-    "taskair": "node --import tsx/esm src/index.ts",
+    "ziphro": "node --import tsx/esm src/index.ts",
     "postinstall": "node scripts/postinstall.js"
   },
   "dependencies": {
-    "@taskair/crdt": "*",
-    "@taskair/crypto": "*",
-    "@taskair/types": "*",
     "chalk": "^5.3.0",
     "commander": "^12.1.0",
     "conf": "^13.0.0",
@@ -60,6 +59,9 @@
     "@types/node": "^20.14.0",
     "@types/react": "^18.3.3",
     "@types/uuid": "^10.0.0",
+    "@ziphro/crdt": "2.0.0-preview.1",
+    "@ziphro/crypto": "2.0.0-preview.1",
+    "@ziphro/types": "2.0.0-preview.1",
     "tsup": "^8.1.0",
     "tsx": "^4.15.0",
     "typescript": "^5.4.5"

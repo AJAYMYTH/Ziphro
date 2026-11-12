@@ -4,11 +4,12 @@ import { getDatabaseClient } from '../../../lib/supabase';
 import { authenticateRequest } from '../../../lib/auth';
 import { DriveService } from '../../../lib/drive';
 import { checkRateLimit, extractTrustedIp } from '../../../lib/rateLimit';
+import { fetchUserSyncLog, resolveSyncRevision, upsertUserSyncLog } from '../../../lib/syncLogs';
 
 const ALLOWED_ORIGINS = [
-  'https://api-taskair.vercel.app',
-  'https://task-air.vercel.app',
-  'https://taskair.vercel.app',
+  'https://api-ziphro.vercel.app',
+  'https://ziphro.dev',
+  'https://ziphro.vercel.app',
   'http://localhost:4321',
   'http://localhost:3000',
 ];
@@ -163,11 +164,14 @@ export const GET: APIRoute = async ({ request }) => {
     }
 
     const databaseClient = getDatabaseClient(request.headers.get('Authorization') || '');
-    const { data, error } = await databaseClient
-      .from('sync_logs')
-      .select('user_id, device_id, encrypted_blob, checksum, revision, updated_at')
-      .eq('user_id', userId)
-      .maybeSingle();
+    const { data, error } = await fetchUserSyncLog(databaseClient, userId, [
+      'user_id',
+      'device_id',
+      'encrypted_blob',
+      'checksum',
+      'revision',
+      'updated_at',
+    ]);
 
     if (error) {
       return new Response(
@@ -195,7 +199,7 @@ export const GET: APIRoute = async ({ request }) => {
       );
     }
 
-    const revision = data.revision || 1;
+    const revision = resolveSyncRevision(data, 1);
     const checksum = data.checksum || '';
     const deviceId = data.device_id || 'web';
     const updatedAt = data.updated_at || new Date().toISOString();
@@ -382,11 +386,11 @@ async function handleTaskSync(request: Request, isPutMethod: boolean): Promise<R
     const databaseClient = getDatabaseClient(request.headers.get('Authorization') || '');
 
     // Fetch existing vault sync state
-    const { data: existing, error: fetchError } = await databaseClient
-      .from('sync_logs')
-      .select('revision, checksum, encrypted_blob')
-      .eq('user_id', userId)
-      .maybeSingle();
+    const { data: existing, error: fetchError } = await fetchUserSyncLog(databaseClient, userId, [
+      'revision',
+      'checksum',
+      'encrypted_blob',
+    ]);
 
     if (fetchError && fetchError.code !== 'PGRST116') {
       return new Response(
@@ -401,7 +405,7 @@ async function handleTaskSync(request: Request, isPutMethod: boolean): Promise<R
       );
     }
 
-    const currentRevision = existing?.revision || 0;
+    const currentRevision = existing ? resolveSyncRevision(existing, 1) : 0;
     const currentChecksum = existing?.checksum || null;
 
     // Optimistic Concurrency Control (CAS)
@@ -452,7 +456,7 @@ async function handleTaskSync(request: Request, isPutMethod: boolean): Promise<R
     const nextRevision = Math.max(proposedRevision, currentRevision + 1);
 
     const now = new Date().toISOString();
-    const { error: upsertError } = await databaseClient.from('sync_logs').upsert({
+    const { error: upsertError } = await upsertUserSyncLog(databaseClient, {
       user_id: userId,
       device_id,
       encrypted_blob: { ...encrypted_blob, revision: nextRevision },

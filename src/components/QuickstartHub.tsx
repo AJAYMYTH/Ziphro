@@ -3,10 +3,10 @@ import React, { useState } from 'react';
 type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'npx';
 
 const COMMANDS: Record<PackageManager, string> = {
-  npm: 'npm install -g taskair-cli',
-  pnpm: 'pnpm add -g taskair-cli',
-  yarn: 'yarn global add taskair-cli',
-  npx: 'npx taskair-mcp',
+  npm: 'npm install -g ziphro-cli',
+  pnpm: 'pnpm add -g ziphro-cli',
+  yarn: 'yarn global add ziphro-cli',
+  npx: 'npx ziphro-mcp',
 };
 
 export default function QuickstartHub() {

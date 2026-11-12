@@ -4,18 +4,18 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, statSync
 import { randomBytes, createCipheriv, createDecipheriv, pbkdf2Sync, hkdfSync } from 'crypto';
 import type { Credentials, AuthInfo } from './types.js';
 
-const TASKAIR_DIR = join(homedir(), '.taskair');
-const CREDENTIALS_FILE = join(TASKAIR_DIR, 'credentials');
-const SEED_FILE = join(TASKAIR_DIR, '.seed');
+const ZIPHRO_DIR = join(homedir(), '.ziphro');
+const CREDENTIALS_FILE = join(ZIPHRO_DIR, 'credentials');
+const SEED_FILE = join(ZIPHRO_DIR, '.seed');
 
 // ─── Directory Bootstrap ──────────────────────────────────────────────────────
 
-function ensureTaskairDir(): void {
-  if (existsSync(TASKAIR_DIR)) {
+function ensureZiphroDir(): void {
+  if (existsSync(ZIPHRO_DIR)) {
     try {
-      const stat = statSync(TASKAIR_DIR);
+      const stat = statSync(ZIPHRO_DIR);
       if (!stat.isDirectory()) {
-        throw new Error(`Path ${TASKAIR_DIR} exists but is not a directory.`);
+        throw new Error(`Path ${ZIPHRO_DIR} exists but is not a directory.`);
       }
     } catch (err) {
       if ((err as any).code !== 'ENOENT') {
@@ -25,7 +25,7 @@ function ensureTaskairDir(): void {
     return;
   }
   try {
-    mkdirSync(TASKAIR_DIR, { recursive: true, mode: 0o700 });
+    mkdirSync(ZIPHRO_DIR, { recursive: true, mode: 0o700 });
   } catch (err) {
     if ((err as any).code !== 'EEXIST') {
       throw err;
@@ -40,7 +40,7 @@ function ensureTaskairDir(): void {
  * Protects tokens and vault keys at rest without storing plain text on disk.
  */
 function getMachineKey(): Buffer {
-  ensureTaskairDir();
+  ensureZiphroDir();
   let seed: Buffer;
 
   if (existsSync(SEED_FILE)) {
@@ -62,7 +62,7 @@ function getMachineKey(): Buffer {
 
   const user = userInfo?.()?.username || 'user';
   const host = hostname() || 'local';
-  const info = `taskair-vault-v2-${user}-${host}-${process.platform}`;
+  const info = `ziphro-vault-v2-${user}-${host}-${process.platform}`;
 
   return Buffer.from(hkdfSync('sha256', seed, Buffer.alloc(0), Buffer.from(info), 32));
 }
@@ -117,7 +117,7 @@ function decryptSecret(value?: string): string | undefined {
 function deriveVaultKeySync(passphrase: string, email: string): string {
   const normalizedSalt = Buffer.from(email.trim().toLowerCase(), 'utf8');
   const masterKey = pbkdf2Sync(passphrase, normalizedSalt, 600_000, 32, 'sha256');
-  const encKey = hkdfSync('sha256', masterKey, Buffer.alloc(0), Buffer.from('taskair-encryption-v2'), 32);
+  const encKey = hkdfSync('sha256', masterKey, Buffer.alloc(0), Buffer.from('ziphro-encryption-v2'), 32);
   return Buffer.from(encKey).toString('base64');
 }
 
@@ -150,11 +150,11 @@ function toIni(data: Record<string, string | number | undefined>): string {
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Read credentials from ~/.taskair/credentials.
+ * Read credentials from ~/.ziphro/credentials.
  * Decrypts encrypted fields and automatically migrates legacy plaintext files.
  */
 export function readCredentials(): Credentials | null {
-  ensureTaskairDir();
+  ensureZiphroDir();
   if (!existsSync(CREDENTIALS_FILE)) return null;
 
   try {
@@ -175,7 +175,7 @@ export function readCredentials(): Credentials | null {
       }
       // Re-write file immediately without plaintext password
       writeCredentials({
-        api_url: raw.api_url || 'https://api-taskair.vercel.app',
+        api_url: raw.api_url || 'https://api-ziphro.vercel.app',
         email,
         access_token: accessToken,
         refresh_token: refreshToken,
@@ -187,7 +187,7 @@ export function readCredentials(): Credentials | null {
     }
 
     return {
-      api_url: raw.api_url || 'https://api-taskair.vercel.app',
+      api_url: raw.api_url || 'https://api-ziphro.vercel.app',
       email: email,
       access_token: accessToken,
       refresh_token: refreshToken,
@@ -201,12 +201,12 @@ export function readCredentials(): Credentials | null {
 }
 
 /**
- * Write credentials to ~/.taskair/credentials (mode 0600).
+ * Write credentials to ~/.ziphro/credentials (mode 0600).
  * SENSITIVE FIELDS (access_token, refresh_token, vault_key) are encrypted at rest with AES-256-GCM.
  * NEVER stores plain text master passwords on disk.
  */
 export function writeCredentials(creds: Credentials): void {
-  ensureTaskairDir();
+  ensureZiphroDir();
 
   let vaultKeyToWrite = creds.vault_key;
 
@@ -269,11 +269,11 @@ export function requireAuth(): AuthInfo {
   const creds = readCredentials();
 
   if (!creds || !creds.access_token) {
-    throw new Error('Not authenticated. Run `taskair login` first.');
+    throw new Error('Not authenticated. Run `ziphro login` first.');
   }
 
   if (creds.expires_at && Date.now() / 1000 > creds.expires_at) {
-    throw new Error('Session expired. Run `taskair login` to re-authenticate.');
+    throw new Error('Session expired. Run `ziphro login` to re-authenticate.');
   }
 
   const vaultKeyBuf = creds.vault_key ? Buffer.from(creds.vault_key, 'base64') : undefined;
@@ -309,4 +309,4 @@ export function isLoggedIn(): boolean {
   }
 }
 
-export { TASKAIR_DIR, CREDENTIALS_FILE };
+export { ZIPHRO_DIR, CREDENTIALS_FILE };

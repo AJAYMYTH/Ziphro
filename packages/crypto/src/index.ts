@@ -1,2 +1,2 @@
 export * from './web.js';
-export type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@taskair/types';
+export type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@ziphro/types';

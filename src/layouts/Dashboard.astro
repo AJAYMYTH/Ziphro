@@ -1,6 +1,6 @@
 ---
 import Base from './Base.astro';
-import TaskAirLogo from '../components/TaskAirLogo.astro';
+import ZiphroLogo from '../components/ZiphroLogo.astro';
 
 export interface Props {
   title: string;
@@ -34,7 +34,7 @@ const navItems = [
         <!-- Logo + Breadcrumb -->
         <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
           <a href="/" style="text-decoration: none;">
-            <TaskAirLogo size="sm" showBadge={false} />
+            <ZiphroLogo size="sm" showBadge={false} />
           </a>
           <span style="color: var(--color-hairline-strong); font-size: 14px;">/</span>
           <span style="font-size: 14px; font-weight: 500; color: var(--color-ink);">{title.toLowerCase()}</span>
@@ -55,7 +55,7 @@ const navItems = [
         </nav>
 
         <!-- Right cluster with Profile Dropdown Popover -->
-        <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0; position: relative;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0; position: relative;">
           <!-- Sync status pill -->
           <div id="sync-indicator" style="
             display: inline-flex; align-items: center; gap: 6px;
@@ -66,8 +66,28 @@ const navItems = [
             border-radius: var(--rounded-pill);
           ">
             <div style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-semantic-success);"></div>
-            <span>Synced</span>
+            <span>RAM Vault</span>
           </div>
+
+          <!-- Quick Lock Vault Button -->
+          <button
+            id="lock-vault-btn"
+            type="button"
+            title="Immediately wipe encryption key from browser memory"
+            style="
+              display: inline-flex; align-items: center; gap: 5px;
+              font-size: 12px; color: var(--color-body);
+              background: var(--color-surface-card);
+              border: 1px solid var(--color-hairline);
+              padding: 4px 10px;
+              border-radius: var(--rounded-pill);
+              cursor: pointer;
+              transition: border-color 0.15s ease, color 0.15s ease;
+            "
+          >
+            <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 016 0v2"/></svg>
+            <span>Lock</span>
+          </button>
 
           <!-- Divider -->
           <div style="width: 1px; height: 18px; background: var(--color-hairline);"></div>
@@ -111,7 +131,7 @@ const navItems = [
           >
             <div style="padding-bottom: 10px; border-bottom: 1px solid var(--color-hairline); margin-bottom: 8px;">
               <p style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-muted); margin-bottom: 2px;">Account</p>
-              <p id="menu-user-email" style="font-size: 13px; font-weight: 500; color: var(--color-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">user@taskair.dev</p>
+              <p id="menu-user-email" style="font-size: 13px; font-weight: 500; color: var(--color-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">user@ziphro.dev</p>
               <div style="display: flex; align-items: center; gap: 4px; margin-top: 4px;">
                 <span style="width: 5px; height: 5px; border-radius: 50%; background: var(--color-semantic-success);"></span>
                 <span style="font-size: 11px; color: var(--color-semantic-success); font-weight: 500;">Zero-Knowledge Vault</span>
@@ -171,67 +191,97 @@ const navItems = [
 </Base>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
   import { supabase } from '../lib/supabase';
+  import { initVaultSessionSync, clearVaultSession } from '../lib/vaultSession';
 
-  const avatarBtn = document.getElementById('user-avatar-btn');
-  const popover = document.getElementById('user-menu-popover');
-  const signOutBtn = document.getElementById('sign-out-btn');
-  const emailDisplay = document.getElementById('menu-user-email');
+  const w = window as any;
+  if (!w.__ziphroDashboardGlobalInit) {
+    w.__ziphroDashboardGlobalInit = true;
+    initVaultSessionSync();
 
-  let isOpen = false;
-
-  function togglePopover(show?: boolean) {
-    isOpen = show !== undefined ? show : !isOpen;
-    if (popover && avatarBtn) {
-      popover.style.display = isOpen ? 'block' : 'none';
-      avatarBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    }
+    document.addEventListener('click', (e) => {
+      const popover = document.getElementById('user-menu-popover');
+      const avatarBtn = document.getElementById('user-avatar-btn');
+      if (
+        popover &&
+        avatarBtn &&
+        popover.style.display === 'block' &&
+        !popover.contains(e.target as Node) &&
+        e.target !== avatarBtn
+      ) {
+        popover.style.display = 'none';
+        avatarBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
   }
 
-  avatarBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    togglePopover();
-  });
+  async function setupDashboardChrome() {
+    const avatarBtn = document.getElementById('user-avatar-btn');
+    const popover = document.getElementById('user-menu-popover');
+    const lockBtn = document.getElementById('lock-vault-btn');
+    const signOutBtn = document.getElementById('sign-out-btn');
+    const emailDisplay = document.getElementById('menu-user-email');
 
-  document.addEventListener('click', (e) => {
-    if (isOpen && popover && !popover.contains(e.target as Node) && e.target !== avatarBtn) {
-      togglePopover(false);
+    if (avatarBtn && !avatarBtn.dataset.bound) {
+      avatarBtn.dataset.bound = '1';
+      avatarBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!popover) return;
+        const nextOpen = popover.style.display !== 'block';
+        popover.style.display = nextOpen ? 'block' : 'none';
+        avatarBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      });
     }
-  });
 
-  signOutBtn?.addEventListener('click', async () => {
-    try {
-      if (signOutBtn) signOutBtn.textContent = 'Signing out…';
-      await supabase.auth.signOut();
-      sessionStorage.clear();
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
-          localStorage.removeItem(key);
+    if (lockBtn && !lockBtn.dataset.bound) {
+      lockBtn.dataset.bound = '1';
+      lockBtn.addEventListener('click', () => {
+        clearVaultSession({ reason: 'manual' });
+        const p = window.location.pathname;
+        if (p !== '/dashboard' && p !== '/dashboard/stats') {
+          navigate('/dashboard');
         }
-      }
-      window.location.replace('/login');
-    } catch (err) {
-      console.error('Logout failed:', err);
-      window.location.replace('/login');
+      });
     }
-  });
 
-  async function loadUserInitial() {
+    if (signOutBtn && !signOutBtn.dataset.bound) {
+      signOutBtn.dataset.bound = '1';
+      signOutBtn.addEventListener('click', async () => {
+        try {
+          signOutBtn.textContent = 'Signing out…';
+          clearVaultSession({ reason: 'signout' });
+          await supabase.auth.signOut();
+          sessionStorage.clear();
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+              localStorage.removeItem(key);
+            }
+          }
+          window.location.replace('/login');
+        } catch (err) {
+          console.error('Logout failed:', err);
+          window.location.replace('/login');
+        }
+      });
+    }
+
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session && session.user && session.user.email) {
+      if (session?.user?.email) {
         const email = session.user.email;
-        if (avatarBtn) {
-          avatarBtn.textContent = email.charAt(0).toUpperCase();
-        }
-        if (emailDisplay) {
-          emailDisplay.textContent = email;
-        }
+        if (avatarBtn) avatarBtn.textContent = email.charAt(0).toUpperCase();
+        if (emailDisplay) emailDisplay.textContent = email;
       }
     } catch (e) {
       console.warn('Failed to load user initial session:', e);
     }
   }
-  loadUserInitial();
+
+  if (!w.__ziphroDashboardPageLoadBound) {
+    w.__ziphroDashboardPageLoadBound = true;
+    document.addEventListener('astro:page-load', setupDashboardChrome);
+  }
+  setupDashboardChrome();
 </script>

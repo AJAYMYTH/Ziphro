@@ -1,1 +1,1 @@
-export * from '@taskair/types';
+export * from '@ziphro/types';

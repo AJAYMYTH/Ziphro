@@ -57,7 +57,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
       </div>
 
       <div style="display: flex; align-items: center; justify-content: space-between; background: var(--color-canvas-soft-2); padding: 10px 14px; border-radius: 6px; border: 1px solid var(--color-hairline); gap: 12px;">
-        <code class="code-text" style="font-size: 13px; color: #00dfd8; word-break: break-all;">npx -y taskair-mcp auth</code>
+        <code class="code-text" style="font-size: 13px; color: #00dfd8; word-break: break-all;">npx -y ziphro-mcp auth</code>
         <button id="copy-btn-auth" class="btn-secondary-sm" style="flex-shrink: 0; padding: 4px 10px; font-size: 11px;">Copy Command</button>
       </div>
     </div>
@@ -72,7 +72,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
         
         <!-- API Key Display -->
         <div style="margin-bottom: 12px;">
-          <label class="caption-mono" style="display: block; margin-bottom: 4px; text-transform: uppercase; color: var(--color-mute);">API Key (TASKAIR_API_KEY)</label>
+          <label class="caption-mono" style="display: block; margin-bottom: 4px; text-transform: uppercase; color: var(--color-mute);">API Key (ZIPHRO_API_KEY)</label>
           <div style="
             background: var(--color-canvas-soft);
             border: 1px solid var(--color-hairline);
@@ -89,7 +89,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
         <!-- API Secret Display -->
         <div style="margin-bottom: 16px;">
-          <label class="caption-mono" style="display: block; margin-bottom: 4px; text-transform: uppercase; color: var(--color-mute);">API Secret (TASKAIR_API_SECRET)</label>
+          <label class="caption-mono" style="display: block; margin-bottom: 4px; text-transform: uppercase; color: var(--color-mute);">API Secret (ZIPHRO_API_SECRET)</label>
           <div style="
             background: var(--color-canvas-soft);
             border: 1px solid var(--color-hairline);
@@ -139,13 +139,13 @@ import Dashboard from '../../layouts/Dashboard.astro';
         <div class="code-mockup" style="border-radius: 0; padding: 20px;">
           <pre id="claude-config" style="margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.8; color: rgba(255,255,255,0.75);">{"{"}
   <span style="color: #00dfd8;">"mcpServers"</span>: {"{"}
-    <span style="color: #00dfd8;">"taskair"</span>: {"{"}
+    <span style="color: #00dfd8;">"ziphro"</span>: {"{"}
       <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,
-      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],
+      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"ziphro-mcp"</span>],
       <span style="color: #00dfd8;">"env"</span>: {"{"}
-        <span style="color: #00dfd8;">"TASKAIR_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api-taskair.vercel.app"</span>
+        <span style="color: #00dfd8;">"ZIPHRO_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
+        <span style="color: #00dfd8;">"ZIPHRO_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
+        <span style="color: #00dfd8;">"ZIPHRO_API"</span>: <span style="color: #f9cb28;">"https://api-ziphro.vercel.app"</span>
       {"}"}
     {"}"}
   {"}"}
@@ -162,10 +162,10 @@ import Dashboard from '../../layouts/Dashboard.astro';
           <li style="margin-bottom: 6px;">Click on <strong>+ Add New MCP Server</strong>.</li>
           <li style="margin-bottom: 6px;">Fill in the fields:
             <ul style="padding-left: 20px; margin-top: 4px; list-style-type: circle;">
-              <li><strong>Name</strong>: <code>taskair</code></li>
+              <li><strong>Name</strong>: <code>ziphro</code></li>
               <li><strong>Type</strong>: <code>stdio</code></li>
-              <li><strong>Command (Zero-Config after <code>taskair-mcp auth</code>)</strong>: <code style="word-break: break-all;">npx -y taskair-mcp</code></li>
-              <li style="margin-top: 4px;"><strong>Command (Explicit Flags)</strong>: <code id="cursor-cmd-display" style="word-break: break-all;">npx -y taskair-mcp --api-key your-api-key --api-secret your-api-secret --api https://api-taskair.vercel.app</code></li>
+              <li><strong>Command (Zero-Config after <code>ziphro-mcp auth</code>)</strong>: <code style="word-break: break-all;">npx -y ziphro-mcp</code></li>
+              <li style="margin-top: 4px;"><strong>Command (Explicit Flags)</strong>: <code id="cursor-cmd-display" style="word-break: break-all;">npx -y ziphro-mcp --api-key your-api-key --api-secret your-api-secret --api https://api-ziphro.vercel.app</code></li>
             </ul>
           </li>
           <li>No passwords required: authentication is secured via zero-knowledge API Key and Secret.</li>
@@ -186,13 +186,13 @@ import Dashboard from '../../layouts/Dashboard.astro';
         <div class="code-mockup" style="border-radius: 0; padding: 20px;">
           <pre id="windsurf-config" style="margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.8; color: rgba(255,255,255,0.75);">{"{"}
   <span style="color: #00dfd8;">"mcpServers"</span>: {"{"}
-    <span style="color: #00dfd8;">"taskair"</span>: {"{"}
+    <span style="color: #00dfd8;">"ziphro"</span>: {"{"}
       <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,
-      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],
+      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"ziphro-mcp"</span>],
       <span style="color: #00dfd8;">"env"</span>: {"{"}
-        <span style="color: #00dfd8;">"TASKAIR_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api-taskair.vercel.app"</span>
+        <span style="color: #00dfd8;">"ZIPHRO_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
+        <span style="color: #00dfd8;">"ZIPHRO_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
+        <span style="color: #00dfd8;">"ZIPHRO_API"</span>: <span style="color: #f9cb28;">"https://api-ziphro.vercel.app"</span>
       {"}"}
     {"}"}
   {"}"}
@@ -215,13 +215,13 @@ import Dashboard from '../../layouts/Dashboard.astro';
         <div class="code-mockup" style="border-radius: 0; padding: 20px;">
           <pre id="cline-config" style="margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.8; color: rgba(255,255,255,0.75);">{"{"}
   <span style="color: #00dfd8;">"mcpServers"</span>: {"{"}
-    <span style="color: #00dfd8;">"taskair"</span>: {"{"}
+    <span style="color: #00dfd8;">"ziphro"</span>: {"{"}
       <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,
-      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],
+      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"ziphro-mcp"</span>],
       <span style="color: #00dfd8;">"env"</span>: {"{"}
-        <span style="color: #00dfd8;">"TASKAIR_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
-        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"https://api-taskair.vercel.app"</span>
+        <span style="color: #00dfd8;">"ZIPHRO_API_KEY"</span>: <span style="color: #ff4d4d;">"your-api-key"</span>,
+        <span style="color: #00dfd8;">"ZIPHRO_API_SECRET"</span>: <span style="color: #ff4d4d;">"your-api-secret"</span>,
+        <span style="color: #00dfd8;">"ZIPHRO_API"</span>: <span style="color: #f9cb28;">"https://api-ziphro.vercel.app"</span>
       {"}"}
     {"}"}
   {"}"}
@@ -274,11 +274,40 @@ import Dashboard from '../../layouts/Dashboard.astro';
 </Dashboard>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
   import { supabase } from '../../lib/supabase';
   import { deriveAccountKeys } from '../../lib/crypto';
 
   let currentApiKey = '';
   let currentApiSecret = '';
+
+  function coloredSpan(text: string, color: string): HTMLSpanElement {
+    const span = document.createElement('span');
+    span.style.color = color;
+    span.textContent = text;
+    return span;
+  }
+
+  function buildMcpConfigNodes(apiKey: string, apiSecret: string, origin: string): Node[] {
+    const keyDisplay = apiKey || 'your-api-key';
+    const secretDisplay = apiSecret || 'your-api-secret';
+    const keyColor = apiKey ? '#00dfd8' : '#ff4d4d';
+    const secretColor = apiSecret ? '#f9cb28' : '#ff4d4d';
+
+    const t = (s: string) => document.createTextNode(s);
+    const k = (s: string) => coloredSpan(s, '#00dfd8');
+    const v = (s: string) => coloredSpan(s, '#f9cb28');
+
+    return [
+      t('{\n  '), k('"mcpServers"'), t(': {\n    '), k('"ziphro"'), t(': {\n      '),
+      k('"command"'), t(': '), v('"npx"'), t(',\n      '),
+      k('"args"'), t(': ['), v('"-y"'), t(', '), v('"ziphro-mcp"'), t('],\n      '),
+      k('"env"'), t(': {\n        '),
+      k('"ZIPHRO_API_KEY"'), t(': '), coloredSpan(`"${keyDisplay}"`, keyColor), t(',\n        '),
+      k('"ZIPHRO_API_SECRET"'), t(': '), coloredSpan(`"${secretDisplay}"`, secretColor), t(',\n        '),
+      k('"ZIPHRO_API"'), t(': '), v(`"${origin}"`), t('\n      }\n    }\n  }\n}'),
+    ];
+  }
 
   function updateConfigTemplates(apiKey: string, apiSecret: string) {
     const origin = window.location.origin;
@@ -286,26 +315,38 @@ import Dashboard from '../../layouts/Dashboard.astro';
     const secretDisplay = apiSecret || 'your-api-secret';
     const keyColor = apiKey ? '#00dfd8' : '#ff4d4d';
     const secretColor = apiSecret ? '#f9cb28' : '#ff4d4d';
-    
-    const configHtml = `{\n  <span style="color: #00dfd8;">"mcpServers"</span>: {\n    <span style="color: #00dfd8;">"taskair"</span>: {\n      <span style="color: #00dfd8;">"command"</span>: <span style="color: #f9cb28;">"npx"</span>,\n      <span style="color: #00dfd8;">"args"</span>: [<span style="color: #f9cb28;">"-y"</span>, <span style="color: #f9cb28;">"taskair-mcp"</span>],\n      <span style="color: #00dfd8;">"env"</span>: {\n        <span style="color: #00dfd8;">"TASKAIR_API_KEY"</span>: <span style="color: ${keyColor};">"${keyDisplay}"</span>,\n        <span style="color: #00dfd8;">"TASKAIR_API_SECRET"</span>: <span style="color: ${secretColor};">"${secretDisplay}"</span>,\n        <span style="color: #00dfd8;">"TASKAIR_API"</span>: <span style="color: #f9cb28;">"${origin}"</span>\n      }\n    }\n  }\n}`;
 
     const configIds = ['claude-config', 'windsurf-config', 'cline-config'];
     configIds.forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.innerHTML = configHtml;
+      if (el) el.replaceChildren(...buildMcpConfigNodes(apiKey, apiSecret, origin));
     });
 
     const cursorEl = document.getElementById('cursor-cmd-display');
     if (cursorEl) {
-      cursorEl.innerHTML = `npx -y taskair-mcp --api-key <span style="color: ${keyColor};">${keyDisplay}</span> --api-secret <span style="color: ${secretColor};">${secretDisplay}</span> --api <span style="color: #f9cb28;">${origin}</span>`;
+      cursorEl.replaceChildren(
+        document.createTextNode('npx -y ziphro-mcp --api-key '),
+        coloredSpan(keyDisplay, keyColor),
+        document.createTextNode(' --api-secret '),
+        coloredSpan(secretDisplay, secretColor),
+        document.createTextNode(' --api '),
+        coloredSpan(origin, '#f9cb28'),
+      );
     }
   }
 
   // Verify auth and setup dynamic config templates
   async function init() {
+    const genBtn = document.getElementById('gen-creds-btn') as HTMLButtonElement | null;
+    if (!genBtn || genBtn.dataset.mcpBound === 'true') return;
+    genBtn.dataset.mcpBound = 'true';
+
+    currentApiKey = '';
+    currentApiSecret = '';
+
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
-      window.location.href = '/login';
+      navigate('/login', { history: 'replace' });
       return;
     }
 
@@ -346,35 +387,30 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
     // Copy command buttons
     document.getElementById('copy-btn-auth')?.addEventListener('click', () => {
-      navigator.clipboard.writeText('npx -y taskair-mcp auth');
+      navigator.clipboard.writeText('npx -y ziphro-mcp auth');
       const btn = document.getElementById('copy-btn-auth');
       if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy Command'; }, 2000); }
     });
 
-    // Generate credentials button
-    document.getElementById('gen-creds-btn')?.addEventListener('click', async () => {
-      const btn = document.getElementById('gen-creds-btn') as HTMLButtonElement;
+    // Generate credentials button (prompts transiently; never stores plaintext password)
+    genBtn.addEventListener('click', async () => {
       const keyDisplay = document.getElementById('api-key-display');
       const secretDisplay = document.getElementById('api-secret-display');
       const copyKeyBtn = document.getElementById('copy-key-btn');
       const copySecretBtn = document.getElementById('copy-secret-btn');
 
-      let pwd = sessionStorage.getItem('taskair_master_password') || '';
-      if (!pwd) {
-        const entered = prompt('Please enter your master password to derive the zero-knowledge agent secret (never transmitted):');
-        if (!entered) return;
-        pwd = entered;
-        sessionStorage.setItem('taskair_master_password', pwd);
-      }
+      const pwd = prompt('Please enter your master password to derive the zero-knowledge agent secret (never transmitted or stored):');
+      if (!pwd) return;
 
-      btn.disabled = true;
-      btn.textContent = 'Generating…';
+      genBtn.disabled = true;
+      genBtn.textContent = 'Generating…';
 
       try {
-        // Derive secret
+        // Derive secret transiently and zero-fill typed buffer immediately
         const { encKey } = await deriveAccountKeys(pwd, session.user.email || '');
         const hex = Array.from(encKey).map(b => b.toString(16).padStart(2, '0')).join('');
-        currentApiSecret = `ts_live_${hex}`;
+        encKey.fill(0);
+        currentApiSecret = `zs_live_${hex}`;
 
         // Provision device token
         const res = await fetch('/auth/device', {
@@ -408,8 +444,8 @@ import Dashboard from '../../layouts/Dashboard.astro';
       } catch (err) {
         alert((err as Error).message || 'Failed to generate credentials');
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'Generate credentials';
+        genBtn.disabled = false;
+        genBtn.textContent = 'Generate credentials';
       }
     });
 
@@ -426,5 +462,5 @@ import Dashboard from '../../layouts/Dashboard.astro';
     });
   }
 
-  init();
+  document.addEventListener('astro:page-load', init);
 </script>

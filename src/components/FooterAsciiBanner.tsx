@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import GradientASCII from './GradientASCII.jsx';
 
-const TARGET_WORD = 'TASKAIR';
+const TARGET_WORD = 'ZIPHRO';
 const ASCII_GLYPHS = ' =+xX0S8#@'; // Exact glyphs from GradientASCII default
 const INTRO_SECONDS = 2.4; // Exact INTRO_SECONDS from GradientASCII
 const TICK_INTERVAL_MS = 50; // 20 updates per second (matches uGlyphTime * 20.0)
@@ -263,7 +263,7 @@ export default function FooterAsciiBanner() {
         }}
       />
 
-      {/* ─── 2. Center Content Layer: Ultra-Bold "TASKAIR" Typography ────── */}
+      {/* ─── 2. Center Content Layer: Ultra-Bold "ZIPHRO" Typography ────── */}
       <div
         style={{
           position: 'relative',
@@ -338,29 +338,29 @@ export default function FooterAsciiBanner() {
               display: 'block',
               filter: 'drop-shadow(0 15px 35px rgba(0,0,0,0.85))',
             }}
-            aria-label="TASKAIR"
+            aria-label="ZIPHRO"
           >
             <defs>
               {/* Native Vector Gradients for Letter Glyph Fills (Never render as rectangular blocks) */}
-              <linearGradient id="taskairSilverGrad" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="ziphroSilverGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="15%" stopColor="#ffffff" />
                 <stop offset="65%" stopColor="#dedbd2" />
                 <stop offset="100%" stopColor="#8c8980" />
               </linearGradient>
 
-              <linearGradient id="taskairOrangeGrad" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="ziphroOrangeGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="15%" stopColor="#ffffff" />
                 <stop offset="70%" stopColor="#ff5d14" />
                 <stop offset="100%" stopColor="#c83e00" />
               </linearGradient>
 
-              <linearGradient id="taskairScrambleGrad" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="ziphroScrambleGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#ff9f68" />
                 <stop offset="100%" stopColor="#38bdf8" />
               </linearGradient>
 
               {/* Luminous Glow Filters */}
-              <filter id="taskairGlowOrange" x="-30%" y="-30%" width="160%" height="160%">
+              <filter id="ziphroGlowOrange" x="-30%" y="-30%" width="160%" height="160%">
                 <feGaussianBlur stdDeviation="8" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
@@ -368,7 +368,7 @@ export default function FooterAsciiBanner() {
                 </feMerge>
               </filter>
 
-              <filter id="taskairGlowSilver" x="-30%" y="-30%" width="160%" height="160%">
+              <filter id="ziphroGlowSilver" x="-30%" y="-30%" width="160%" height="160%">
                 <feGaussianBlur stdDeviation="6" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
@@ -393,16 +393,16 @@ export default function FooterAsciiBanner() {
               {lettersState.map((item, index) => {
                 const isOrange = index >= 4; // 'A', 'I', 'R' Cursor Orange Accent
                 const fillUrl = !item.locked
-                  ? 'url(#taskairScrambleGrad)'
+                  ? 'url(#ziphroScrambleGrad)'
                   : isOrange
-                  ? 'url(#taskairOrangeGrad)'
-                  : 'url(#taskairSilverGrad)';
+                  ? 'url(#ziphroOrangeGrad)'
+                  : 'url(#ziphroSilverGrad)';
 
                 const opacity = 0.15 + 0.85 * item.reveal;
                 const filter = item.locked
                   ? isOrange
-                    ? 'url(#taskairGlowOrange)'
-                    : 'url(#taskairGlowSilver)'
+                    ? 'url(#ziphroGlowOrange)'
+                    : 'url(#ziphroGlowSilver)'
                   : undefined;
 
                 return (

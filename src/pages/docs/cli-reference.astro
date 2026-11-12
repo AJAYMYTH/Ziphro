@@ -6,12 +6,12 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <div class="prose">
     <h1 class="display-lg" style="margin-bottom: var(--space-sm); font-size: 36px; font-weight: 600; tracking: -0.03em;">CLI Reference</h1>
     <p class="body-lg" style="color: var(--color-body); margin-bottom: var(--space-lg); line-height: 1.7; font-size: 18px;">
-      TaskAir CLI is an offline-first command-line utility to manage tasks locally and synchronize them automatically with the cloud using client-side encryption.
+      Ziphro CLI is an offline-first command-line utility to manage tasks locally and synchronize them automatically with the cloud using client-side encryption.
     </p>
 
     <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Installation</h2>
     <div style="background: var(--color-canvas-soft-2); border: 1px solid var(--color-hairline); border-radius: var(--rounded-md); padding: var(--space-md); margin-bottom: var(--space-xl);">
-      <code class="code-text" style="font-family: var(--font-mono); font-size: 13px; color: var(--color-ink);">npm install -g taskair-cli</code>
+      <code class="code-text" style="font-family: var(--font-mono); font-size: 13px; color: var(--color-ink);">npm install -g ziphro-cli</code>
     </div>
 
     <h2 class="display-sm" style="margin: var(--space-xl) 0 var(--space-sm); font-size: 22px; font-weight: 600;">Commands</h2>
@@ -20,7 +20,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       
       <!-- add -->
       <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair add [description]</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro add [description]</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
           Create a new pending task. Automatically encrypts the local database bundle and pushes the update to the cloud.
         </p>
@@ -55,7 +55,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
       <!-- list -->
       <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair list</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro list</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
           Lists tasks stored in the local offline database.
         </p>
@@ -85,7 +85,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
       <!-- done -->
       <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair done [id]</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro done [id]</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
           Mark a pending task as completed. Specify the full ID or first 8 characters.
         </p>
@@ -94,7 +94,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
       <!-- remove -->
       <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair remove [id]</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro remove [id]</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
           Delete a task permanently from the local cache. Specify task ID or first 8 characters.
         </p>
@@ -103,7 +103,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
       <!-- sync -->
       <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair sync</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro sync</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
           Manually trigger a sync with the cloud. Uploads offline changes and resolves vector clocks.
         </p>
@@ -132,15 +132,15 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
       <!-- login & logout -->
       <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair login / logout</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro login / logout</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
-          Authenticate this device session with your TaskAir account. <code>logout</code> revokes this device's token and clears local configurations.
+          Authenticate this device session with your Ziphro account. <code>logout</code> revokes this device's token and clears local configurations.
         </p>
       </div>
 
       <!-- config -->
       <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair config</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro config</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
           Launch interactive prompt to configure Master Encryption Password and target Cloud API Endpoint.
         </p>
@@ -148,7 +148,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
       <!-- stats -->
       <div style="border-bottom: 1px solid var(--color-hairline); padding-bottom: var(--space-md);">
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair stats</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro stats</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
           View high-fidelity productivity analytics, task metrics, and completion rates directly in the console.
         </p>
@@ -156,9 +156,9 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
       <!-- upgrade -->
       <div>
-        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">taskair upgrade [target]</h3>
+        <h3 style="font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--color-link); margin-bottom: 6px;">ziphro upgrade [target]</h3>
         <p class="body-sm" style="color: var(--color-body); margin-bottom: 8px; line-height: 1.5;">
-          Check the npm registry and upgrade globally installed TaskAir packages to the latest versions.
+          Check the npm registry and upgrade globally installed Ziphro packages to the latest versions.
         </p>
         <p class="caption" style="color: var(--color-mute); line-height: 1.5;">
           <strong>Target:</strong> Optional. Can be <code>cli</code> (to upgrade CLI only), <code>mcp</code> (to install/upgrade MCP server only), or omitted to check and upgrade both.

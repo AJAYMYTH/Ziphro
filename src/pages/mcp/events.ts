@@ -5,9 +5,9 @@ import { authenticateRequest } from '../../lib/auth';
 import { checkRateLimit, extractTrustedIp } from '../../lib/rateLimit';
 
 const ALLOWED_ORIGINS = [
-  'https://api-taskair.vercel.app',
-  'https://task-air.vercel.app',
-  'https://taskair.vercel.app',
+  'https://api-ziphro.vercel.app',
+  'https://ziphro.dev',
+  'https://ziphro.vercel.app',
   'http://localhost:4321',
   'http://localhost:3000',
 ];

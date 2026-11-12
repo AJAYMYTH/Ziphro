@@ -5,7 +5,7 @@ import { getAllTasks, insertTask, updateTask, deleteTask, replaceTasks } from '.
 import { readAuth } from '../lib/auth.js';
 import { apiUploadSync, apiDownloadSync } from '../lib/api.js';
 import { encrypt, decrypt, checksum } from '../lib/crypto.js';
-import { mergeTasks } from '@taskair/crdt';
+import { mergeTasks } from '@ziphro/crdt';
 import type { Task, Priority, TaskStatus, TaskBundle } from '../lib/types.js';
 import { TaskTable, isOverdue } from './TaskTable.js';
 import { MiniHeader } from './AsciiHeader.js';
@@ -122,13 +122,13 @@ export function InteractiveDashboard(): React.ReactElement {
   const triggerSync = async () => {
     const auth = readAuth();
     if (!auth || !auth.apiUrl || !auth.accessToken) {
-      flashNotice('Offline mode (no active cloud session). Run "taskair login"', 'yellow');
+      flashNotice('Offline mode (no active cloud session). Run "ziphro login"', 'yellow');
       return;
     }
 
     const syncPassword = auth.password;
     if (!syncPassword) {
-      flashNotice('Sync password missing. Run "taskair sync --password <pwd>"', 'yellow');
+      flashNotice('Sync password missing. Run "ziphro sync --password <pwd>"', 'yellow');
       return;
     }
 
@@ -638,7 +638,7 @@ export function InteractiveDashboard(): React.ReactElement {
           <Text color="#f54e00">[q]</Text> Quit
         </Text>
         <Text color="#73726c">
-          TaskAir v{CLI_VERSION}
+          Ziphro v{CLI_VERSION}
         </Text>
       </Box>
     </Box>

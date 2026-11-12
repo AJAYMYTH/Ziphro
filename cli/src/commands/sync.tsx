@@ -5,7 +5,7 @@ import { getAllTasks, replaceTasks, clearSyncQueue, getLastSyncedAt } from '../l
 import { requireAuth } from '../lib/auth.js';
 import { encrypt, decrypt, checksum } from '../lib/crypto.js';
 import { apiUploadSync, apiDownloadSync } from '../lib/api.js';
-import { mergeTasks } from '@taskair/crdt';
+import { mergeTasks } from '@ziphro/crdt';
 import type { TaskBundle, Task } from '../lib/types.js';
 import { Spinner } from '../components/Spinner.js';
 import { StarBurst, StatusBadge } from '../components/StarBurst.js';

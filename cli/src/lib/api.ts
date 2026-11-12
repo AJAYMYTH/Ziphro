@@ -1,4 +1,5 @@
 import type { AuthTokenResponse, ApiResponse, SyncMetadata } from './types.js';
+import { CLI_VERSION } from './version.js';
 
 // ─── HTTP Client ──────────────────────────────────────────────────────────────
 
@@ -15,7 +16,7 @@ async function request<T>(
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'User-Agent': 'taskair-cli/2.0.0',
+    'User-Agent': `ziphro-cli/${CLI_VERSION}`,
   };
 
   if (options.token) {

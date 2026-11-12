@@ -2,7 +2,7 @@ import type {
   EncryptedBlob,
   EnvelopeMetadata,
   DerivedAccountKeys,
-} from '@taskair/types';
+} from '@ziphro/types';
 
 const KEY_LENGTH = 32; // 256 bits
 const PBKDF2_ITERATIONS_V2 = 600_000;
@@ -29,6 +29,13 @@ function getSubtleCrypto(): SubtleCrypto {
 function getRandomValues(arr: Uint8Array): Uint8Array {
   const c = typeof window !== 'undefined' ? window.crypto : globalThis.crypto;
   return c.getRandomValues(arr);
+}
+
+function toBufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  if (bytes.buffer instanceof ArrayBuffer) {
+    return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  }
+  return new Uint8Array(bytes);
 }
 
 /**
@@ -75,7 +82,7 @@ export async function deriveAccountKeys(
       name: 'HKDF',
       hash: 'SHA-256',
       salt: new Uint8Array(0),
-      info: encoder.encode('taskair-auth-v2'),
+      info: encoder.encode('ziphro-auth-v2'),
     },
     hkdfKey,
     KEY_LENGTH * 8
@@ -86,7 +93,7 @@ export async function deriveAccountKeys(
       name: 'HKDF',
       hash: 'SHA-256',
       salt: new Uint8Array(0),
-      info: encoder.encode('taskair-encryption-v2'),
+      info: encoder.encode('ziphro-encryption-v2'),
     },
     hkdfKey,
     KEY_LENGTH * 8
@@ -109,11 +116,41 @@ export function buildAADBytes(meta: EnvelopeMetadata): Uint8Array {
 }
 
 /**
+ * Imports a raw 256-bit AES-GCM key as a non-extractable Web Crypto `CryptoKey`.
+ */
+export async function importVaultCryptoKey(encKey: Uint8Array): Promise<CryptoKey> {
+  const subtle = getSubtleCrypto();
+  return subtle.importKey(
+    'raw',
+    toBufferSource(encKey),
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+/**
+ * Derives a non-extractable AES-256-GCM `CryptoKey` directly from a passphrase & userId/salt,
+ * zero-filling temporary key bytes immediately after WebCrypto import.
+ */
+export async function deriveVaultCryptoKey(
+  passphrase: string,
+  salt: string
+): Promise<CryptoKey> {
+  const { encKey } = await deriveAccountKeys(passphrase, salt);
+  try {
+    return await importVaultCryptoKey(encKey);
+  } finally {
+    encKey.fill(0);
+  }
+}
+
+/**
  * Encrypt plaintext using AES-256-GCM with AAD via Web Crypto Subtle.
  */
 export async function encryptWithAAD(
   plaintext: string,
-  encKey: Uint8Array,
+  encKey: Uint8Array | CryptoKey,
   meta: EnvelopeMetadata
 ): Promise<EncryptedBlob> {
   const subtle = getSubtleCrypto();
@@ -121,21 +158,23 @@ export async function encryptWithAAD(
   const salt = getRandomValues(new Uint8Array(16));
   const aad = buildAADBytes(meta);
 
-  const cryptoKey = await subtle.importKey(
-    'raw',
-    encKey,
-    { name: 'AES-GCM' },
-    false,
-    ['encrypt']
-  );
+  const cryptoKey = ArrayBuffer.isView(encKey)
+    ? await subtle.importKey(
+        'raw',
+        toBufferSource(encKey),
+        { name: 'AES-GCM' },
+        false,
+        ['encrypt']
+      )
+    : encKey;
 
   const plaintextBytes = new TextEncoder().encode(plaintext);
 
   const encryptedBuffer = await subtle.encrypt(
     {
       name: 'AES-GCM',
-      iv: iv,
-      additionalData: aad,
+      iv: toBufferSource(iv),
+      additionalData: toBufferSource(aad),
       tagLength: 128,
     },
     cryptoKey,
@@ -163,7 +202,7 @@ export async function encryptWithAAD(
  */
 export async function decryptWithAAD(
   blob: EncryptedBlob,
-  encKey: Uint8Array,
+  encKey: Uint8Array | CryptoKey,
   meta?: EnvelopeMetadata
 ): Promise<string> {
   const subtle = getSubtleCrypto();
@@ -176,26 +215,28 @@ export async function decryptWithAAD(
   combined.set(ciphertextBytes, 0);
   combined.set(authTagBytes, ciphertextBytes.length);
 
-  const cryptoKey = await subtle.importKey(
-    'raw',
-    encKey,
-    { name: 'AES-GCM' },
-    false,
-    ['decrypt']
-  );
+  const cryptoKey = ArrayBuffer.isView(encKey)
+    ? await subtle.importKey(
+        'raw',
+        toBufferSource(encKey),
+        { name: 'AES-GCM' },
+        false,
+        ['decrypt']
+      )
+    : encKey;
 
   const gcmParams: AesGcmParams = {
     name: 'AES-GCM',
-    iv: iv,
+    iv: toBufferSource(iv),
     tagLength: 128,
   };
 
   if (blob.version === '2' && meta) {
-    gcmParams.additionalData = buildAADBytes({
+    gcmParams.additionalData = toBufferSource(buildAADBytes({
       userId: meta.userId,
       revision: meta.revision,
       version: meta.version ?? 2,
-    });
+    }));
   }
 
   const decryptedBuffer = await subtle.decrypt(gcmParams, cryptoKey, combined);
@@ -207,7 +248,8 @@ export async function decryptWithAAD(
  */
 export async function legacyDecrypt(
   blob: EncryptedBlob,
-  password: string
+  password: string,
+  meta?: EnvelopeMetadata
 ): Promise<string> {
   const subtle = getSubtleCrypto();
   const encoder = new TextEncoder();
@@ -235,7 +277,7 @@ export async function legacyDecrypt(
   const masterBits = await subtle.deriveBits(
     {
       name: 'PBKDF2',
-      salt: salt,
+      salt: toBufferSource(salt),
       iterations: iterations,
       hash: 'SHA-256',
     },
@@ -257,7 +299,7 @@ export async function legacyDecrypt(
         name: 'HKDF',
         hash: 'SHA-256',
         salt: new Uint8Array(0),
-        info: encoder.encode('taskair-encryption'),
+        info: encoder.encode('ziphro-encryption'),
       },
       hkdfKey,
       { name: 'AES-GCM', length: 256 },
@@ -266,7 +308,7 @@ export async function legacyDecrypt(
     );
   } else {
     // V1 legacy digest
-    const labelBytes = encoder.encode('taskair-encryption');
+    const labelBytes = encoder.encode('ziphro-encryption');
     const combinedKey = new Uint8Array(masterBits.byteLength + labelBytes.length);
     combinedKey.set(new Uint8Array(masterBits), 0);
     combinedKey.set(labelBytes, masterBits.byteLength);
@@ -281,12 +323,30 @@ export async function legacyDecrypt(
     );
   }
 
+  const gcmParams: AesGcmParams = {
+    name: 'AES-GCM',
+    iv: toBufferSource(iv),
+    tagLength: 128,
+  };
+
+  if (isV2 && meta) {
+    try {
+      const decryptedWithAAD = await subtle.decrypt(
+        {
+          ...gcmParams,
+          additionalData: toBufferSource(buildAADBytes(meta)),
+        },
+        cryptoKey,
+        combined
+      );
+      return new TextDecoder().decode(decryptedWithAAD);
+    } catch {
+      // Fallback for legacy V2 payloads encrypted without AAD
+    }
+  }
+
   const decryptedBuffer = await subtle.decrypt(
-    {
-      name: 'AES-GCM',
-      iv: iv,
-      tagLength: 128,
-    },
+    gcmParams,
     cryptoKey,
     combined
   );

@@ -1,4 +1,4 @@
-import type { Task, VectorClock } from '@taskair/types';
+import type { Task, VectorClock } from '@ziphro/types';
 
 export type ClockComparison = 'equal' | 'greater' | 'less' | 'concurrent';
 

@@ -3,9 +3,8 @@ import { Box, Text, useApp } from 'ink';
 import type { Command } from 'commander';
 import { exec } from 'child_process';
 import { Spinner } from '../components/Spinner.js';
-import { StatusBadge } from '../components/StarBurst.js';
 import { MiniHeader } from '../components/AsciiHeader.js';
-import { CLI_VERSION } from '../lib/version.js';
+import { CLI_VERSION, isOutdated } from '../lib/version.js';
 import { BRAND } from '../lib/theme.js';
 
 interface UpgradeUIProps {
@@ -21,17 +20,50 @@ interface PackageStatus {
   errorMsg: string;
 }
 
-function isOutdated(current: string, latest: string): boolean {
-  if (!current) return true;
-  const cParts = current.replace(/^v/, '').split('.').map(Number);
-  const lParts = latest.replace(/^v/, '').split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    const c = cParts[i] ?? 0;
-    const l = lParts[i] ?? 0;
-    if (l > c) return true;
-    if (c > l) return false;
+async function fetchTargetVersion(
+  pkgName: string,
+  currentVersion: string,
+): Promise<{ version: string; tag: string }> {
+  const isPrerelease = currentVersion.includes('-');
+  try {
+    const res = await fetch(`https://registry.npmjs.org/-/package/${pkgName}/dist-tags`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return { version: '', tag: 'latest' };
+    const tags = (await res.json()) as Record<string, string>;
+    const latestTag = tags.latest || '';
+    const previewTag = tags.preview || '';
+
+    if (isPrerelease && previewTag) {
+      if (latestTag && isOutdated(previewTag, latestTag)) {
+        return { version: latestTag, tag: 'latest' };
+      }
+      return { version: previewTag, tag: 'preview' };
+    }
+    return { version: latestTag || previewTag, tag: latestTag ? 'latest' : 'preview' };
+  } catch {
+    return { version: '', tag: 'latest' };
   }
-  return false;
+}
+
+function installGlobalPackage(
+  spec: string,
+  setState: React.Dispatch<React.SetStateAction<PackageStatus>>,
+): Promise<void> {
+  return new Promise<void>((resolve) => {
+    exec(`npm install -g ${spec}`, (error, _stdout, stderr) => {
+      if (error) {
+        setState((prev) => ({
+          ...prev,
+          status: 'error',
+          errorMsg: error.message || stderr || 'Failed to install updates',
+        }));
+      } else {
+        setState((prev) => ({ ...prev, status: 'success' }));
+      }
+      resolve();
+    });
+  });
 }
 
 function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
@@ -40,8 +72,8 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
   const shouldUpgradeMcp = !target || target.toLowerCase() === 'mcp';
 
   const [cliState, setCliState] = useState<PackageStatus>({
-    name: 'TaskAir CLI',
-    pkgName: 'taskair-cli',
+    name: 'Ziphro CLI',
+    pkgName: 'ziphro-cli',
     current: CLI_VERSION,
     latest: '',
     status: shouldUpgradeCli ? 'checking' : 'up-to-date',
@@ -49,8 +81,8 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
   });
 
   const [mcpState, setMcpState] = useState<PackageStatus>({
-    name: 'TaskAir MCP Server',
-    pkgName: 'taskair-mcp',
+    name: 'Ziphro MCP Server',
+    pkgName: 'ziphro-mcp',
     current: '',
     latest: '',
     status: shouldUpgradeMcp ? 'checking' : 'up-to-date',
@@ -61,18 +93,17 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
     async function checkAndUpgrade() {
       const tasks: Promise<void>[] = [];
 
-      // 1. Check current global MCP version if targeted
       let mcpCurrent = '';
       if (shouldUpgradeMcp) {
         mcpCurrent = await new Promise<string>((resolve) => {
-          exec('npm list -g taskair-mcp --json', (err, stdout) => {
+          exec('npm list -g ziphro-mcp --json', (err, stdout) => {
             if (err) {
               resolve('');
               return;
             }
             try {
               const data = JSON.parse(stdout);
-              resolve(data.dependencies?.['taskair-mcp']?.version || '');
+              resolve(data.dependencies?.['ziphro-mcp']?.version || '');
             } catch {
               resolve('');
             }
@@ -80,121 +111,54 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
         });
       }
 
-      // 2. Query NPM registry for CLI latest version
-      let cliLatest = '';
-      if (shouldUpgradeCli) {
-        try {
-          const res = await fetch('https://registry.npmjs.org/taskair-cli/latest', {
-            signal: AbortSignal.timeout(5000),
-          });
-          if (res.ok) {
-            const data = await res.json();
-            cliLatest = data.version || '';
-          }
-        } catch {
-          cliLatest = '';
-        }
-      }
+      const cliTarget = shouldUpgradeCli
+        ? await fetchTargetVersion('ziphro-cli', CLI_VERSION)
+        : { version: '', tag: 'latest' };
+      const mcpTarget = shouldUpgradeMcp
+        ? await fetchTargetVersion('ziphro-mcp', mcpCurrent || CLI_VERSION)
+        : { version: '', tag: 'latest' };
 
-      // 3. Query NPM registry for MCP latest version
-      let mcpLatest = '';
-      if (shouldUpgradeMcp) {
-        try {
-          const res = await fetch('https://registry.npmjs.org/taskair-mcp/latest', {
-            signal: AbortSignal.timeout(5000),
-          });
-          if (res.ok) {
-            const data = await res.json();
-            mcpLatest = data.version || '';
-          }
-        } catch {
-          mcpLatest = '';
-        }
-      }
-
-      // 4. Upgrade CLI
       if (shouldUpgradeCli) {
-        if (!cliLatest) {
-          setCliState(prev => ({
+        if (!cliTarget.version) {
+          setCliState((prev) => ({
             ...prev,
             status: 'error',
-            errorMsg: 'Could not fetch latest version from registry.'
+            errorMsg: 'Could not fetch latest version from registry.',
           }));
         } else {
-          setCliState(prev => ({ ...prev, latest: cliLatest }));
-          if (isOutdated(CLI_VERSION, cliLatest)) {
-            setCliState(prev => ({ ...prev, status: 'upgrading' }));
-            tasks.push(new Promise<void>((resolve) => {
-              exec('npm install -g taskair-cli', (error, stdout, stderr) => {
-                if (error) {
-                  setCliState(prev => ({
-                    ...prev,
-                    status: 'error',
-                    errorMsg: error.message || stderr || 'Failed to install updates'
-                  }));
-                } else {
-                  setCliState(prev => ({ ...prev, status: 'success' }));
-                }
-                resolve();
-              });
-            }));
+          setCliState((prev) => ({ ...prev, latest: cliTarget.version }));
+          if (isOutdated(CLI_VERSION, cliTarget.version)) {
+            setCliState((prev) => ({ ...prev, status: 'upgrading' }));
+            tasks.push(installGlobalPackage(`ziphro-cli@${cliTarget.tag}`, setCliState));
           } else {
-            setCliState(prev => ({ ...prev, status: 'up-to-date' }));
+            setCliState((prev) => ({ ...prev, status: 'up-to-date' }));
           }
         }
       }
 
-      // 5. Upgrade MCP
       if (shouldUpgradeMcp) {
-        if (!mcpLatest) {
-          setMcpState(prev => ({
+        if (!mcpTarget.version) {
+          setMcpState((prev) => ({
             ...prev,
             status: 'error',
-            errorMsg: 'Could not fetch latest version from registry.'
+            errorMsg: 'Could not fetch latest version from registry.',
           }));
         } else {
-          setMcpState(prev => ({ ...prev, latest: mcpLatest, current: mcpCurrent }));
+          setMcpState((prev) => ({ ...prev, latest: mcpTarget.version, current: mcpCurrent }));
           const isMcpInstalled = !!mcpCurrent;
-          
+
           if (!isMcpInstalled) {
-            // If they explicitly asked for MCP, install it. Otherwise mark as not-installed
             if (target === 'mcp') {
-              setMcpState(prev => ({ ...prev, status: 'upgrading' }));
-              tasks.push(new Promise<void>((resolve) => {
-                exec('npm install -g taskair-mcp', (error, stdout, stderr) => {
-                  if (error) {
-                    setMcpState(prev => ({
-                      ...prev,
-                      status: 'error',
-                      errorMsg: error.message || stderr || 'Failed to install'
-                    }));
-                  } else {
-                    setMcpState(prev => ({ ...prev, status: 'success' }));
-                  }
-                  resolve();
-                });
-              }));
+              setMcpState((prev) => ({ ...prev, status: 'upgrading' }));
+              tasks.push(installGlobalPackage(`ziphro-mcp@${mcpTarget.tag}`, setMcpState));
             } else {
-              setMcpState(prev => ({ ...prev, status: 'not-installed' }));
+              setMcpState((prev) => ({ ...prev, status: 'not-installed' }));
             }
-          } else if (isOutdated(mcpCurrent, mcpLatest)) {
-            setMcpState(prev => ({ ...prev, status: 'upgrading' }));
-            tasks.push(new Promise<void>((resolve) => {
-              exec('npm install -g taskair-mcp', (error, stdout, stderr) => {
-                if (error) {
-                  setMcpState(prev => ({
-                    ...prev,
-                    status: 'error',
-                    errorMsg: error.message || stderr || 'Failed to install updates'
-                  }));
-                } else {
-                  setMcpState(prev => ({ ...prev, status: 'success' }));
-                }
-                resolve();
-              });
-            }));
+          } else if (isOutdated(mcpCurrent, mcpTarget.version)) {
+            setMcpState((prev) => ({ ...prev, status: 'upgrading' }));
+            tasks.push(installGlobalPackage(`ziphro-mcp@${mcpTarget.tag}`, setMcpState));
           } else {
-            setMcpState(prev => ({ ...prev, status: 'up-to-date' }));
+            setMcpState((prev) => ({ ...prev, status: 'up-to-date' }));
           }
         }
       }
@@ -208,19 +172,20 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
     checkAndUpgrade();
   }, []);
 
+  const manualInstallHint = CLI_VERSION.includes('-') ? '@preview' : '';
+
   return (
     <Box flexDirection="column" paddingX={1} paddingY={0}>
       <MiniHeader />
 
       <Box flexDirection="column" borderStyle="round" borderColor={BRAND.border} paddingX={2} paddingY={1} marginTop={1}>
         <Box marginBottom={1}>
-          <Text color={BRAND.orange} bold>✦ TaskAir Upgrade</Text>
+          <Text color={BRAND.orange} bold>✦ Ziphro Upgrade</Text>
         </Box>
 
-        {/* CLI status */}
         {shouldUpgradeCli && (
           <Box flexDirection="column" marginBottom={1}>
-            <Text bold color="white">TaskAir CLI:</Text>
+            <Text bold color="white">Ziphro CLI:</Text>
             {cliState.status === 'checking' && (
               <Spinner label={`Checking latest version... (Current: v${CLI_VERSION})`} type="orbit" />
             )}
@@ -236,16 +201,15 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
             {cliState.status === 'error' && (
               <Box flexDirection="column">
                 <Text color="red">✗ Upgrade failed: {cliState.errorMsg}</Text>
-                <Text color="gray" dimColor>Run manually: npm install -g taskair-cli</Text>
+                <Text color="gray" dimColor>Run manually: npm install -g ziphro-cli{manualInstallHint}</Text>
               </Box>
             )}
           </Box>
         )}
 
-        {/* MCP status */}
         {shouldUpgradeMcp && (
           <Box flexDirection="column">
-            <Text bold color="white">TaskAir MCP Server:</Text>
+            <Text bold color="white">Ziphro MCP Server:</Text>
             {mcpState.status === 'checking' && (
               <Spinner label={`Checking latest version... (Current: ${mcpState.current ? 'v' + mcpState.current : 'not installed'})`} type="orbit" />
             )}
@@ -261,14 +225,14 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
             {mcpState.status === 'not-installed' && (
               <Box flexDirection="column">
                 <Text color="yellow">☁ Not installed globally.</Text>
-                <Text color="gray" dimColor>Install manually: npm install -g taskair-mcp</Text>
-                <Text color="gray" dimColor>Or install now with: taskair upgrade mcp</Text>
+                <Text color="gray" dimColor>Install manually: npm install -g ziphro-mcp{manualInstallHint}</Text>
+                <Text color="gray" dimColor>Or install now with: ziphro upgrade mcp</Text>
               </Box>
             )}
             {mcpState.status === 'error' && (
               <Box flexDirection="column">
                 <Text color="red">✗ Upgrade failed: {mcpState.errorMsg}</Text>
-                <Text color="gray" dimColor>Run manually: npm install -g taskair-mcp</Text>
+                <Text color="gray" dimColor>Run manually: npm install -g ziphro-mcp{manualInstallHint}</Text>
               </Box>
             )}
           </Box>
@@ -281,7 +245,7 @@ function UpgradeUI({ target }: UpgradeUIProps): React.ReactElement {
 export function registerUpgrade(program: Command): void {
   program
     .command('upgrade [target]')
-    .description('Upgrade TaskAir CLI and MCP Server. Target can be "cli", "mcp", or omitted to upgrade both.')
+    .description('Upgrade Ziphro CLI and MCP Server. Target can be "cli", "mcp", or omitted to upgrade both.')
     .action(async (target?: string) => {
       const { render } = await import('ink');
       render(React.createElement(UpgradeUI, { target }));

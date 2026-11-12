@@ -42,9 +42,18 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
+/**
+ * Normalizes an Authorization header (handling case-insensitive `Bearer ` prefixes)
+ * and returns the bare token string, or empty string if absent.
+ */
+export function extractBearerToken(authHeader?: string): string {
+  if (!authHeader) return '';
+  return authHeader.replace(/^Bearer\s+/i, '').trim();
+}
+
 export function getSupabaseClient(authHeader?: string) {
-  if (authHeader) {
-    const token = authHeader.replace('Bearer ', '');
+  const token = extractBearerToken(authHeader);
+  if (token) {
     return createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         persistSession: false,
@@ -81,7 +90,7 @@ export function getServiceRoleClient() {
 
 // Database client that dynamically selects the client based on token type
 export function getDatabaseClient(authHeader?: string) {
-  const token = authHeader ? authHeader.replace('Bearer ', '') : '';
+  const token = extractBearerToken(authHeader);
   if (token.startsWith('tok_')) {
     return getServiceRoleClient();
   }

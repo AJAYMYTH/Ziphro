@@ -1,16 +1,16 @@
-# TaskAir ✦
+# Ziphro ✦
 
 ```
-████████╗ █████╗ ███████╗██╗  ██╗   █████╗ ██╗██████╗ 
-╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝  ██╔══██╗██║██╔══██╗
-   ██║   ███████║███████╗█████╔╝   ███████║██║██████╔╝
-   ██║   ██╔══██║╚════██║██╔═██╗   ██╔══██║██║██╔══██╗
-   ██║   ██║  ██║███████║██║  ██╗  ██║  ██║██║██║  ██║
-   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝  ╚═╝  ╚═╝╚═╝╚═╝  ╚═╝
+███████╗██╗██████╗ ██╗  ██╗██████╗  ██████╗ 
+╚══███╔╝██║██╔══██╗██║  ██║██╔══██╗██╔═══██╗
+  ███╔╝ ██║██████╔╝███████║██████╔╝██║   ██║
+ ███╔╝  ██║██╔═══╝ ██╔══██║██╔══██╗██║   ██║
+███████╗██║██║     ██║  ██║██║  ██║╚██████╔╝
+╚══════╝╚═╝╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝ 
   ✦ ZERO-KNOWLEDGE E2EE · CRDT · MCP · CLI · WEB ✦
 ```
 
-> **TaskAir** is a developer-focused, privacy-first task management ecosystem. It combines an interactive terminal command deck, a modern web dashboard, and AI agent integration via the Model Context Protocol (MCP) — all synchronized through a zero-knowledge, end-to-end encrypted cryptographic vault.
+> **Ziphro** is a developer-focused, privacy-first task management ecosystem. It combines an interactive terminal command deck, a modern web dashboard, and AI agent integration via the Model Context Protocol (MCP) — all synchronized through a zero-knowledge, end-to-end encrypted cryptographic vault.
 
 ---
 
@@ -28,13 +28,13 @@
 
 ```
 ┌─────────────────┐       ┌─────────────────┐       ┌─────────────────┐
-│   TaskAir CLI   │       │  Web Dashboard  │       │   AI Agent MCP  │
+│   Ziphro CLI   │       │  Web Dashboard  │       │   AI Agent MCP  │
 │    (Ink TUI)    │       │ (Astro + React) │       │ (Claude/Cursor) │
 └────────┬────────┘       └────────┬────────┘       └────────┬────────┘
          │                         │                         │
          ▼                         ▼                         ▼
-   [@taskair/crypto: Client-Side PBKDF2/HKDF + AES-256-GCM Encryption]
-   [@taskair/crdt:   Deterministic Vector Clocks & LWW-Element-Set Merge]
+   [@ziphro/crypto: Client-Side PBKDF2/HKDF + AES-256-GCM Encryption]
+   [@ziphro/crdt:   Deterministic Vector Clocks & LWW-Element-Set Merge]
                                    │
                                    ▼
                    [ Encrypted Ciphertext + AAD ]
@@ -80,7 +80,7 @@ npm run dev
 # -> Served at http://localhost:4321
 ```
 
-### 3. Run TaskAir CLI (v2.0.0)
+### 3. Run Ziphro CLI (v2.0.0)
 
 Run locally from the workspace:
 ```bash
@@ -95,8 +95,8 @@ npm run cli -- whoami
 
 Or install globally:
 ```bash
-npm install -g taskair-cli
-taskair dashboard
+npm install -g ziphro-cli
+ziphro dashboard
 ```
 
 ---
@@ -105,39 +105,39 @@ taskair dashboard
 
 | Command | Alias | Description | Example |
 | :--- | :--- | :--- | :--- |
-| `taskair` / `taskair dashboard` | `dash`, `tui` | Open interactive keyboard-driven TUI command deck | `taskair dashboard` |
-| `taskair list` | `-l` | List local tasks in responsive monospaced table | `taskair list -s pending -p high` |
-| `taskair add <desc>` | `-a` | Create an encrypted task | `taskair add "Implement auth" -p high` |
-| `taskair done <id>` | `-d` | Mark task as completed | `taskair done 1a2b --note "Shipped"` |
-| `taskair edit <id>` | `-e` | Update task priority, tags, or description | `taskair edit 1a2b -p low -t "docs"` |
-| `taskair remove <id>` | `-r` | Delete a task from local vault | `taskair remove 1a2b` |
-| `taskair sync` | - | Run cryptographic CRDT sync with cloud | `taskair sync --password <pwd>` |
-| `taskair stats` | - | Display task distribution and completion analytics | `taskair stats` |
-| `taskair whoami` | - | Display current authenticated user & encryption status | `taskair whoami` |
-| `taskair login` | - | Authenticate via zero-knowledge key derivation | `taskair login` |
-| `taskair logout` | - | Clear local tokens and end session | `taskair logout` |
+| `ziphro` / `ziphro dashboard` | `dash`, `tui` | Open interactive keyboard-driven TUI command deck | `ziphro dashboard` |
+| `ziphro list` | `-l` | List local tasks in responsive monospaced table | `ziphro list -s pending -p high` |
+| `ziphro add <desc>` | `-a` | Create an encrypted task | `ziphro add "Implement auth" -p high` |
+| `ziphro done <id>` | `-d` | Mark task as completed | `ziphro done 1a2b --note "Shipped"` |
+| `ziphro edit <id>` | `-e` | Update task priority, tags, or description | `ziphro edit 1a2b -p low -t "docs"` |
+| `ziphro remove <id>` | `-r` | Delete a task from local vault | `ziphro remove 1a2b` |
+| `ziphro sync` | - | Run cryptographic CRDT sync with cloud | `ziphro sync --password <pwd>` |
+| `ziphro stats` | - | Display task distribution and completion analytics | `ziphro stats` |
+| `ziphro whoami` | - | Display current authenticated user & encryption status | `ziphro whoami` |
+| `ziphro login` | - | Authenticate via zero-knowledge key derivation | `ziphro login` |
+| `ziphro logout` | - | Clear local tokens and end session | `ziphro logout` |
 
 ---
 
 ## 🤖 Model Context Protocol (MCP) Setup
 
-Connect TaskAir to Claude Desktop, Cursor, or any MCP-compatible AI agent with zero password exposure:
+Connect Ziphro to Claude Desktop, Cursor, or any MCP-compatible AI agent with zero password exposure:
 
 ### 1. Browser-Based Pairing (Recommended)
 Run the one-line authorization command in your terminal:
 ```bash
-npx -y taskair-mcp auth
+npx -y ziphro-mcp auth
 ```
-This opens your browser to authorize your AI agent, deriving an isolated zero-knowledge API Secret (`ts_live_...`) and provisioning an API Key (`ta_live_...`). Credentials are saved to `~/.taskair/mcp.json`. Master passwords are **never** requested or stored by the MCP server.
+This opens your browser to authorize your AI agent, deriving an isolated zero-knowledge API Secret (`zs_live_...`) and provisioning an API Key (`zp_live_...`). Credentials are saved to `~/.ziphro/mcp.json`. Master passwords are **never** requested or stored by the MCP server.
 
 ### 2. Client Configuration (Claude Desktop, Cursor, Windsurf, Cline)
 Once authorized via browser pairing, use zero-config in your `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "taskair": {
+    "ziphro": {
       "command": "npx",
-      "args": ["-y", "taskair-mcp"]
+      "args": ["-y", "ziphro-mcp"]
     }
   }
 }
@@ -147,13 +147,13 @@ Or specify isolated API Key and Secret environment variables explicitly:
 ```json
 {
   "mcpServers": {
-    "taskair": {
+    "ziphro": {
       "command": "npx",
-      "args": ["-y", "taskair-mcp"],
+      "args": ["-y", "ziphro-mcp"],
       "env": {
-        "TASKAIR_API_KEY": "ta_live_<your-api-key>",
-        "TASKAIR_API_SECRET": "ts_live_<your-api-secret>",
-        "TASKAIR_API": "https://api-taskair.vercel.app"
+        "ZIPHRO_API_KEY": "zp_live_<your-api-key>",
+        "ZIPHRO_API_SECRET": "zs_live_<your-api-secret>",
+        "ZIPHRO_API": "https://api-ziphro.vercel.app"
       }
     }
   }

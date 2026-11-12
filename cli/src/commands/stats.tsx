@@ -136,7 +136,7 @@ function StatsUI({ live = false }: StatsUIProps): React.ReactElement {
 
       <Box marginBottom={1} justifyContent="space-between" alignItems="center">
         <Text color={BRAND.orange} bold>
-          ✦ TaskAir Performance Analytics
+          ✦ Ziphro Performance Analytics
         </Text>
         {live && (
           <Box borderStyle="round" borderColor={BRAND.success} paddingX={1}>

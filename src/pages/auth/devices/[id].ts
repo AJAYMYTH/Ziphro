@@ -23,11 +23,11 @@ export const DELETE: APIRoute = async ({ request, params }) => {
       );
     }
 
-    if (!deviceId) {
+    if (!deviceId || !/^[a-zA-Z0-9_-]{4,100}$/.test(deviceId)) {
       return new Response(
         JSON.stringify({
           success: false,
-          error: { code: 'BAD_REQUEST', message: 'Missing deviceId parameter', requestId },
+          error: { code: 'BAD_REQUEST', message: 'Invalid or missing deviceId parameter', requestId },
         }),
         { status: 400, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
       );

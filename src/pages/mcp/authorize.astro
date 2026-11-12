@@ -36,7 +36,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
       </div>
 
       <p class="body-sm" style="color: var(--color-mute); margin-bottom: var(--space-lg); line-height: 1.6;">
-        An AI application is requesting zero-knowledge access to sync, inspect, and manage tasks in your TaskAir vault.
+        An AI application is requesting zero-knowledge access to sync, inspect, and manage tasks in your Ziphro vault.
       </p>
 
       <!-- Permissions list -->
@@ -53,7 +53,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
         <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-body); line-height: 1.8;">
           <li><strong>Read & Search:</strong> Inspect active tasks, overdue deadlines, and priority queues.</li>
           <li><strong>Manage Tasks:</strong> Create, update status, and complete tasks with notes.</li>
-          <li><strong>Zero-Knowledge E2E:</strong> Decrypted client-side. The TaskAir server never sees plain text.</li>
+          <li><strong>Zero-Knowledge E2E:</strong> Decrypted client-side. The Ziphro server never sees plain text.</li>
         </ul>
       </div>
 
@@ -112,7 +112,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
         <div style="background: var(--color-canvas-soft); border: 1px solid var(--color-hairline); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
           <div style="margin-bottom: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-              <span class="caption-mono" style="text-transform: uppercase; color: var(--color-mute);">API Key (TASKAIR_API_KEY)</span>
+              <span class="caption-mono" style="text-transform: uppercase; color: var(--color-mute);">API Key (ZIPHRO_API_KEY)</span>
               <button id="copy-api-key-btn" class="btn-secondary-sm" style="font-size: 11px; padding: 2px 8px;">Copy</button>
             </div>
             <code id="res-api-key" class="code-text" style="font-size: 12px; color: #00dfd8; word-break: break-all;"></code>
@@ -120,7 +120,7 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
           <div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-              <span class="caption-mono" style="text-transform: uppercase; color: var(--color-mute);">API Secret (TASKAIR_API_SECRET)</span>
+              <span class="caption-mono" style="text-transform: uppercase; color: var(--color-mute);">API Secret (ZIPHRO_API_SECRET)</span>
               <button id="copy-api-secret-btn" class="btn-secondary-sm" style="font-size: 11px; padding: 2px 8px;">Copy</button>
             </div>
             <code id="res-api-secret" class="code-text" style="font-size: 12px; color: #f9cb28; word-break: break-all;"></code>
@@ -138,47 +138,63 @@ import Dashboard from '../../layouts/Dashboard.astro';
 </Dashboard>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
   import { supabase } from '../../lib/supabase';
   import { deriveAccountKeys } from '../../lib/crypto';
+  import { validateLoopbackPort, sanitizeDisplayLabel } from '../../lib/security';
 
   async function init() {
+    const authorizeBtn = document.getElementById('authorize-btn') as HTMLButtonElement | null;
+    if (!authorizeBtn || authorizeBtn.dataset.authzBound === 'true') return;
+    authorizeBtn.dataset.authzBound = 'true';
+
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
       const redirectUrl = encodeURIComponent(window.location.pathname + window.location.search);
-      window.location.href = `/login?redirect=${redirectUrl}`;
+      navigate(`/login?redirect=${redirectUrl}`, { history: 'replace' });
       return;
     }
 
     const params = new URLSearchParams(window.location.search);
-    const callbackPort = params.get('port');
-    const clientParam = params.get('client') || '';
+    const rawCallbackPort = params.get('port');
+    const validPort = rawCallbackPort ? validateLoopbackPort(rawCallbackPort) : null;
+    const clientParam = sanitizeDisplayLabel(params.get('client') || '', 80);
 
-    const agentNameInput = document.getElementById('agent-name-input') as HTMLInputElement;
-    const masterPwdInput = document.getElementById('master-pwd-input') as HTMLInputElement;
+    const agentNameInput = document.getElementById('agent-name-input') as HTMLInputElement | null;
+    const masterPwdInput = document.getElementById('master-pwd-input') as HTMLInputElement | null;
     const pwdCachedPill = document.getElementById('pwd-cached-pill');
-    const authorizeBtn = document.getElementById('authorize-btn') as HTMLButtonElement;
     const errorMsg = document.getElementById('error-message');
 
-    if (clientParam && agentNameInput) {
-      agentNameInput.value = clientParam;
-    } else if (agentNameInput) {
-      agentNameInput.value = 'TaskAir MCP Agent';
+    if (pwdCachedPill) pwdCachedPill.style.display = 'none';
+
+    if (agentNameInput) {
+      agentNameInput.value = clientParam || 'Ziphro MCP Agent';
     }
 
-    // Check cached session password
-    const cachedPwd = sessionStorage.getItem('taskair_master_password');
-    if (cachedPwd && masterPwdInput) {
-      masterPwdInput.value = cachedPwd;
-      if (pwdCachedPill) pwdCachedPill.style.display = 'inline-flex';
+    if (rawCallbackPort && !validPort) {
+      authorizeBtn.disabled = true;
+      if (errorMsg) {
+        errorMsg.textContent = 'Invalid loopback callback port (must be a TCP port 1-65535).';
+        errorMsg.style.display = 'block';
+      }
+      return;
     }
 
-    authorizeBtn?.addEventListener('click', async () => {
+    authorizeBtn.addEventListener('click', async () => {
       if (errorMsg) errorMsg.style.display = 'none';
 
-      const agentName = agentNameInput?.value.trim() || 'TaskAir MCP Agent';
-      const password = masterPwdInput?.value.trim();
+      if (rawCallbackPort && !validPort) {
+        if (errorMsg) {
+          errorMsg.textContent = 'Invalid loopback callback port.';
+          errorMsg.style.display = 'block';
+        }
+        return;
+      }
 
-      if (!password) {
+      const agentName = sanitizeDisplayLabel(agentNameInput?.value || '', 80) || 'Ziphro MCP Agent';
+      const password = masterPwdInput?.value || '';
+
+      if (!password.trim()) {
         if (errorMsg) {
           errorMsg.textContent = 'Please enter your master password to unlock your vault secret.';
           errorMsg.style.display = 'block';
@@ -190,14 +206,14 @@ import Dashboard from '../../layouts/Dashboard.astro';
       authorizeBtn.textContent = 'Authorizing…';
 
       try {
-        // 1. Derive zero-knowledge encryption key in client browser
+        // 1. Derive zero-knowledge encryption key transiently in client browser
         const userEmail = session.user.email || '';
         const { encKey } = await deriveAccountKeys(password, userEmail);
         const hexSecret = Array.from(encKey).map(b => b.toString(16).padStart(2, '0')).join('');
-        const apiSecret = `ts_live_${hexSecret}`;
+        encKey.fill(0);
+        const apiSecret = `zs_live_${hexSecret}`;
 
-        // Cache master password for this session
-        sessionStorage.setItem('taskair_master_password', password);
+        if (masterPwdInput) masterPwdInput.value = '';
 
         // 2. Provision new device token as API Key
         const devRes = await fetch('/auth/device', {
@@ -219,11 +235,11 @@ import Dashboard from '../../layouts/Dashboard.astro';
 
         const apiKey = devJson.data.sync_token;
 
-        // 3. If callback port is present, redirect to local MCP handshake receiver
-        if (callbackPort) {
+        // 3. If callback port is strictly validated loopback TCP port, redirect to local MCP receiver
+        if (validPort) {
           const origin = window.location.origin;
-          const targetUrl = `http://127.0.0.1:${callbackPort}/callback?api_key=${encodeURIComponent(apiKey)}&api_secret=${encodeURIComponent(apiSecret)}&api_url=${encodeURIComponent(origin)}`;
-          
+          const targetUrl = `http://127.0.0.1:${validPort}/callback?api_key=${encodeURIComponent(apiKey)}&api_secret=${encodeURIComponent(apiSecret)}&api_url=${encodeURIComponent(origin)}`;
+
           authorizeBtn.textContent = 'Connecting to client…';
           window.location.href = targetUrl;
           return;
@@ -263,6 +279,6 @@ import Dashboard from '../../layouts/Dashboard.astro';
     });
   }
 
-  init();
+  document.addEventListener('astro:page-load', init);
 </script>
 

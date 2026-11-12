@@ -9,10 +9,16 @@ import Dashboard from '../../layouts/Dashboard.astro';
 <script>
   import { createRoot } from 'react-dom/client';
   import { createElement, useState, useEffect } from 'react';
-  import { Atom } from 'loading-dev';
+  import { Atom } from '../../components/ui/LoadingDevSlot';
   import { supabase } from '../../lib/supabase';
-  import { decrypt } from '../../lib/crypto';
-  import type { Task, TaskBundle } from '../../lib/types';
+  import { fetchAndDecryptUserVault, VaultDecryptError } from '../../lib/vaultClient';
+  import {
+    requestCrossTabVaultSession,
+    clearVaultSession,
+    getVaultSession,
+    subscribeVaultLock,
+  } from '../../lib/vaultSession';
+  import type { Task } from '../../lib/types';
 
   function PasswordPrompt({ onSubmit, error, loading }: { onSubmit: (pwd: string) => void; error: string; loading: boolean }) {
     const [pwd, setPwd] = useState('');
@@ -137,8 +143,10 @@ import Dashboard from '../../layouts/Dashboard.astro';
     const [needsPassword, setNeedsPassword] = useState(false);
     const [passwordError, setPasswordError] = useState('');
     const [passwordLoading, setPasswordLoading] = useState(false);
+    const [requestError, setRequestError] = useState('');
 
     useEffect(() => {
+      let mounted = true;
       async function checkAuth() {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) {
@@ -146,44 +154,63 @@ import Dashboard from '../../layouts/Dashboard.astro';
           return;
         }
 
-        const storedPwd = sessionStorage.getItem('taskair_master_password');
-        if (storedPwd) {
-          await loadTasks(storedPwd);
+        const vaultSession = await requestCrossTabVaultSession(session.user.id);
+        if (!mounted) return;
+        if (vaultSession) {
+          await loadTasks({ cryptoKey: vaultSession.cryptoKey });
         } else {
           setNeedsPassword(true);
           setLoading(false);
         }
       }
+      const unsubscribeLock = subscribeVaultLock((reason) => {
+        if (!mounted) return;
+        setTasks([]);
+        setRequestError('');
+        setNeedsPassword(true);
+        setLoading(false);
+        if (reason === 'expired') {
+          setPasswordError('Vault locked after inactivity. Enter your master password to unlock.');
+        }
+      });
       checkAuth();
+      return () => {
+        mounted = false;
+        unsubscribeLock();
+      };
     }, []);
 
-    const loadTasks = async (pwd: string) => {
+    const loadTasks = async (authSecret: { password?: string; cryptoKey?: CryptoKey }) => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-
-        const { data, error } = await supabase
-          .from('sync_logs')
-          .select('encrypted_blob')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (error) throw error;
-
-        if (data && data.encrypted_blob) {
-          const decrypted = await decrypt(data.encrypted_blob as any, pwd);
-          const bundle = JSON.parse(decrypted) as TaskBundle;
-          setTasks(bundle.tasks || []);
-        } else {
-          setTasks([]);
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          window.location.href = '/login';
+          return;
         }
+
+        const result = await fetchAndDecryptUserVault({
+          accessToken: session.access_token,
+          userId: session.user.id,
+          password: authSecret.password,
+          cryptoKey: authSecret.cryptoKey,
+        });
+
+        setTasks(result.bundle?.tasks || []);
         setNeedsPassword(false);
-        sessionStorage.setItem('taskair_master_password', pwd);
+        setPasswordError('');
+        setRequestError('');
       } catch (err) {
         console.error(err);
-        setPasswordError('Failed to decrypt. Incorrect master password?');
-        setNeedsPassword(true);
-        sessionStorage.removeItem('taskair_master_password');
+        if (err instanceof VaultDecryptError) {
+          clearVaultSession({ reason: 'decrypt-error' });
+          setPasswordError(err.message || 'Failed to decrypt. Incorrect master password?');
+          setNeedsPassword(true);
+          setRequestError('');
+        } else {
+          setRequestError(
+            err instanceof Error ? err.message : 'Unable to fetch analytics data from server.'
+          );
+        }
       } finally {
         setLoading(false);
         setPasswordLoading(false);
@@ -193,8 +220,27 @@ import Dashboard from '../../layouts/Dashboard.astro';
     const handlePasswordSubmit = async (pwd: string) => {
       if (!pwd) return;
       setPasswordError('');
+      setRequestError('');
       setPasswordLoading(true);
-      await loadTasks(pwd);
+      await loadTasks({ password: pwd });
+    };
+
+    const handleRetry = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        window.location.href = '/login';
+        return;
+      }
+      const active =
+        getVaultSession(session.user.id) || (await requestCrossTabVaultSession(session.user.id));
+      if (!active) {
+        setRequestError('');
+        setNeedsPassword(true);
+        return;
+      }
+      setRequestError('');
+      setLoading(true);
+      await loadTasks({ cryptoKey: active.cryptoKey });
     };
 
     if (loading) {
@@ -222,6 +268,34 @@ import Dashboard from '../../layouts/Dashboard.astro';
         error: passwordError,
         loading: passwordLoading
       });
+    }
+
+    if (requestError) {
+      return createElement('div', {
+        style: {
+          background: 'var(--color-surface-card)',
+          border: '1px solid var(--color-hairline)',
+          borderRadius: 'var(--rounded-lg)',
+          padding: '28px',
+          maxWidth: '480px',
+          margin: '48px auto',
+          textAlign: 'center',
+        }
+      },
+        createElement('h2', {
+          className: 'display-sm',
+          style: { marginBottom: '8px', color: 'var(--color-ink)' }
+        }, 'Analytics Sync Unavailable'),
+        createElement('p', {
+          className: 'body-sm',
+          style: { color: 'var(--color-semantic-error)', marginBottom: '20px', lineHeight: '1.5' }
+        }, requestError),
+        createElement('button', {
+          className: 'btn-primary',
+          onClick: handleRetry,
+          style: { justifyContent: 'center', padding: '0 20px', height: '38px' }
+        }, 'Retry')
+      );
     }
 
     // Compute metrics
@@ -379,9 +453,26 @@ import Dashboard from '../../layouts/Dashboard.astro';
     );
   }
 
-  const container = document.getElementById('stats-app');
-  if (container) {
-    const root = createRoot(container);
-    root.render(createElement(StatsApp));
+  let activeStatsRoot: ReturnType<typeof createRoot> | null = null;
+
+  function mountStatsApp() {
+    const container = document.getElementById('stats-app');
+    if (!container) return;
+    activeStatsRoot?.unmount();
+    activeStatsRoot = createRoot(container);
+    activeStatsRoot.render(createElement(StatsApp));
   }
+
+  function unmountStatsApp() {
+    activeStatsRoot?.unmount();
+    activeStatsRoot = null;
+  }
+
+  const w = window as any;
+  if (!w.__ziphroStatsLifecycleBound) {
+    w.__ziphroStatsLifecycleBound = true;
+    document.addEventListener('astro:page-load', mountStatsApp);
+    document.addEventListener('astro:before-swap', unmountStatsApp);
+  }
+  mountStatsApp();
 </script>

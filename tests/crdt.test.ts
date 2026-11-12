@@ -6,9 +6,9 @@ import {
   mergeTasks,
   mergeSingleTask,
 } from '../packages/crdt/src/index.js';
-import type { Task } from '@taskair/types';
+import type { Task } from '@ziphro/types';
 
-describe('Deterministic Vector Clock & CRDT Merge Engine (@taskair/crdt)', () => {
+describe('Deterministic Vector Clock & CRDT Merge Engine (@ziphro/crdt)', () => {
   it('correctly compares vector clocks (dominance vs concurrency)', () => {
     expect(compareClocks({ a: 1 }, { a: 1 })).toBe('equal');
     expect(compareClocks({ a: 2, b: 1 }, { a: 1, b: 1 })).toBe('greater');

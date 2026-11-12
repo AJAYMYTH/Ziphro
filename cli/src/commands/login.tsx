@@ -24,7 +24,7 @@ function LoginUI(): React.ReactElement {
 
   useEffect(() => {
     if (stage === 'loading') {
-      const apiUrl = creds?.api_url ?? 'https://api-taskair.vercel.app';
+      const apiUrl = creds?.api_url ?? 'https://api-ziphro.vercel.app';
 
       (async () => {
         try {
@@ -125,7 +125,7 @@ function LoginUI(): React.ReactElement {
       >
         <Box marginBottom={1} justifyContent="space-between">
           <Text color={BRAND.orange} bold>
-            ✦ TaskAir Vault Authentication
+            ✦ Ziphro Vault Authentication
           </Text>
           <Text color={BRAND.muted}>E2EE AES-256-GCM</Text>
         </Box>
@@ -198,7 +198,7 @@ function LoginUI(): React.ReactElement {
 export function registerLogin(program: Command): void {
   program
     .command('login')
-    .description('Authenticate with TaskAir API (Zero-Knowledge)')
+    .description('Authenticate with Ziphro API (Zero-Knowledge)')
     .action(async () => {
       const { render } = await import('ink');
       render(React.createElement(LoginUI));

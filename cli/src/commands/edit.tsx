@@ -103,7 +103,7 @@ function EditUI({ id, updates }: EditUIProps): React.ReactElement {
 
           if (!syncPassword) {
             setSyncStatus('failed');
-            setSyncMessage('Encryption password required. Run "taskair sync --password <pwd>".');
+            setSyncMessage('Encryption password required. Run "ziphro sync --password <pwd>".');
             setTimeout(() => exit(), 3000);
             return;
           }

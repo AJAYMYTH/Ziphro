@@ -4,11 +4,12 @@ import { getDatabaseClient } from '../../lib/supabase';
 import { authenticateRequest } from '../../lib/auth';
 import { GoogleDriveProvider, DriveService } from '../../lib/drive';
 import { checkRateLimit, extractTrustedIp } from '../../lib/rateLimit';
+import { fetchUserSyncLog, resolveSyncRevision } from '../../lib/syncLogs';
 
 const ALLOWED_ORIGINS = [
-  'https://api-taskair.vercel.app',
-  'https://task-air.vercel.app',
-  'https://taskair.vercel.app',
+  'https://api-ziphro.vercel.app',
+  'https://ziphro.dev',
+  'https://ziphro.vercel.app',
   'http://localhost:4321',
   'http://localhost:3000',
 ];
@@ -92,11 +93,11 @@ export const POST: APIRoute = async ({ request }) => {
     let revision = parsedBody?.revision || 1;
 
     if (!blobToBackup) {
-      const { data: latestLog, error: logError } = await databaseClient
-        .from('sync_logs')
-        .select('encrypted_blob, checksum, revision')
-        .eq('user_id', userId)
-        .maybeSingle();
+      const { data: latestLog, error: logError } = await fetchUserSyncLog(databaseClient, userId, [
+        'encrypted_blob',
+        'checksum',
+        'revision',
+      ]);
 
       if (logError || !latestLog || !latestLog.encrypted_blob) {
         return new Response(
@@ -117,7 +118,7 @@ export const POST: APIRoute = async ({ request }) => {
 
       blobToBackup = latestLog.encrypted_blob;
       checksum = latestLog.checksum;
-      revision = Number(latestLog.revision) || 1;
+      revision = resolveSyncRevision(latestLog, 1);
     }
 
     let fileId: string;

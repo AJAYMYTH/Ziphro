@@ -1,14 +1,23 @@
 import {
   deriveAccountKeys,
+  deriveVaultCryptoKey,
+  importVaultCryptoKey,
   encryptWithAAD,
   decryptWithAAD,
   checksum,
   legacyDecrypt,
-} from '@taskair/crypto';
-import type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@taskair/types';
+} from '@ziphro/crypto';
+import type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@ziphro/types';
 
 export type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys };
-export { deriveAccountKeys, encryptWithAAD, decryptWithAAD, checksum };
+export {
+  deriveAccountKeys,
+  deriveVaultCryptoKey,
+  importVaultCryptoKey,
+  encryptWithAAD,
+  decryptWithAAD,
+  checksum,
+};
 
 /**
  * High-level encryption helper for web and API usage.
@@ -17,14 +26,14 @@ export { deriveAccountKeys, encryptWithAAD, decryptWithAAD, checksum };
  */
 export async function encrypt(
   plaintext: string,
-  passphraseOrKey: string | Uint8Array,
+  passphraseOrKey: string | Uint8Array | CryptoKey,
   meta?: EnvelopeMetadata
 ): Promise<EncryptedBlob> {
-  let encKey: Uint8Array;
+  let encKey: Uint8Array | CryptoKey;
 
   if (typeof passphraseOrKey === 'string') {
     // Derive isolated encryption key using email salt or userId
-    const salt = meta?.userId || 'taskair-default-user';
+    const salt = meta?.userId || 'ziphro-default-user';
     const keys = await deriveAccountKeys(passphraseOrKey, salt);
     encKey = keys.encKey;
   } else {
@@ -46,7 +55,7 @@ export async function encrypt(
  */
 export async function decrypt(
   blob: EncryptedBlob,
-  passphraseOrKey: string | Uint8Array,
+  passphraseOrKey: string | Uint8Array | CryptoKey,
   meta?: EnvelopeMetadata
 ): Promise<string> {
   if (typeof passphraseOrKey !== 'string') {
@@ -55,7 +64,7 @@ export async function decrypt(
 
   // Attempt modern AAD decryption with derived encKey
   try {
-    const salt = meta?.userId || 'taskair-default-user';
+    const salt = meta?.userId || 'ziphro-default-user';
     const keys = await deriveAccountKeys(passphraseOrKey, salt);
     return await decryptWithAAD(blob, keys.encKey, meta);
   } catch {

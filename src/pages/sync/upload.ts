@@ -4,11 +4,12 @@ import { getDatabaseClient } from '../../lib/supabase';
 import { authenticateRequest } from '../../lib/auth';
 import { DriveService } from '../../lib/drive';
 import { checkRateLimit, extractTrustedIp } from '../../lib/rateLimit';
+import { fetchUserSyncLog, resolveSyncRevision, upsertUserSyncLog } from '../../lib/syncLogs';
 
 const ALLOWED_ORIGINS = [
-  'https://api-taskair.vercel.app',
-  'https://task-air.vercel.app',
-  'https://taskair.vercel.app',
+  'https://api-ziphro.vercel.app',
+  'https://ziphro.dev',
+  'https://ziphro.vercel.app',
   'http://localhost:4321',
   'http://localhost:3000',
 ];
@@ -268,15 +269,15 @@ export const POST: APIRoute = async ({ request }) => {
     const databaseClient = getDatabaseClient(request.headers.get('Authorization') || '');
 
     // Check for concurrency conflict & monotonic revision rollback protection (SEC-05)
-    const { data: current } = await databaseClient
-      .from('sync_logs')
-      .select('checksum, revision')
-      .eq('user_id', userId)
-      .maybeSingle();
+    const { data: current } = await fetchUserSyncLog(databaseClient, userId, [
+      'checksum',
+      'revision',
+      'encrypted_blob',
+    ]);
+
+    const currentRev = current ? resolveSyncRevision(current, 1) : 0;
 
     if (current) {
-      const currentRev = Number(current.revision) || 1;
-
       if (expected_checksum && current.checksum !== expected_checksum) {
         return new Response(
           JSON.stringify({
@@ -321,7 +322,7 @@ export const POST: APIRoute = async ({ request }) => {
       }
     }
 
-    const nextRevision = (Number(current?.revision) || 0) + 1;
+    const nextRevision = currentRev + 1;
 
     // Resolve or create device record to satisfy foreign key constraint
     let finalDeviceId = device_id;
@@ -397,22 +398,20 @@ export const POST: APIRoute = async ({ request }) => {
     );
 
     // Upsert the sync log with the monotonic revision
-    const { data, error } = await databaseClient
-      .from('sync_logs')
-      .upsert(
-        {
-          user_id: userId,
-          device_id: finalDeviceId,
-          file_id: gdriveFileId,
-          checksum,
-          encrypted_blob,
-          revision: nextRevision,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'user_id' }
-      )
-      .select()
-      .single();
+    const now = new Date().toISOString();
+    const { data, error } = await upsertUserSyncLog(
+      databaseClient,
+      {
+        user_id: userId,
+        device_id: finalDeviceId,
+        file_id: gdriveFileId,
+        checksum,
+        encrypted_blob: { ...(encrypted_blob as Record<string, any>), revision: nextRevision },
+        revision: nextRevision,
+        updated_at: now,
+      },
+      { selectSingle: true }
+    );
 
     if (error) {
       return new Response(
@@ -430,9 +429,9 @@ export const POST: APIRoute = async ({ request }) => {
     const responsePayload = {
       success: true,
       data: {
-        revision: data.revision || nextRevision,
+        revision: resolveSyncRevision(data, nextRevision),
         payloadHash: checksum,
-        updatedAt: data.updated_at,
+        updatedAt: data?.updated_at || now,
         user_id: userId,
         device_id: finalDeviceId,
         file_id: gdriveFileId,

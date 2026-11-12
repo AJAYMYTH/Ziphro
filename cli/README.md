@@ -1,8 +1,8 @@
-# TaskAir CLI ✦
+# Ziphro CLI ✦
 
 > Space-themed, privacy-first task management CLI with zero-knowledge, client-side end-to-end encryption.
 
-TaskAir CLI is the developer's command-line interface for the TaskAir ecosystem. It features a stunning space-themed terminal UI built with [Ink](https://github.com/vadimdemedes/ink) and React, zero-knowledge client-side E2E encryption using AES-256-GCM, and seamless cloud synchronization with Supabase.
+Ziphro CLI is the developer's command-line interface for the Ziphro ecosystem. It features a stunning space-themed terminal UI built with [Ink](https://github.com/vadimdemedes/ink) and React, zero-knowledge client-side E2E encryption using AES-256-GCM, and seamless cloud synchronization with Supabase.
 
 ---
 
@@ -11,45 +11,45 @@ TaskAir CLI is the developer's command-line interface for the TaskAir ecosystem.
 Install the package globally via npm:
 
 ```bash
-npm install -g taskair-cli
+npm install -g ziphro-cli
 ```
 
 ---
 
 ## 🪐 Setup & Configuration
 
-Before managing your tasks, you need to configure the CLI to point to your TaskAir Web server and authenticate.
+Before managing your tasks, you need to configure the CLI to point to your Ziphro Web server and authenticate.
 
 ### 1. Configure & Authenticate
 
 Run the configuration command and follow the prompt to open the browser for authentication:
 
 ```bash
-taskair config
+ziphro config
 ```
 
-After running the command, a web browser window will open automatically. Complete your sign-in or enter your Master Password on the website to link your CLI terminal. The API URL is automatically preconfigured to point to our production endpoint (`https://api-taskair.vercel.app`).
+After running the command, a web browser window will open automatically. Complete your sign-in or enter your Master Password on the website to link your CLI terminal. The API URL is automatically preconfigured to point to our production endpoint (`https://api-ziphro.vercel.app`).
 
 ### 2. Verify Session
 
 You can check your configuration and login status at any time:
 
 ```bash
-taskair whoami
+ziphro whoami
 ```
 
 ---
 
 ## ⌨️ Command Reference
 
-TaskAir CLI provides a complete set of commands to manage, filter, analyze, and sync your tasks.
+Ziphro CLI provides a complete set of commands to manage, filter, analyze, and sync your tasks.
 
 ### 1. Add a Task
 
 Create a new task with options for priority, due date, and tags.
 
 ```bash
-taskair add "Launch satellite orbit phase 1" --priority high --tags "space,work" --due "2026-07-01"
+ziphro add "Launch satellite orbit phase 1" --priority high --tags "space,work" --due "2026-07-01"
 ```
 
 *   **Alias**: `-a`
@@ -64,10 +64,10 @@ View your tasks in a table or list format with optional status and priority filt
 
 ```bash
 # List all pending high priority tasks
-taskair list --status pending --priority high
+ziphro list --status pending --priority high
 
 # List tasks in JSON format for scripting/exporting
-taskair list --format json
+ziphro list --format json
 ```
 
 *   **Alias**: `-l`
@@ -82,7 +82,7 @@ taskair list --format json
 Complete a task and optionally add a completion note.
 
 ```bash
-taskair done <task-id-prefix> --note "Orbit established successfully."
+ziphro done <task-id-prefix> --note "Orbit established successfully."
 ```
 
 *   **Alias**: `-d`
@@ -94,7 +94,7 @@ taskair done <task-id-prefix> --note "Orbit established successfully."
 Modify any field of an existing task using its ID.
 
 ```bash
-taskair edit <task-id-prefix> --priority high --tags "milestone,space"
+ziphro edit <task-id-prefix> --priority high --tags "milestone,space"
 ```
 
 *   **Alias**: `-e`
@@ -111,7 +111,7 @@ taskair edit <task-id-prefix> --priority high --tags "milestone,space"
 Remove a task from your database. By default, this will ask for confirmation unless the `--force` flag is passed.
 
 ```bash
-taskair remove <task-id-prefix> --force
+ziphro remove <task-id-prefix> --force
 ```
 
 *   **Alias**: `-r`
@@ -123,7 +123,7 @@ taskair remove <task-id-prefix> --force
 Push local offline changes and pull updates from your Supabase cloud database.
 
 ```bash
-taskair sync --password <your-master-password>
+ziphro sync --password <your-master-password>
 ```
 
 *   **Options**:
@@ -135,7 +135,7 @@ taskair sync --password <your-master-password>
 See task counts, priority breakdowns, and completion rate progress bars directly in your terminal:
 
 ```bash
-taskair stats
+ziphro stats
 ```
 
 ### 8. Export Tasks
@@ -143,7 +143,7 @@ taskair stats
 Export your entire task database to JSON, CSV, or Markdown format.
 
 ```bash
-taskair export --format csv --output ./tasks_backup.csv
+ziphro export --format csv --output ./tasks_backup.csv
 ```
 
 *   **Options**:
@@ -155,14 +155,14 @@ taskair export --format csv --output ./tasks_backup.csv
 End your session and clear local access tokens:
 
 ```bash
-taskair logout
+ziphro logout
 ```
 
 ---
 
 ## 🔒 Security Architecture
 
-TaskAir is built on **zero-knowledge architecture**:
+Ziphro is built on **zero-knowledge architecture**:
 1.  **Local Storage**: Tasks are stored locally on your machine.
 2.  **Client-side Encryption**: During sync, your tasks are serialized into a JSON bundle, encrypted using **AES-256-GCM** with a key derived from your **Master Password** via PBKDF2.
 3.  **Encrypted Sync**: The encrypted ciphertext along with a SHA-256 checksum is uploaded to the Supabase Cloud.

@@ -3,9 +3,9 @@ import { join } from 'path';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 import type { Task, LocalStore, SyncQueueItem } from './types.js';
-import { TASKAIR_DIR } from './auth.js';
+import { ZIPHRO_DIR } from './auth.js';
 
-const STORE_FILE = join(TASKAIR_DIR, 'tasks.json');
+const STORE_FILE = join(ZIPHRO_DIR, 'tasks.json');
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 
@@ -16,8 +16,8 @@ function defaultStore(): LocalStore {
 // ─── Read / Write (SEC-04: Atomic writes with POSIX 0o700/0o600 permissions) ───
 
 function ensureDir(): void {
-  if (!existsSync(TASKAIR_DIR)) {
-    mkdirSync(TASKAIR_DIR, { recursive: true, mode: 0o700 });
+  if (!existsSync(ZIPHRO_DIR)) {
+    mkdirSync(ZIPHRO_DIR, { recursive: true, mode: 0o700 });
   }
 }
 
@@ -47,7 +47,7 @@ function readStore(): LocalStore {
 }
 
 function writeStore(store: LocalStore): void {
-  writeStoreSecurely(TASKAIR_DIR, STORE_FILE, store);
+  writeStoreSecurely(ZIPHRO_DIR, STORE_FILE, store);
 }
 
 // ─── Task Operations ─────────────────────────────────────────────────────────

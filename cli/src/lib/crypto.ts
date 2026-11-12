@@ -4,8 +4,8 @@ import {
   decryptWithAAD,
   checksum,
   legacyDecrypt,
-} from '@taskair/crypto';
-import type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@taskair/types';
+} from '@ziphro/crypto';
+import type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@ziphro/types';
 
 export type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys };
 export { deriveAccountKeys, encryptWithAAD, decryptWithAAD, checksum, legacyDecrypt };
@@ -21,7 +21,7 @@ export async function encrypt(
   let encKey: Uint8Array;
 
   if (typeof passphraseOrKey === 'string') {
-    const salt = meta?.userId || 'taskair-cli-user';
+    const salt = meta?.userId || 'ziphro-cli-user';
     const keys = await deriveAccountKeys(passphraseOrKey, salt);
     encKey = keys.encKey;
   } else {
@@ -50,7 +50,7 @@ export async function decrypt(
   }
 
   try {
-    const salt = meta?.userId || 'taskair-cli-user';
+    const salt = meta?.userId || 'ziphro-cli-user';
     const keys = await deriveAccountKeys(passphraseOrKey, salt);
     return await decryptWithAAD(blob, keys.encKey, meta);
   } catch {

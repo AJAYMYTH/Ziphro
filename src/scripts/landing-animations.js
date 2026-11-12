@@ -20,7 +20,7 @@ function initLandingAnimations() {
     };
 
     try {
-      // Line 1: Command 1 (taskair add...)
+      // Line 1: Command 1 (ziphro add...)
       const line1 = lines[0];
       line1.style.display = 'block';
       const type1 = line1.querySelector('.term-type');
@@ -37,7 +37,7 @@ function initLandingAnimations() {
       await new Promise(r => setTimeout(r, 800));
       lines[3].style.display = 'block';
 
-      // Line 5: Command 2 (taskair list)
+      // Line 5: Command 2 (ziphro list)
       const line5 = lines[4];
       line5.style.display = 'block';
       const type5 = line5.querySelector('.term-type');

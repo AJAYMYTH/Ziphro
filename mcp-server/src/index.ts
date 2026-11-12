@@ -19,10 +19,10 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const TASKAIR_DIR = path.join(homedir(), '.taskair');
-const MCP_CONFIG_FILE = path.join(TASKAIR_DIR, 'mcp.json');
-const CLI_CREDENTIALS_FILE = path.join(TASKAIR_DIR, 'credentials');
-const SEED_FILE = path.join(TASKAIR_DIR, '.seed');
+const ZIPHRO_DIR = path.join(homedir(), '.ziphro');
+const MCP_CONFIG_FILE = path.join(ZIPHRO_DIR, 'mcp.json');
+const CLI_CREDENTIALS_FILE = path.join(ZIPHRO_DIR, 'credentials');
+const SEED_FILE = path.join(ZIPHRO_DIR, '.seed');
 
 // Helper to load .env manually
 function loadEnv() {
@@ -59,7 +59,7 @@ function loadEnv() {
 }
 loadEnv();
 
-// ─── Machine Key Decryption Helper (for ~/.taskair/credentials fallback) ─────
+// ─── Machine Key Decryption Helper (for ~/.ziphro/credentials fallback) ─────
 
 function getMachineKey(): Buffer | null {
   try {
@@ -68,7 +68,7 @@ function getMachineKey(): Buffer | null {
     if (seed.length < 32) return null;
     const user = userInfo?.()?.username || 'user';
     const host = hostname() || 'local';
-    const info = `taskair-vault-v2-${user}-${host}-${process.platform}`;
+    const info = `ziphro-vault-v2-${user}-${host}-${process.platform}`;
     return Buffer.from(hkdfSync('sha256', seed, Buffer.alloc(0), Buffer.from(info), 32));
   } catch {
     return null;
@@ -144,8 +144,8 @@ function readMcpConfigFile(): { apiKey?: string; apiSecret?: string; apiUrl?: st
 
 function writeMcpConfigFile(data: { api_key: string; api_secret: string; api_url: string }): void {
   try {
-    if (!fs.existsSync(TASKAIR_DIR)) {
-      fs.mkdirSync(TASKAIR_DIR, { recursive: true, mode: 0o700 });
+    if (!fs.existsSync(ZIPHRO_DIR)) {
+      fs.mkdirSync(ZIPHRO_DIR, { recursive: true, mode: 0o700 });
     }
     fs.writeFileSync(MCP_CONFIG_FILE, JSON.stringify(data, null, 2), { mode: 0o600 });
   } catch (err) {
@@ -159,7 +159,7 @@ async function runBrowserAuth(apiUrl: string) {
   const DEFAULT_PORT = 3456;
 
   console.error('\n' + '='.repeat(68));
-  console.error('  ✦ TaskAir MCP — Trusted AI Agent Authorization');
+  console.error('  ✦ Ziphro MCP — Trusted AI Agent Authorization');
   console.error('='.repeat(68));
   console.error('Starting local handshake receiver...\n');
 
@@ -203,7 +203,7 @@ async function runBrowserAuth(apiUrl: string) {
           <html>
           <head>
             <meta charset="utf-8" />
-            <title>TaskAir MCP — Authorized</title>
+            <title>Ziphro MCP — Authorized</title>
             <style>
               body {
                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -255,7 +255,7 @@ async function runBrowserAuth(apiUrl: string) {
             <div class="box">
               <div class="badge">E2E Zero-Knowledge Connected</div>
               <h1>Trusted AI Agent Authorized</h1>
-              <p>TaskAir MCP has received your zero-knowledge API Key and Vault Secret. You can now close this browser tab and return to your terminal.</p>
+              <p>Ziphro MCP has received your zero-knowledge API Key and Vault Secret. You can now close this browser tab and return to your terminal.</p>
               <button class="btn" onclick="window.close()">Close Window</button>
             </div>
           </body>
@@ -265,7 +265,7 @@ async function runBrowserAuth(apiUrl: string) {
         console.error('\n' + '✔'.repeat(3) + ' Successfully authorized AI agent!');
         console.error(`✔ Credentials saved securely to: ${MCP_CONFIG_FILE}`);
         console.error(`✔ API Key: ${apiKey.slice(0, 16)}...`);
-        console.error('✔ You can now run TaskAir MCP in Claude Desktop, Cursor, or CLI without passwords!\n');
+        console.error('✔ You can now run Ziphro MCP in Claude Desktop, Cursor, or CLI without passwords!\n');
 
         setTimeout(() => {
           server.close();
@@ -311,7 +311,7 @@ async function runBrowserAuth(apiUrl: string) {
   server.listen(DEFAULT_PORT, '127.0.0.1', () => {
     const addr = server.address() as any;
     const port = addr.port;
-    const authUrl = `${apiUrl.replace(/\/$/, '')}/mcp/authorize?port=${port}&client=TaskAir%20MCP`;
+    const authUrl = `${apiUrl.replace(/\/$/, '')}/mcp/authorize?port=${port}&client=Ziphro%20MCP`;
 
     console.error(`1. Opening your browser to authorize your AI agent:`);
     console.error(`   👉  ${authUrl}\n`);
@@ -387,19 +387,19 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 
 // 1. Resolve API URL
-const DEFAULT_API_URL = 'https://api-taskair.vercel.app';
-const TASKAIR_API = (
+const DEFAULT_API_URL = 'https://api-ziphro.vercel.app';
+const ZIPHRO_API = (
   cliApiUrl ||
-  process.env.TASKAIR_API ||
-  process.env.TASKAIR_API_URL ||
+  process.env.ZIPHRO_API ||
+  process.env.ZIPHRO_API_URL ||
   readMcpConfigFile()?.apiUrl ||
   readCliCredentials()?.apiUrl ||
   DEFAULT_API_URL
 ).replace(/\/$/, '');
 
-// If user ran `taskair-mcp auth`, run browser pairing flow
+// If user ran `ziphro-mcp auth`, run browser pairing flow
 if (isAuthCommand) {
-  runBrowserAuth(TASKAIR_API);
+  runBrowserAuth(ZIPHRO_API);
 } else {
   startMcpServer();
 }
@@ -409,34 +409,34 @@ async function startMcpServer() {
   const mcpConfigFile = readMcpConfigFile();
   const cliCreds = readCliCredentials();
 
-  const TASKAIR_API_KEY =
+  const ZIPHRO_API_KEY =
     cliApiKey ||
-    process.env.TASKAIR_API_KEY ||
-    process.env.TASKAIR_TOKEN ||
+    process.env.ZIPHRO_API_KEY ||
+    process.env.ZIPHRO_TOKEN ||
     mcpConfigFile?.apiKey ||
     cliCreds?.apiKey ||
     '';
 
-  const TASKAIR_API_SECRET =
+  const ZIPHRO_API_SECRET =
     cliApiSecret ||
-    process.env.TASKAIR_API_SECRET ||
-    process.env.TASKAIR_PASSWORD ||
+    process.env.ZIPHRO_API_SECRET ||
+    process.env.ZIPHRO_PASSWORD ||
     mcpConfigFile?.apiSecret ||
     cliCreds?.apiSecret ||
     '';
 
-  if (!TASKAIR_API_KEY || !TASKAIR_API_SECRET) {
+  if (!ZIPHRO_API_KEY || !ZIPHRO_API_SECRET) {
     console.error('\n' + '='.repeat(68));
-    console.error('  ✦ TaskAir MCP Server — Authentication Required');
+    console.error('  ✦ Ziphro MCP Server — Authentication Required');
     console.error('='.repeat(68));
-    console.error('No credentials found. TaskAir MCP uses zero-knowledge API Key & Secret');
+    console.error('No credentials found. Ziphro MCP uses zero-knowledge API Key & Secret');
     console.error('pairing. Your master password is NEVER asked for or stored.\n');
     console.error('To authorize your AI agent in one step, run:');
-    console.error('  👉  npx taskair-mcp auth\n');
+    console.error('  👉  npx ziphro-mcp auth\n');
     console.error('Or set environment variables in your client config:');
-    console.error('  TASKAIR_API_KEY="ta_live_..."');
-    console.error('  TASKAIR_API_SECRET="ts_live_..."');
-    console.error(`  TASKAIR_API="${TASKAIR_API}"`);
+    console.error('  ZIPHRO_API_KEY="zp_live_..."');
+    console.error('  ZIPHRO_API_SECRET="zs_live_..."');
+    console.error(`  ZIPHRO_API="${ZIPHRO_API}"`);
     console.error('='.repeat(68) + '\n');
     process.exit(1);
   }
@@ -462,10 +462,10 @@ async function startMcpServer() {
 
   async function fetchTasks(): Promise<{ tasks: Task[]; version: string }> {
     try {
-      const res = await fetch(`${TASKAIR_API}/api/v1/tasks`, {
+      const res = await fetch(`${ZIPHRO_API}/api/v1/tasks`, {
         method: 'GET',
         headers: {
-          Authorization: `Bearer ${TASKAIR_API_KEY}`,
+          Authorization: `Bearer ${ZIPHRO_API_KEY}`,
           'Content-Type': 'application/json',
         },
       });
@@ -491,7 +491,7 @@ async function startMcpServer() {
         currentRevision = json.data.revision;
       }
 
-      const decrypted = await decrypt(json.data.encrypted_blob, TASKAIR_API_SECRET, {
+      const decrypted = await decrypt(json.data.encrypted_blob, ZIPHRO_API_SECRET, {
         userId: currentUserId,
         revision: currentRevision,
         version: 2,
@@ -516,16 +516,16 @@ async function startMcpServer() {
 
       const plaintext = JSON.stringify(bundle);
       const blobChecksum = checksum(plaintext);
-      const blob = await encrypt(plaintext, TASKAIR_API_SECRET, {
+      const blob = await encrypt(plaintext, ZIPHRO_API_SECRET, {
         userId: currentUserId || 'mcp',
         revision: currentRevision,
         version: 2,
       });
 
-      const res = await fetch(`${TASKAIR_API}/api/v1/tasks`, {
+      const res = await fetch(`${ZIPHRO_API}/api/v1/tasks`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${TASKAIR_API_KEY}`,
+          Authorization: `Bearer ${ZIPHRO_API_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -554,8 +554,8 @@ async function startMcpServer() {
 
   const server = new Server(
     {
-      name: 'taskair-mcp',
-      version: '2.0.0',
+      name: 'ziphro-mcp',
+      version: '2.0.0-preview.1',
     },
     {
       capabilities: {
@@ -847,7 +847,7 @@ async function startMcpServer() {
           const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
           const responseText = [
-            `✦ TaskAir Dashboard Metrics ✦`,
+            `✦ Ziphro Dashboard Metrics ✦`,
             `------------------------------`,
             `Total Tasks:     ${total}`,
             `Completed:       ${completed} (${completionRate}%)`,
@@ -1094,5 +1094,5 @@ async function startMcpServer() {
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.error('TaskAir MCP server running on stdio');
+  console.error('Ziphro MCP server running on stdio');
 }

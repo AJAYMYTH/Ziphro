@@ -1,17 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
+import ZiphroLogo from '../components/ZiphroLogo.astro';
 ---
 
-<Base title="Live Demo" description="Try TaskAir's Kanban dashboard with pre-populated tasks — no login required.">
+<Base title="Live Demo" description="Try Ziphro's Kanban dashboard with pre-populated tasks — no login required.">
   <div style="display: flex; flex-direction: column; min-height: 100vh; background: var(--color-canvas);">
 
     <!-- Nav -->
     <header style="position: sticky; top: 0; z-index: 50; background: var(--color-header-bg, rgba(9, 9, 8, 0.92)); backdrop-filter: blur(12px); border-bottom: 1px solid var(--color-hairline); height: 64px;">
       <div style="max-width: 1200px; margin: 0 auto; padding: 0 var(--space-lg); height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px;">
         <div style="display: flex; align-items: center; gap: 12px;">
-          <a href="/" class="text-logo">
-            <span class="text-logo-brand">Task<span class="text-logo-accent">Air</span></span>
-            <span class="text-logo-spark">✦</span>
+          <a href="/" style="text-decoration: none; display: inline-flex; align-items: center;">
+            <ZiphroLogo size="sm" showBadge={false} />
           </a>
           <span style="color: var(--color-hairline-strong); font-size: 16px;">/</span>
           <span style="font-size: 14px; font-weight: 500; color: var(--color-ink);">demo</span>
@@ -47,7 +47,7 @@ import Base from '../layouts/Base.astro';
   // Pre-populated demo tasks
   const DEMO_TASKS: Task[] = [
     {
-      id: 'demo-001', description: 'Ship TaskAir v2.0 with CRDT synchronization to production', priority: 'high', status: 'in_progress',
+      id: 'demo-001', description: 'Ship Ziphro v2.0 with CRDT synchronization to production', priority: 'high', status: 'in_progress',
       tags: ['release', 'backend'], due_date: new Date(Date.now() + 86400000).toISOString(),
       created_at: new Date(Date.now() - 86400000 * 3).toISOString(), updated_at: new Date().toISOString(),
       device_id: 'demo', vector_clock: {}
@@ -65,7 +65,7 @@ import Base from '../layouts/Base.astro';
       device_id: 'demo', vector_clock: {}
     },
     {
-      id: 'demo-004', description: 'Publish interactive TUI command deck in taskair-cli', priority: 'medium', status: 'pending',
+      id: 'demo-004', description: 'Publish interactive TUI command deck in ziphro-cli', priority: 'medium', status: 'pending',
       tags: ['cli', 'ink'],
       created_at: new Date(Date.now() - 86400000 * 4).toISOString(), updated_at: new Date().toISOString(),
       device_id: 'demo', vector_clock: {}
@@ -95,7 +95,7 @@ import Base from '../layouts/Base.astro';
       device_id: 'demo', vector_clock: {}
     },
     {
-      id: 'demo-009', description: 'Publish packages to npm registry (@taskair/crypto, @taskair/crdt)', priority: 'low', status: 'pending',
+      id: 'demo-009', description: 'Publish packages to npm registry (@ziphro/crypto, @ziphro/crdt)', priority: 'low', status: 'pending',
       tags: ['npm', 'packages'],
       created_at: new Date(Date.now() - 86400000 * 1).toISOString(), updated_at: new Date().toISOString(),
       device_id: 'demo', vector_clock: {}

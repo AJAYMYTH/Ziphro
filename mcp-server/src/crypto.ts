@@ -4,8 +4,8 @@ import {
   decryptWithAAD,
   checksum,
   legacyDecrypt,
-} from '@taskair/crypto';
-import type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@taskair/types';
+} from '@ziphro/crypto';
+import type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys } from '@ziphro/types';
 
 export type { EncryptedBlob, EnvelopeMetadata, DerivedAccountKeys };
 export { deriveAccountKeys, encryptWithAAD, decryptWithAAD, checksum, legacyDecrypt };
@@ -20,9 +20,9 @@ export function normalizeKeyOrSecret(secretOrPass: string | Uint8Array): Uint8Ar
 
   const trimmed = secretOrPass.trim();
 
-  // If prefixed with ts_live_
-  if (trimmed.startsWith('ts_live_')) {
-    const hex = trimmed.slice('ts_live_'.length);
+  // If prefixed with zs_live_
+  if (trimmed.startsWith('zs_live_')) {
+    const hex = trimmed.slice('zs_live_'.length);
     if (hex.length === 64) {
       return new Uint8Array(Buffer.from(hex, 'hex'));
     }
@@ -47,7 +47,7 @@ export function normalizeKeyOrSecret(secretOrPass: string | Uint8Array): Uint8Ar
 
 /**
  * Async MCP encryption helper with AAD (SEC-05, SEC-06).
- * Accepts raw 32-byte Uint8Array, ts_live_ hex secret, base64 key, or passphrase.
+ * Accepts raw 32-byte Uint8Array, zs_live_ hex secret, base64 key, or passphrase.
  */
 export async function encrypt(
   plaintext: string,
@@ -58,7 +58,7 @@ export async function encrypt(
   let encKey: Uint8Array;
 
   if (typeof normalized === 'string') {
-    const salt = meta?.userId || 'taskair-mcp-user';
+    const salt = meta?.userId || 'ziphro-mcp-user';
     const keys = await deriveAccountKeys(normalized, salt);
     encKey = keys.encKey;
   } else {
@@ -118,7 +118,7 @@ export async function decrypt(
 
   // Fallback for passphrase string
   try {
-    const salt = meta?.userId || 'taskair-mcp-user';
+    const salt = meta?.userId || 'ziphro-mcp-user';
     const keys = await deriveAccountKeys(normalized, salt);
     return await decryptWithAAD(blob, keys.encKey, meta);
   } catch {

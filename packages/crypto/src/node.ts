@@ -11,7 +11,7 @@ import type {
   EncryptedBlob,
   EnvelopeMetadata,
   DerivedAccountKeys,
-} from '@taskair/types';
+} from '@ziphro/types';
 
 const pbkdf2Async = promisify(pbkdf2);
 const hkdfAsync = promisify(hkdf);
@@ -24,8 +24,8 @@ const PBKDF2_ITERATIONS_V1 = 100_000;
  * Derives separated authentication and encryption keys from a user's master passphrase.
  * The master passphrase NEVER leaves the client.
  * 
- * - authSecret: sent to server/Supabase for authentication (HKDF info: 'taskair-auth-v2')
- * - encKey: kept strictly on client for payload encryption (HKDF info: 'taskair-encryption-v2')
+ * - authSecret: sent to server/Supabase for authentication (HKDF info: 'ziphro-auth-v2')
+ * - encKey: kept strictly on client for payload encryption (HKDF info: 'ziphro-encryption-v2')
  */
 export async function deriveAccountKeys(
   passphrase: string,
@@ -44,7 +44,7 @@ export async function deriveAccountKeys(
     'sha256',
     masterKey,
     Buffer.alloc(0),
-    Buffer.from('taskair-auth-v2'),
+    Buffer.from('ziphro-auth-v2'),
     KEY_LENGTH
   )) as ArrayBuffer;
 
@@ -52,7 +52,7 @@ export async function deriveAccountKeys(
     'sha256',
     masterKey,
     Buffer.alloc(0),
-    Buffer.from('taskair-encryption-v2'),
+    Buffer.from('ziphro-encryption-v2'),
     KEY_LENGTH
   )) as ArrayBuffer;
 
@@ -165,7 +165,7 @@ export async function legacyEncrypt(
     'sha256',
     masterKey,
     Buffer.alloc(0),
-    Buffer.from('taskair-encryption'),
+    Buffer.from('ziphro-encryption'),
     KEY_LENGTH
   )) as ArrayBuffer;
   const encKey = Buffer.from(encKeyBuf);
@@ -222,7 +222,7 @@ export async function legacyDecrypt(
       'sha256',
       masterKey,
       Buffer.alloc(0),
-      Buffer.from('taskair-encryption'),
+      Buffer.from('ziphro-encryption'),
       KEY_LENGTH
     )) as ArrayBuffer;
     encKey = Buffer.from(encKeyBuf);
@@ -230,7 +230,7 @@ export async function legacyDecrypt(
     // V1 legacy SHA-256 HKDF-like digest
     const hash = createHash('sha256');
     hash.update(masterKey);
-    hash.update('taskair-encryption');
+    hash.update('ziphro-encryption');
     encKey = hash.digest();
   }
 

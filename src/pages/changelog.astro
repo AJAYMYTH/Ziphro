@@ -3,15 +3,17 @@ import Base from '../layouts/Base.astro';
 
 const releases = [
   {
-    version: 'v2.0.0',
+    version: 'v2.0.0-preview.1',
     date: 'November 2026',
-    tag: 'Latest',
+    tag: 'Preview',
     changes: [
-      { type: '🔒', label: 'Security', text: 'Audited zero-knowledge boundary with 600k PBKDF2 iterations and HKDF dual subkeys' },
+      { type: '🏷️', label: 'Brand', text: 'New ANSI Shadow Ziphro ASCII logo, OG preview artwork, and unified #f54e00 palette across web, CLI, and MCP' },
+      { type: '🔐', label: 'Auth', text: 'New split-screen Login / Sign-Up experience with plain-English zero-knowledge password recovery notice' },
+      { type: '📦', label: 'Packages', text: 'Standalone bundled CLI & MCP packages published under @preview tag: ziphro-cli and ziphro-mcp (with @ziphro/crypto, @ziphro/crdt, and @ziphro/types inlined)' },
+      { type: '🔒', label: 'Security', text: 'Audited zero-knowledge boundary with 600k PBKDF2 iterations, HKDF dual subkeys, and session vault unlock' },
       { type: '🛡️', label: 'Security', text: 'AES-256-GCM authenticated encryption with tamper-proof AAD envelope binding' },
       { type: '⚡', label: 'Sync', text: 'Deterministic Element-Wise LWW CRDT merge engine across Web, CLI, and MCP' },
-      { type: '🖥️', label: 'CLI', text: 'New interactive terminal TUI dashboard built with Ink and Commander' },
-      { type: '🎨', label: 'Design', text: 'Complete Cursor Design System overhaul with warm cream floor and hairlines' },
+      { type: '🖥️', label: 'CLI', text: 'New interactive terminal TUI dashboard built with Ink, Commander, and prerelease-aware self-upgrade' },
     ]
   },
   {
@@ -48,11 +50,11 @@ const releases = [
     date: 'April 2026',
     tag: '',
     changes: [
-      { type: '🚀', label: 'Launch', text: 'Initial public release of TaskAir' },
+      { type: '🚀', label: 'Launch', text: 'Initial public release of Ziphro' },
       { type: '✨', label: 'New', text: 'AES-256-GCM end-to-end encryption with PBKDF2 key derivation' },
       { type: '✨', label: 'New', text: 'Kanban board with drag-and-drop support' },
-      { type: '✨', label: 'New', text: 'CLI (taskair-cli) published to npm' },
-      { type: '✨', label: 'New', text: 'MCP server (taskair-mcp) published to npm — 5 AI tools' },
+      { type: '✨', label: 'New', text: 'CLI (ziphro-cli) published to npm' },
+      { type: '✨', label: 'New', text: 'MCP server (ziphro-mcp) published to npm — 5 AI tools' },
       { type: '✨', label: 'New', text: 'Google Drive appdata backup integration' },
       { type: '✨', label: 'New', text: 'Supabase backend with RLS row-level security' },
     ]
@@ -60,7 +62,7 @@ const releases = [
 ];
 ---
 
-<Base title="Changelog" description="TaskAir release history — see what's new in each version.">
+<Base title="Changelog" description="Ziphro release history — see what's new in each version.">
   <div style="max-width: 760px; margin: 0 auto; padding: var(--space-5xl) var(--space-lg);">
 
     <a href="/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-mute); text-decoration: none; margin-bottom: var(--space-xl); transition: color 0.15s ease;"
@@ -73,7 +75,7 @@ const releases = [
       <div class="badge badge-accent" style="margin-bottom: var(--space-md);">
         <span class="caption-mono">Changelog</span>
       </div>
-      <h1 class="display-lg" style="margin-bottom: var(--space-sm); color: var(--color-ink);">What's new in TaskAir</h1>
+      <h1 class="display-lg" style="margin-bottom: var(--space-sm); color: var(--color-ink);">What's new in Ziphro</h1>
       <p class="body-lg" style="color: var(--color-body);">Release notes, security improvements, and feature updates. Latest first.</p>
     </div>
 
@@ -111,7 +113,7 @@ const releases = [
 
     <div style="text-align: center; padding: var(--space-xl); background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--rounded-lg);">
       <p style="font-size: 14px; color: var(--color-body); margin-bottom: 12px;">All releases are tagged on GitHub. Star the repository to track updates.</p>
-      <a href="https://github.com/AJAYMYTH/TaskAir/releases" class="btn-secondary" style="height: 38px; padding: 0 18px; font-size: 14px;" target="_blank" rel="noopener">
+      <a href="https://github.com/AJAYMYTH/Ziphro/releases" class="btn-secondary" style="height: 38px; padding: 0 18px; font-size: 14px;" target="_blank" rel="noopener">
         View GitHub Releases →
       </a>
     </div>

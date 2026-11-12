@@ -6,6 +6,6 @@ export default defineConfig({
   dts: false,
   outDir: 'dist',
   shims: true,
-  noExternal: ['@taskair/crypto', '@taskair/crdt', '@taskair/types'],
+  noExternal: ['@ziphro/crypto', '@ziphro/crdt', '@ziphro/types', '@modelcontextprotocol/sdk'],
 });
 

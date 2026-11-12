@@ -22,7 +22,7 @@ function tasksToCSV(bundle: TaskBundle): string {
 
 function tasksToMarkdown(bundle: TaskBundle): string {
   const lines = [
-    '# TaskAir Export',
+    '# Ziphro Export',
     `_Exported at: ${bundle.exported_at}_`,
     '',
     '| ID | Description | Priority | Status | Due | Tags |',

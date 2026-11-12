@@ -1,4 +1,4 @@
-// TaskAir CLI Unified Brand Design System
+// Ziphro CLI Unified Brand Design System
 // Developer-focused dark theme: Cursor Orange, Architectural Bone White, Dark Graphite Slate
 
 export const BRAND = {

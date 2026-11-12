@@ -69,7 +69,7 @@ function AddUI({
 
         if (!syncPassword) {
           setSyncStatus('failed');
-          setSyncMessage('Encryption password required. Run "taskair sync --password <pwd>".');
+          setSyncMessage('Encryption password required. Run "ziphro sync --password <pwd>".');
           setTimeout(() => exit(), 3000);
           return;
         }
@@ -184,7 +184,7 @@ export function registerAdd(program: Command): void {
     .option('-t, --tags <tags>', 'Comma-separated tags')
     .action(async (description: string | undefined, options: Record<string, string>) => {
       if (!description) {
-        console.error('✗ Description is required. Usage: taskair add "description"');
+        console.error('✗ Description is required. Usage: ziphro add "description"');
         process.exit(1);
       }
 

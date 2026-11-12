@@ -49,7 +49,7 @@ function RemoveUI({ id, force }: RemoveUIProps): React.ReactElement {
 
         if (!syncPassword) {
           setSyncStatus('failed');
-          setSyncMessage('Encryption password required. Run "taskair sync --password <pwd>".');
+          setSyncMessage('Encryption password required. Run "ziphro sync --password <pwd>".');
           setStage('success');
           setTimeout(() => exit(), 3000);
           return;

@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;1,14..32,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 @import "tailwindcss";
 
-/* ─── Cursor Design System — TaskAir Implementation ─────────────────────────── */
+/* ─── Cursor Design System — Ziphro Implementation ─────────────────────────── */
 
 :root {
   /* ─── Brand & Accent ──────────────────────────────────────────────────────── */
@@ -839,49 +839,49 @@ hr.hairline, .hairline {
   border-radius: var(--rounded-md);
   font-size: 13px;
   font-weight: 500;
-  animation: taskair-slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: ziphro-slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ─── TaskAir Animations (loading.dev / transitions.dev) ──────────────────────── */
-@keyframes taskair-fade-in {
+/* ─── Ziphro Animations (loading.dev / transitions.dev) ──────────────────────── */
+@keyframes ziphro-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes taskair-slide-up {
+@keyframes ziphro-slide-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes taskair-scale-in {
+@keyframes ziphro-scale-in {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
 }
 
-@keyframes taskair-shimmer {
+@keyframes ziphro-shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
 
-@keyframes taskair-spin {
+@keyframes ziphro-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
 
-.animate-taskair-fade-in {
-  animation: taskair-fade-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-ziphro-fade-in {
+  animation: ziphro-fade-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-taskair-slide-up {
-  animation: taskair-slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-ziphro-slide-up {
+  animation: ziphro-slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-taskair-scale-in {
-  animation: taskair-scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-ziphro-scale-in {
+  animation: ziphro-scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-taskair-spin {
-  animation: taskair-spin 0.8s linear infinite;
+.animate-ziphro-spin {
+  animation: ziphro-spin 0.8s linear infinite;
 }
 
 .loading-dev-slot {
@@ -894,7 +894,7 @@ hr.hairline, .hairline {
 .loading-skeleton-bar {
   background: linear-gradient(90deg, var(--color-hairline-soft) 25%, var(--color-hairline) 50%, var(--color-hairline-soft) 75%);
   background-size: 200% 100%;
-  animation: taskair-shimmer 1.8s infinite;
+  animation: ziphro-shimmer 1.8s infinite;
   border-radius: var(--rounded-sm);
 }
 
@@ -937,7 +937,7 @@ hr.hairline, .hairline {
 
 /* ─── Hero & Page Load Animations ────────────────────────────────────────── */
 .anim-fade-up {
-  animation: taskair-slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ziphro-slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .anim-delay-1 { animation-delay: 0.1s; }
 .anim-delay-2 { animation-delay: 0.2s; }

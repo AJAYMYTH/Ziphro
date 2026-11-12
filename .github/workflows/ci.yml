@@ -30,8 +30,8 @@ jobs:
       - name: Build Web Application (Astro 6 + React 19)
         run: npm run build
 
-      - name: Build Terminal CLI (taskair-cli)
+      - name: Build Terminal CLI (ziphro-cli)
         run: npm run --prefix cli build
 
-      - name: Build MCP Server (taskair-mcp)
+      - name: Build MCP Server (ziphro-mcp)
         run: npm run --prefix mcp-server build

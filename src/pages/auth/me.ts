@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getSupabaseClient, getDatabaseClient } from '../../lib/supabase';
+import { fetchUserSyncLog, resolveSyncRevision } from '../../lib/syncLogs';
 
 export const GET: APIRoute = async ({ request }) => {
   const requestId = request.headers.get('x-request-id') || `req_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
@@ -26,21 +27,17 @@ export const GET: APIRoute = async ({ request }) => {
     }
 
     // Determine auth mode
-    const isDeviceToken = authHeader.includes('ta_live_') || authHeader.includes('tok_');
+    const isDeviceToken = authHeader.includes('zp_live_') || authHeader.includes('tok_');
     const authMode = isDeviceToken ? 'device_token' : 'web_jwt';
 
     // Query vault revision
     let vaultRevision = 1;
     try {
       const db = getDatabaseClient(authHeader);
-      const { data: syncLog } = await db
-        .from('sync_logs')
-        .select('revision, device_id')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      const { data: syncLog } = await fetchUserSyncLog(db, user.id, ['revision', 'device_id']);
 
-      if (syncLog?.revision) {
-        vaultRevision = syncLog.revision;
+      if (syncLog) {
+        vaultRevision = resolveSyncRevision(syncLog, 1);
       }
     } catch {
       // Default to 1

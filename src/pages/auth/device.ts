@@ -1,19 +1,100 @@
 import type { APIRoute } from 'astro';
-import { getSupabaseClient } from '../../lib/supabase';
+import { z } from 'zod';
+import { extractBearerToken, getSupabaseClient } from '../../lib/supabase';
 import { checkRateLimit, extractTrustedIp } from '../../lib/rateLimit';
+import { sanitizeDisplayLabel } from '../../lib/security';
+
+const ALLOWED_PLATFORMS = new Set(['cli', 'mcp', 'web', 'desktop', 'mobile']);
+
+const DevicePostSchema = z.object({
+  deviceName: z.string().max(120).optional(),
+  device_name: z.string().max(120).optional(),
+  clientType: z.string().max(32).optional(),
+  platform: z.string().max(32).optional(),
+  deviceId: z.string().regex(/^[a-zA-Z0-9_-]{4,100}$/).optional(),
+  id: z.string().regex(/^[a-zA-Z0-9_-]{4,100}$/).optional(),
+}).passthrough();
 
 // Memory cache for idempotent requests within 24h
 const idempotencyCache = new Map<string, { body: any; status: number; timestamp: number }>();
 
 function generateSyncToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return 'ta_live_' + Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return 'zp_live_' + Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function hashToken(token: string): Promise<string> {
   const data = new TextEncoder().encode(token);
   const digest = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Resolves the authenticated Supabase user and returns a Supabase client bound
+ * to that user's Bearer JWT so RLS-protected writes on `public.devices` succeed.
+ */
+async function authenticateDeviceCaller(
+  authHeader: string,
+  body: Record<string, any>,
+  requestId: string
+): Promise<{
+  user?: any;
+  supabase?: ReturnType<typeof getSupabaseClient>;
+  errorResponse?: Response;
+}> {
+  // 1. Try auth via Bearer header
+  const bearerToken = extractBearerToken(authHeader);
+  if (bearerToken) {
+    const bearerClient = getSupabaseClient(authHeader);
+    const { data, error } = await bearerClient.auth.getUser();
+    if (!error && data?.user) {
+      return { user: data.user, supabase: bearerClient };
+    }
+  }
+
+  // 2. Or auth via email + authKey / password in body (Section 4.3)
+  if (body.email && (body.authKey || body.password)) {
+    const secret = body.authKey || body.password;
+    const normalizedEmail = String(body.email).trim().toLowerCase();
+    const signInClient = getSupabaseClient();
+    const { data, error } = await signInClient.auth.signInWithPassword({
+      email: normalizedEmail,
+      password: secret,
+    });
+
+    if (error || !data?.user) {
+      return {
+        errorResponse: new Response(
+          JSON.stringify({
+            success: false,
+            error: {
+              code: 'INVALID_AUTH_KEY',
+              message: 'Invalid credentials or authentication key verifier mismatch.',
+              requestId,
+            },
+          }),
+          { status: 401, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
+        ),
+      };
+    }
+
+    const sessionToken = data.session?.access_token;
+    const authedClient = sessionToken
+      ? getSupabaseClient(`Bearer ${sessionToken}`)
+      : signInClient;
+
+    return { user: data.user, supabase: authedClient };
+  }
+
+  return {
+    errorResponse: new Response(
+      JSON.stringify({
+        success: false,
+        error: { code: 'UNAUTHENTICATED', message: 'Unauthorized. Valid credentials or token required.', requestId },
+      }),
+      { status: 401, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
+    ),
+  };
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -58,64 +139,51 @@ export const POST: APIRoute = async ({ request }) => {
       body = {};
     }
 
-    const authHeader = request.headers.get('Authorization') || '';
-    let user: any = null;
-
-    // 1. Try auth via Bearer header
-    if (authHeader) {
-      const supabase = getSupabaseClient(authHeader);
-      const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user) {
-        user = data.user;
-      }
+    const parsedInput = DevicePostSchema.safeParse(body);
+    if (!parsedInput.success) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'VALIDATION_FAILED', message: 'Invalid device payload', requestId },
+        }),
+        { status: 422, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
+      );
     }
 
-    // 2. Or auth via email + authKey / password in body (Section 4.3)
-    if (!user && body.email && (body.authKey || body.password)) {
-      const secret = body.authKey || body.password;
-      const normalizedEmail = body.email.trim().toLowerCase();
-      const supabase = getSupabaseClient();
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: normalizedEmail,
-        password: secret,
-      });
+    const authHeader = request.headers.get('Authorization') || '';
+    const { user, supabase, errorResponse } = await authenticateDeviceCaller(authHeader, body, requestId);
+    if (errorResponse || !user || !supabase) {
+      return errorResponse!;
+    }
 
-      if (error || !data?.user) {
+    const rawName = parsedInput.data.deviceName || parsedInput.data.device_name || 'CLI/MCP Client';
+    const deviceName = sanitizeDisplayLabel(rawName, 80) || 'CLI/MCP Client';
+    const explicitPlatform = parsedInput.data.clientType ?? parsedInput.data.platform;
+    let clientType = 'cli';
+    if (explicitPlatform !== undefined) {
+      const normalized = explicitPlatform.trim().toLowerCase();
+      if (!ALLOWED_PLATFORMS.has(normalized)) {
         return new Response(
           JSON.stringify({
             success: false,
             error: {
-              code: 'INVALID_AUTH_KEY',
-              message: 'Invalid credentials or authentication key verifier mismatch.',
+              code: 'VALIDATION_FAILED',
+              message: 'Invalid device platform. Allowed: cli, mcp, web, desktop, mobile.',
               requestId,
             },
           }),
-          { status: 401, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
+          { status: 400, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
         );
       }
-      user = data.user;
+      clientType = normalized;
     }
-
-    if (!user) {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: { code: 'UNAUTHENTICATED', message: 'Unauthorized. Valid credentials or token required.', requestId },
-        }),
-        { status: 401, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
-      );
-    }
-
-    const deviceName = body.deviceName || body.device_name || 'CLI/MCP Client';
-    const clientType = body.clientType || body.platform || 'cli';
-    const deviceId = body.deviceId || body.id || crypto.randomUUID();
+    const deviceId = parsedInput.data.deviceId || parsedInput.data.id || crypto.randomUUID();
 
     const syncToken = generateSyncToken();
     const syncTokenHash = await hashToken(syncToken);
     const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 90).toISOString(); // 90 days
 
-    const supabaseAdmin = getSupabaseClient();
-    const { error: dbError } = await supabaseAdmin.from('devices').upsert({
+    const { error: dbError } = await supabase.from('devices').upsert({
       id: deviceId,
       user_id: user.id,
       device_name: deviceName,
@@ -265,13 +333,39 @@ export const DELETE: APIRoute = async ({ request }) => {
     }
 
     const url = new URL(request.url);
+    const revokeAll = url.searchParams.get('all') === 'true';
     const deviceId = url.searchParams.get('id') || url.searchParams.get('deviceId');
 
-    if (!deviceId) {
+    if (revokeAll) {
+      const { error: delAllError } = await supabase
+        .from('devices')
+        .delete()
+        .eq('user_id', user.id);
+
+      if (delAllError) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: { code: 'STORAGE_PROVIDER_ERROR', message: delAllError.message, requestId },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: { revokedAll: true },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
+      );
+    }
+
+    if (!deviceId || !/^[a-zA-Z0-9_-]{4,128}$/.test(deviceId)) {
       return new Response(
         JSON.stringify({
           success: false,
-          error: { code: 'BAD_REQUEST', message: 'Missing deviceId parameter', requestId },
+          error: { code: 'BAD_REQUEST', message: 'Invalid or missing deviceId parameter', requestId },
         }),
         { status: 400, headers: { 'Content-Type': 'application/json', 'X-Request-Id': requestId } }
       );

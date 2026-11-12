@@ -74,7 +74,7 @@ export default function TaskModal({ task, onClose, onSave }: TaskModalProps) {
       }}
     >
       <div
-        className="animate-taskair-scale-in"
+        className="animate-ziphro-scale-in"
         style={{
           background: 'var(--color-surface-card)',
           border: '1px solid var(--color-hairline)',

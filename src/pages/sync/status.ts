@@ -2,10 +2,11 @@ import type { APIRoute } from 'astro';
 import { getDatabaseClient } from '../../lib/supabase';
 import { authenticateRequest } from '../../lib/auth';
 import { checkRateLimit, extractTrustedIp } from '../../lib/rateLimit';
+import { fetchUserSyncLog, resolveSyncRevision } from '../../lib/syncLogs';
 
 const ALLOWED_ORIGINS = [
-  'https://taskair.vercel.app',
-  'https://api-taskair.vercel.app',
+  'https://ziphro.vercel.app',
+  'https://api-ziphro.vercel.app',
   'http://localhost:4321',
   'http://localhost:3000',
 ];
@@ -61,11 +62,15 @@ export const GET: APIRoute = async ({ request }) => {
     }
 
     const databaseClient = getDatabaseClient(request.headers.get('Authorization') || '');
-    const { data, error } = await databaseClient
-      .from('sync_logs')
-      .select('user_id, device_id, file_id, checksum, revision, updated_at, encrypted_blob')
-      .eq('user_id', userId)
-      .maybeSingle();
+    const { data, error } = await fetchUserSyncLog(databaseClient, userId, [
+      'user_id',
+      'device_id',
+      'file_id',
+      'checksum',
+      'revision',
+      'updated_at',
+      'encrypted_blob',
+    ]);
 
     if (error) {
       return new Response(
@@ -103,7 +108,7 @@ export const GET: APIRoute = async ({ request }) => {
       );
     }
 
-    const revision = data.revision || 1;
+    const revision = resolveSyncRevision(data, 1);
     const checksum = data.checksum || '';
     const updatedAt = data.updated_at || new Date().toISOString();
     const deviceId = data.device_id || 'web';

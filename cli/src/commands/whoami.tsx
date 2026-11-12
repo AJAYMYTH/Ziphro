@@ -27,7 +27,7 @@ function WhoamiUI(): React.ReactElement {
         </Box>
         <Box marginTop={1}>
           <Text color={BRAND.muted}>Run </Text>
-          <Text color={BRAND.orange} bold>taskair login</Text>
+          <Text color={BRAND.orange} bold>ziphro login</Text>
           <Text color={BRAND.muted}> to authenticate into your cryptographic vault.</Text>
         </Box>
       </Box>

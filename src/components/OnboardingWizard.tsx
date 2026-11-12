@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
+import { navigate } from 'astro:transitions/client';
 import { supabase } from '../lib/supabase';
-import { encrypt, checksum } from '../lib/crypto';
+import { encryptVaultPayload } from '../lib/vaultClient';
+import { requestCrossTabVaultSession, setVaultSession } from '../lib/vaultSession';
 import type { Task, TaskBundle } from '../lib/types';
 
 export default function OnboardingWizard() {
@@ -9,6 +11,7 @@ export default function OnboardingWizard() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [hasPasswordInSession, setHasPasswordInSession] = useState(false);
+  const [vaultCryptoKey, setVaultCryptoKey] = useState<CryptoKey | null>(null);
 
   // Task details
   const [taskDescription, setTaskDescription] = useState('');
@@ -20,11 +23,19 @@ export default function OnboardingWizard() {
   const [setupChoice, setSetupChoice] = useState<'web' | 'cli'>('web');
 
   useEffect(() => {
-    const pwd = sessionStorage.getItem('taskair_master_password');
-    if (pwd) {
-      setHasPasswordInSession(true);
-      setMasterPassword(pwd);
-    }
+    let active = true;
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!active || !session) return;
+      const ramSession = await requestCrossTabVaultSession(session.user.id);
+      if (active && ramSession?.cryptoKey) {
+        setVaultCryptoKey(ramSession.cryptoKey);
+        setHasPasswordInSession(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleNextStep = () => {
@@ -35,7 +46,7 @@ export default function OnboardingWizard() {
     setStep(prev => prev - 1);
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (masterPassword.length < 12) {
       setPasswordError('Master password must be at least 12 characters.');
@@ -45,8 +56,19 @@ export default function OnboardingWizard() {
       setPasswordError('Passwords do not match.');
       return;
     }
-    sessionStorage.setItem('taskair_master_password', masterPassword);
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      navigate('/login', { history: 'replace' });
+      return;
+    }
+
+    // Derive non-extractable CryptoKey strictly in RAM and clear plaintext form state immediately
+    const ramSession = await setVaultSession(session.user.id, masterPassword);
+    setVaultCryptoKey(ramSession.cryptoKey);
     setHasPasswordInSession(true);
+    setMasterPassword('');
+    setConfirmPassword('');
     setPasswordError('');
     handleNextStep();
   };
@@ -59,20 +81,20 @@ export default function OnboardingWizard() {
     }
 
     setSavingTask(true);
-    const pwd = sessionStorage.getItem('taskair_master_password') || masterPassword;
-    
-    if (!pwd) {
-      alert('Security session lost. Please configure your master password in Step 2.');
-      setStep(2);
-      setSavingTask(false);
-      return;
-    }
 
     try {
       const sessionRes = await supabase.auth.getSession();
       const session = sessionRes.data.session;
       if (!session) {
-        window.location.href = '/login';
+        navigate('/login', { history: 'replace' });
+        return;
+      }
+
+      const activeKey = vaultCryptoKey ?? (await requestCrossTabVaultSession(session.user.id))?.cryptoKey;
+      if (!activeKey) {
+        alert('Security session lost. Please configure your master password in Step 2.');
+        setStep(2);
+        setSavingTask(false);
         return;
       }
 
@@ -95,18 +117,18 @@ export default function OnboardingWizard() {
       };
 
       const plaintext = JSON.stringify(bundle);
-      const blobChecksum = await checksum(plaintext);
-      const blob = await encrypt(plaintext, pwd, {
+      const { blob, payloadHash } = await encryptVaultPayload({
+        plaintext,
         userId: session.user.id,
+        cryptoKey: activeKey,
         revision: 1,
-        version: 2
       });
 
       // Ensure device is registered
-      let deviceId = localStorage.getItem(`taskair_web_device_id_${session.user.id}`);
+      let deviceId = localStorage.getItem(`ziphro_web_device_id_${session.user.id}`);
       if (!deviceId) {
         deviceId = 'web_' + crypto.randomUUID().replace(/-/g, '');
-        localStorage.setItem(`taskair_web_device_id_${session.user.id}`, deviceId);
+        localStorage.setItem(`ziphro_web_device_id_${session.user.id}`, deviceId);
       }
 
       const res = await fetch('/api/v1/tasks', {
@@ -117,7 +139,7 @@ export default function OnboardingWizard() {
         },
         body: JSON.stringify({
           encrypted_blob: blob,
-          checksum: blobChecksum,
+          checksum: payloadHash,
           device_id: deviceId
         })
       });
@@ -138,9 +160,9 @@ export default function OnboardingWizard() {
   };
 
   const handleCompleteOnboarding = () => {
-    // Clear registration flag
-    sessionStorage.removeItem('taskair_just_registered');
-    window.location.href = '/dashboard';
+    // Clear registration flag and navigate via ClientRouter so RAM CryptoKey persists
+    sessionStorage.removeItem('ziphro_just_registered');
+    navigate('/dashboard', { history: 'replace' });
   };
 
   return (
@@ -165,7 +187,7 @@ export default function OnboardingWizard() {
         justifyContent: 'space-between',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-ink)' }}>TaskAir Onboarding</span>
+          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-ink)' }}>Ziphro Onboarding</span>
           <span style={{ fontSize: '11px', color: 'var(--color-mute)', background: 'var(--color-canvas)', padding: '2px 8px', borderRadius: '999px', border: '1px solid var(--color-hairline)' }}>Step {step} of 4</span>
         </div>
         <div style={{ display: 'flex', gap: '4px' }}>
@@ -203,10 +225,10 @@ export default function OnboardingWizard() {
               ✦
             </div>
             <h1 style={{ fontSize: '24px', fontWeight: 600, letterSpacing: '-0.8px', color: 'var(--color-ink)', marginBottom: '12px' }}>
-              Welcome to TaskAir
+              Welcome to Ziphro
             </h1>
             <p style={{ fontSize: '14px', color: 'var(--color-body)', lineHeight: '1.6', marginBottom: '24px' }}>
-              TaskAir is a zero-knowledge task manager engineered for security-conscious developers. All your boards are encrypted client-side using standard AES-256-GCM. 
+              Ziphro is a zero-knowledge task manager engineered for security-conscious developers. All your boards are encrypted client-side using standard AES-256-GCM. 
             </p>
             
             <div style={{
@@ -388,7 +410,7 @@ export default function OnboardingWizard() {
               Choose Your Interface
             </h2>
             <p style={{ fontSize: '13px', color: 'var(--color-mute)', lineHeight: '1.5', marginBottom: '24px' }}>
-              TaskAir fits your workflow. Access it inside the browser or manage it from the CLI.
+              Ziphro fits your workflow. Access it inside the browser or manage it from the CLI.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
@@ -448,10 +470,10 @@ export default function OnboardingWizard() {
                 lineHeight: '1.6',
                 marginBottom: '32px'
               }}>
-                <div style={{ color: 'rgba(255,255,255,0.4)', marginBottom: '4px' }}># Install TaskAir CLI globally</div>
-                <div style={{ color: '#00dfd8', marginBottom: '12px' }}>npm install -g taskair-cli</div>
+                <div style={{ color: 'rgba(255,255,255,0.4)', marginBottom: '4px' }}># Install Ziphro CLI globally</div>
+                <div style={{ color: '#00dfd8', marginBottom: '12px' }}>npm install -g ziphro-cli</div>
                 <div style={{ color: 'rgba(255,255,255,0.4)', marginBottom: '4px' }}># Sign in and link your local database</div>
-                <div style={{ color: '#00dfd8' }}>taskair login</div>
+                <div style={{ color: '#00dfd8' }}>ziphro login</div>
               </div>
             )}
 

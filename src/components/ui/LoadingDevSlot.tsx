@@ -3,7 +3,7 @@ import React from 'react';
 /**
  * Native, zero-dependency SVG Atom loading indicator.
  * Renders three orbital ellipses spinning in 3D perspective around a nucleus,
- * styled in TaskAir Cursor Orange (#f54e00).
+ * styled in Ziphro Cursor Orange (#f54e00).
  * Free from React 19 style-hoisting bugs and 100% SSR-safe.
  */
 export function Atom({
@@ -48,7 +48,7 @@ export function Atom({
         <circle cx="50" cy="50" r="7" fill={c} opacity="0.9" />
 
         {/* Orbit Ring 1 (0 deg) */}
-        <g style={{ transformOrigin: '50px 50px', animation: `taskair-spin ${dur} linear infinite` }}>
+        <g style={{ transformOrigin: '50px 50px', animation: `ziphro-spin ${dur} linear infinite` }}>
           <ellipse cx="50" cy="50" rx="44" ry="17" stroke={c} strokeWidth="3.5" strokeOpacity="0.8" fill="none" />
           <circle cx="94" cy="50" r="4.5" fill={c} />
         </g>
@@ -56,7 +56,7 @@ export function Atom({
         {/* Orbit Ring 2 (60 deg) */}
         <g
           transform="rotate(60 50 50)"
-          style={{ transformOrigin: '50px 50px', animation: `taskair-spin ${dur} linear infinite reverse` }}
+          style={{ transformOrigin: '50px 50px', animation: `ziphro-spin ${dur} linear infinite reverse` }}
         >
           <ellipse cx="50" cy="50" rx="44" ry="17" stroke={c} strokeWidth="3.5" strokeOpacity="0.75" fill="none" />
           <circle cx="6" cy="50" r="4.5" fill={c} />
@@ -65,7 +65,7 @@ export function Atom({
         {/* Orbit Ring 3 (120 deg) */}
         <g
           transform="rotate(120 50 50)"
-          style={{ transformOrigin: '50px 50px', animation: `taskair-spin ${dur} cubic-bezier(0.4, 0, 0.2, 1) infinite` }}
+          style={{ transformOrigin: '50px 50px', animation: `ziphro-spin ${dur} cubic-bezier(0.4, 0, 0.2, 1) infinite` }}
         >
           <ellipse cx="50" cy="50" rx="44" ry="17" stroke={c} strokeWidth="3.5" strokeOpacity="0.75" fill="none" />
           <circle cx="94" cy="50" r="4.5" fill={c} />
@@ -164,7 +164,7 @@ export function LoadingDevSlot({
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="animate-taskair-spin"
+          className="animate-ziphro-spin"
         >
           <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" strokeOpacity="0.15" />
           <circle
@@ -198,7 +198,7 @@ export function LoadingDevSlot({
         viewBox="0 0 24 24"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="animate-taskair-spin"
+        className="animate-ziphro-spin"
         style={{ color }}
       >
         <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.2" />
@@ -234,7 +234,7 @@ export function ServerLoadingState({
 }) {
   return (
     <div
-      className="animate-taskair-fade-in"
+      className="animate-ziphro-fade-in"
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -300,11 +300,11 @@ export function TransitionsDevWrapper({
 }) {
   const animClass =
     animation === 'fade-up'
-      ? 'animate-taskair-slide-up'
+      ? 'animate-ziphro-slide-up'
       : animation === 'scale-in'
-      ? 'animate-taskair-scale-in'
+      ? 'animate-ziphro-scale-in'
       : animation === 'slide-in'
-      ? 'animate-taskair-fade-in'
+      ? 'animate-ziphro-fade-in'
       : '';
 
   return (
